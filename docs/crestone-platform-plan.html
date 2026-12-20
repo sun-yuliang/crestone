@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Crestone · 五子棋 AI 引擎竞技平台设计</title><style>:root{color-scheme:dark;--bg:#0c121a;--box:#121d29;--tint:#192737;--dim:#a2b6c9;--text:#cbd7e4;--ink:#edf5fb;--line:#2a3a4c;--green:#71dfbe;--blue:#98c9ff;--gold:#f0c78d;--pink:#ffa998;--g-box:#132d2b;--b-box:#152a41;--a-box:#302921;--g-line:#31584e;--b-line:#2a4a6b;--a-line:#5b4931;--pad:20px;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}html{scroll-padding-top:68px;scroll-behavior:smooth}body{background:var(--bg);font:16px/1.75 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;margin:0;color:var(--text);font-variant-numeric:tabular-nums}
+a{text-decoration:none;color:var(--green)}a:hover{text-decoration:underline;text-underline-offset:4px}button,select,input{font:inherit;accent-color:var(--green);color:var(--text);max-width:100%;cursor:pointer}
+button,select{font-size:13px;border-radius:6px;padding:5px 12px;line-height:1.6;background:var(--tint);border:1px solid var(--line);white-space:nowrap}button:hover:not(:disabled){border-color:var(--green);color:var(--green)}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}button:disabled{opacity:.47;cursor:default}
+h1,h2,p,figure{margin:0}h1,h2,strong,b{font-weight:620;color:var(--ink)}.ic{width:22px;height:22px;flex-shrink:0}.blue{--c:var(--blue);--b:var(--b-box);--l:var(--b-line)}.mint{--c:var(--green);--b:var(--g-box);--l:var(--g-line)}.gold{--c:var(--gold);--b:var(--a-box);--l:var(--a-line)}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:9}.toolbar,.outer{max-width:1336px;padding:0 40px;margin:auto}
+.toolbar,.brand,.right,.heading,.ref,footer,.end,.control,.storeline,.bill{display:flex;align-items:center}.toolbar{height:67px;gap:20px}
+.brand{color:var(--ink);font-size:22px;letter-spacing:.035em;font-weight:650;gap:9px}.brand svg{color:var(--green)}.brand .stone{fill:var(--ink)}.home:hover{text-decoration:none}.descriptor{border-left:1px solid var(--line);padding-left:19px;color:var(--dim);font-size:15px}
+.right{margin-left:auto;gap:18px}time{font-size:13px;color:var(--dim)}#navselect,.printhead{display:none}#progress{height:2px;background:var(--green);position:absolute;bottom:-1px;left:0;width:0}
+.outer{display:grid;grid-template-columns:215px minmax(0,1fr);gap:52px}aside{padding:35px 19px 18px 0;position:sticky;top:68px;align-self:start;height:calc(100vh - 68px);overflow:auto;scrollbar-width:thin;border-right:1px solid var(--line)}
+.tag{font-weight:500;letter-spacing:.06em;font-size:13px;color:var(--dim)}nav{margin:16px 0 24px}nav a{display:flex;gap:13px;align-items:center;font-size:15px;color:#acc0d3;padding:9px 12px;margin:3px 0;border-radius:0 6px 6px 0;border-left:2px solid transparent}nav a span{font:13px var(--mono);color:#7f9db5}
+nav a:hover{background:var(--tint);text-decoration:none}nav a[aria-current]{background:var(--g-box);color:var(--green);border-color:var(--green)}nav a[aria-current] span{color:inherit}.asidefoot{border-top:1px solid var(--line);padding:16px 0 0 12px;font-size:13px;line-height:1.95;color:var(--dim)}.asidefoot div{color:var(--ink);font-size:14px}.asidefoot a{display:block;margin-top:6px}
+main,.sheet{min-width:0}.sheet{padding:37px 0 27px}.sheet+.sheet{border-top:1px solid var(--line)}
+.heading{gap:15px;align-items:baseline}.seq{font:21px var(--mono);color:var(--green)}h1,h2{font-size:clamp(25px,2.35vw,34px);line-height:1.42;letter-spacing:.01em}h1{font-size:clamp(29px,2.7vw,38px)}.lead{line-height:1.84;margin:11px 0 20px;max-width:66em}
+.body{display:flex;flex-direction:column;gap:20px}.graphic{background:var(--box);border:1px solid var(--line);padding:17px var(--pad) 18px;border-radius:13px;font-size:15px;line-height:1.6}
+figcaption,caption{font-weight:600;font-size:16px;color:var(--ink);text-align:left;line-height:1.5}
+figcaption{margin-bottom:16px}figcaption>span{color:var(--green);font-size:12px;letter-spacing:.04em;margin-right:12px;font-weight:550}
+.table{min-width:0}table{width:100%;border-spacing:0;line-height:1.66;text-align:left;font-size:14.5px}caption{padding-bottom:10px;font-size:17px}
+th,td{padding:10px 14px;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+th{background:var(--tint);font-weight:570;color:var(--ink);font-size:13.5px}
+th:first-child{border-radius:7px 0 0 0}th:last-child{border-radius:0 7px 0 0}
+td:first-child{width:17%;font-weight:570;color:var(--ink)}td:nth-child(2){width:38%}.sheet1 td:nth-child(2){width:23%}.sheet2 td:first-child{width:24%}.sheet2 td:nth-child(2){width:34%}.sheet2 td:last-child,.sheet2 th:last-child{width:13%;white-space:nowrap;text-align:right}
+.spec{display:block;font-family:var(--mono);font-size:.93em;color:var(--dim);font-weight:400;word-break:break-word}
+.bill{justify-content:flex-end;gap:24px;padding:8px 14px;background:var(--g-box);color:var(--green);margin-top:-20px;font-size:14px;border-radius:0 0 7px 7px}.bill b{margin-right:auto}
+.takeaway{margin-top:18px;border-left:3px solid var(--green);padding:9px 15px;background:var(--g-box);font-size:14.5px;line-height:1.72}.takeaway strong{margin-right:14px;color:var(--green)}.fine,.figex,footer,.end{color:var(--dim);font-size:13px;line-height:1.65}.figex,.fine{margin-top:11px}.end,footer{justify-content:space-between;gap:12px}.end{padding:22px 0 48px;border-top:1px solid var(--line)}footer{margin-top:16px;font-size:12px}.ref{flex-wrap:wrap;gap:4px 16px}.ref a{color:var(--dim);text-decoration:underline;text-underline-offset:3px}.pageno{white-space:nowrap;font-family:var(--mono)}
+.flow{display:grid;grid-template-columns:1fr 12% 1fr 12% 1fr;align-items:stretch}.part,.blocks>span{border-radius:8px;background:var(--b);border:1px solid var(--l);padding:10px;text-align:center}
+.part{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:90px}.part b{display:flex;gap:9px;align-items:center;color:var(--c);font-size:17px}.part span{font-size:14px}.bridge{align-self:center;display:grid;gap:15px;padding:0 9px;text-align:center;white-space:nowrap;font-size:13px;color:var(--green)}
+.bridge i{display:block;height:1.5px;position:relative;background:currentColor;margin-top:5px}.bridge i:after{content:"";position:absolute;right:1px;top:50%;width:6px;height:6px;border-top:1.5px solid;border-right:1.5px solid;transform:translateY(-50%) rotate(45deg)}
+.bridge div+div{color:var(--blue)}.bridge div+div i{transform:rotate(180deg)}.storeline,.control{font-size:14px;gap:11px}.storeline{border-top:1px solid var(--line);margin-top:15px;padding-top:13px}.storeline b,.control b{white-space:nowrap}.storeline .ic,.control .ic{color:var(--dim)}.storeline span,.control span{margin-left:6px;color:var(--text)}.control{margin-bottom:13px}
+.webrows>div,.blocks{display:grid;gap:10px;align-items:stretch}.webrows>div{grid-template-columns:112px 1fr;align-items:center}.webrows>div+div{margin-top:11px}.webrows b{font-size:14px;color:var(--dim)}.blocks{grid-auto-flow:column;grid-auto-columns:1fr;position:relative}.blocks>span{color:var(--c);font-size:14px;font-weight:550;padding:7px;display:flex;align-items:center;justify-content:center;flex-direction:column}.webrows small{display:block;color:var(--text);font-weight:400;font-size:13px}.webrows>div+div .blocks:before{content:"";position:absolute;top:-11px;left:50%;height:11px;border-left:2px solid var(--line)}
+.ribbon,.steps,.games{display:grid}.ribbon{grid-template-columns:1fr 1fr;gap:14px}.ribbon div{padding:5px;text-align:center;font-size:13px;color:var(--c);border-radius:5px;background:var(--b)}.steps{grid-template-columns:repeat(6,1fr);margin-top:16px}.step{position:relative;display:grid;gap:3px;justify-items:center;font-size:14px;text-align:center}.step .ic{color:var(--c);margin-bottom:3px}.step span{color:var(--dim);font-size:13px}.step+.step:before{content:"→";position:absolute;left:-9px;top:10px;font-size:20px;color:var(--dim)}
+.games{grid-template-columns:1.65fr .53fr 1fr;align-items:center;gap:14px}.pairline,.points>div{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0}.pairline+.pairline,.points>div+div{border-top:1px solid var(--line)}.pairline b{color:var(--dim);font-size:13px}.pairline strong{min-width:36px;text-align:right}.pairline span{display:flex;gap:7px;align-items:center}.darkdot,.paledot{display:inline-block;width:15px;height:15px;border-radius:50%;background:#0e151b;border:1px solid #768a99}.paledot{background:#eff3f6}.legend{color:var(--dim);font-size:13px;text-align:center;border-inline:1px solid var(--line)}.points em{font-style:normal;color:var(--green);min-width:24px}.points div+div em{color:var(--gold)}.points b{font-size:16px}.points>div{gap:4px;font-size:14px;white-space:nowrap}
+
+@media screen and (max-width:1170px){.outer,.toolbar{padding-inline:24px}.outer{gap:28px;grid-template-columns:185px minmax(0,1fr)}.graphic{--pad:16px}.webrows>div{grid-template-columns:91px 1fr}.bridge{font-size:12px}.part b{font-size:16px}.part span{font-size:13px}.games{gap:10px;grid-template-columns:1.35fr .44fr 1fr}.points>div,.pairline{font-size:13px}nav a{font-size:14px;gap:9px;padding-inline:8px}.sheet2 td:first-child{width:21%}th,td{padding:9px 11px}}
+@media screen and (max-width:980px){aside,.descriptor,time{display:none}#navselect{display:block}.outer{display:block}.sheet{padding-block:29px}.toolbar{height:60px}.right{gap:12px}.outer,.toolbar{max-width:880px}.webrows>div{grid-template-columns:80px 1fr}.figex{font-size:13px}.part .ic{width:19px}}
+@media screen and (max-width:760px){.outer,.toolbar{padding-inline:17px}.sheet{padding:26px 0 21px}.brand{font-size:18px;gap:7px}.brand svg{width:24px}#print{display:none}.toolbar{height:54px}.toolbar select{font-size:13px;padding:6px 5px}.heading{gap:10px}h1,h2{font-size:clamp(21px,4.4vw,26px)}.seq{font-size:16px}.lead{font-size:15px;line-height:1.7;margin:8px 0 16px}
+.graphic{padding:14px 13px}.body{gap:16px}.part .ic{width:20px}.part{min-height:0;padding:11px 8px;gap:3px}.part b{font-size:16px;gap:7px}.part span{font-size:13px}.flow{grid-template-columns:1fr}.bridge{display:flex;justify-content:space-around;gap:10px;padding:8px;font-size:13px}.bridge div{display:flex;align-items:center;gap:10px}.bridge i{order:-1;height:23px;width:1.5px;margin:0}.bridge i:after{top:auto;left:50%;bottom:1px;transform:translateX(-50%) rotate(135deg)}.storeline,.control{flex-wrap:wrap;gap:5px 9px}.storeline span,.control span{margin:0;width:100%}
+figcaption{font-size:15px;margin-bottom:13px}caption{font-size:16px}.figex,.fine,footer{font-size:12.5px}.bill{margin-top:-16px;font-size:13px;gap:5px 15px;flex-wrap:wrap;justify-content:flex-start}.takeaway{font-size:14px;padding:10px 12px;margin-top:14px}
+.webrows>div{display:block}.webrows b{display:block;margin-bottom:5px;font-size:13px}.blocks{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:5px}.blocks.gold{grid-template-columns:1fr}.webrows>div+div .blocks:before{display:none}.blocks.gold span{display:block}.blocks.gold small{display:inline-block;margin-left:12px}.blocks>span{font-size:13px}
+.steps{grid-template-columns:repeat(3,1fr);gap:20px 6px;margin-top:11px}.step+.step:before{font-size:17px;left:-10px}.step:nth-child(4):before{display:none}.step:nth-child(4),.step:nth-child(5),.step:nth-child(6){border-top:1px solid var(--line);padding-top:10px}.ribbon{display:none}.step{font-size:13px}.step span{font-size:12px}.games{grid-template-columns:1fr;gap:6px}.legend{border-inline:none;padding-block:4px;background:var(--tint);border-radius:5px}.legend br{display:none}.legend br:after{content:" "}.pairline,.points>div{font-size:14px;gap:5px}.pairline span{gap:4px}.points>div{padding-inline:10px}
+table,caption,tbody,tr,td{display:block;width:100%;text-align:left!important}thead{position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden}table{font-size:14px;line-height:1.65}tr{padding:10px 0;border-top:1px solid var(--line)}td,td:first-child,td:nth-child(2),.sheet2 td:first-child,.sheet2 td:nth-child(2),.sheet2 td:last-child{padding:1px 0;width:100%;border:0;white-space:normal}td:first-child{font-size:15px;color:var(--ink);margin-bottom:2px}.spec{display:inline;margin-left:6px}td+td:before{content:attr(data-title);color:var(--green);font-size:12px;display:inline;margin-right:10px;font-weight:500}}
+@media screen and (max-width:390px){.brand{font-size:16px}.brand svg{width:22px}.toolbar{gap:8px}.outer,.toolbar{padding-inline:13px}.toolbar select{max-width:145px}.pairline,.points>div{font-size:13px}.pairline b{font-size:12px}.darkdot,.paledot{width:12px;height:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@page{size:A4 landscape;margin:0}
+@media print{
+:root{color-scheme:light;--bg:#fff;--box:#f5f8fa;--tint:#eaf0f5;--dim:#50647b;--text:#273d53;--ink:#102c41;--line:#d4dfe8;--green:#006952;--blue:#20528c;--gold:#83500b;--pink:#ab3d26;--g-box:#e9f6f0;--b-box:#eaf3fd;--a-box:#fcf3e6;--g-line:#b9dfd3;--b-line:#c0d5ef;--a-line:#ebd3ae}
+html{scroll-behavior:auto}html,body{margin:0;padding:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+header,aside,.end{display:none!important}
+.outer,main{display:block;margin:0;padding:0;max-width:none;width:100%}.sheet{padding:7.7mm 12.7mm 7mm;height:209.7mm;break-before:page;display:flex;flex-flow:column nowrap;align-items:stretch;border:none!important}.sheet:first-child{break-before:auto}.sheet>*{flex-shrink:0}
+.printhead{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:14px;color:var(--dim);font-weight:500;font-size:13px}
+.brand{font-size:18px}.brand svg{width:23px;height:auto}.brand .stone{fill:#9fb8ce}
+h1,h2{font-size:29px}.seq{font-size:19px}.lead{font-size:15px;line-height:1.7;margin:7px 0 14px;max-width:100%}
+.body{gap:15px}.graphic{padding:13px 18px 15px;border-radius:9px}figcaption{margin-bottom:12px}figcaption,caption{font-size:16px}caption{padding-bottom:7px}
+th,td{padding:8px 12px;line-height:1.55}td{font-size:14px}th{font-size:13.5px}.takeaway{font-size:14px;line-height:1.65;margin-top:14px;padding:9px 13px}
+footer{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;font-size:12px}.fine{font-size:12px;margin-top:8px}.ref a{color:var(--blue)}.bill{margin-top:-15px;font-size:13px;padding:6px 12px}
+.sheet2 .graphic{padding-block:11px}.sheet2 .figex{margin-top:6px}.sheet2 figcaption{margin-bottom:7px}.sheet2 .takeaway{margin-top:11px}
+.sheet3 .webrows>div+div{margin-top:9px}.sheet3 .blocks>span{padding:6px 5px}.sheet3 .graphic{padding-block:12px}
+}
+
+@media print{.sheet5 th,.sheet5 td{padding:7px 10px}.sheet5 td:first-child{width:14%}.sheet5 td:nth-child(2){width:39%}.sheet5 .step{gap:1px}.sheet5 .steps{margin-top:12px}.sheet5 .graphic{padding-block:11px}.sheet5 figcaption{margin-bottom:9px}.sheet5 .figex{margin-top:8px}.sheet3 td:first-child{width:15%}.sheet3 td:nth-child(2){width:37%}}
+@media screen and (min-width:761px){.lead{text-wrap:pretty}.sheet5 td:first-child{width:14%}.sheet5 td:nth-child(2){width:38%}}
+@media screen and (max-width:760px){.sheet5 .step{display:flex;flex-direction:column;align-items:center}.sheet5 .step:nth-child(n+4){border-top:0;padding-top:0}.sheet5 .steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:17px 5px}.step:after{display:none}.step b{white-space:nowrap}.step .ic{height:21px}.legend{display:flex;justify-content:center;gap:6px}.legend:before{content:"同一开局 · 交换先后手"}.legend{font-size:0}.legend:before{font-size:13px}}
+@media print{.sheet5 td,.sheet5 th{line-height:1.45;padding-block:5.8px}.sheet5 .takeaway{margin-top:12px}.sheet5 .figex{margin-top:8px}.sheet5 .steps{margin-top:11px}}
+@media screen and (max-width:760px){.steps{counter-reset:steps}.step b:before{counter-increment:steps;content:counter(steps) " ";font-family:var(--mono);font-size:12px;color:var(--c)}}
+@media screen and (max-width:760px){h2{text-wrap:balance}}
+@media print{.sheet5 .graphic{padding-block:14px}.sheet5 figcaption{margin-bottom:12px}.sheet5 th,.sheet5 td{padding-block:7px}}
+
+.growth{display:grid;grid-template-columns:1fr 90px 1fr;align-items:center}.level{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 15px;border:1px solid var(--l);background:var(--b);border-radius:8px}.level b{color:var(--c);font-size:16px}.level small{display:block;font-size:12.5px;color:var(--text);margin-top:3px}.level div+div{text-align:right;white-space:nowrap}.up{color:var(--green);text-align:center;font-size:13px;padding:0 10px}.up i{display:block;height:1.5px;position:relative;background:currentColor;margin-top:6px}.up i:after{content:"";position:absolute;right:1px;top:50%;width:6px;height:6px;border-top:1.5px solid;border-right:1.5px solid;transform:translateY(-50%) rotate(45deg)}
+.sheet3 td:first-child{width:18%}.sheet3 td:nth-child(2){width:39%}.sheet3 .webrows>div{grid-template-columns:91px 1fr}
+.clockline{margin-top:14px}.clockline>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:14px}.clockline #tleft{font-weight:600;color:var(--green)}.clockline input{display:block;width:100%;margin:8px 0 0;accent-color:var(--blue)}
+.clocktrack{margin-top:7px;border-radius:8px;height:6px;background:var(--green);display:none}.clocktrack i{display:block;width:70%;height:100%;border-radius:8px 0 0 8px;background:var(--blue)}.ext{margin:12px 0 0;padding:0 0 0 17px;font-size:14.5px}.ext b{color:var(--blue)}
+@media screen and (max-width:1080px){.level{padding:10px}.level b{font-size:14px}.level small{font-size:12px}.growth{grid-template-columns:1fr 77px 1fr}}
+@media screen and (max-width:760px){.growth{grid-template-columns:1fr}.level{padding:13px 12px}.up{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 0}.up i{margin:0;width:1.5px;height:23px}.up i:after{top:auto;bottom:1px;left:50%;transform:translateX(-50%) rotate(135deg)}.sheet3 td:first-child,.sheet3 td:nth-child(2){width:100%}.blocks.mint{grid-template-columns:1fr}.blocks.mint span{display:block}.blocks.mint small{display:inline-block;margin-left:11px}.clockline>div:first-child{font-size:13px}.clockline input{height:24px}.sheet3 .webrows>div{display:block}.bill{flex-wrap:wrap}h2{text-wrap:balance}}
+@media print{
+.clockline input{display:none}.clocktrack{display:block}.clockline{margin-top:10px}.clockline>div:first-child{font-size:13px}
+.sheet2 .level{padding:9px 12px}.sheet2 .figex{font-size:12px}.sheet2 .takeaway{font-size:13.5px;line-height:1.6;padding-block:8px}
+.sheet3 th,.sheet3 td{padding-block:6px;font-size:13.5px}.sheet3 .takeaway{font-size:13.5px;margin-top:12px}
+.sheet3 .webrows>div+div{margin-top:8px}.sheet3 .webrows small{font-size:12.5px}
+.sheet4 th,.sheet4 td,.sheet5 th,.sheet5 td{padding-block:6px}.sheet5 .takeaway{font-size:13.5px;line-height:1.55}.sheet4 .part{min-height:78px}
+.ext{font-size:14px;margin-top:10px}.sheet6 .takeaway{margin-top:10px}}
+
+.level{display:block;min-width:0}.tier,.amounts{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}.tier strong{color:var(--c);font-size:18px}.level div+div{text-align:left;white-space:normal}.amounts{color:var(--text);font-size:13px}.corebar{display:grid;gap:4px;margin:10px 0 8px}.cores4{grid-template-columns:repeat(4,1fr)}.cores8{grid-template-columns:repeat(8,1fr)}
+.corebar span{background:color-mix(in srgb,var(--c) 17%,var(--b));color:var(--c);text-align:center;line-height:26px;border-radius:4px;font-size:13px;font-weight:600}.corebar .os{background:var(--tint);color:var(--dim);font-size:11.5px}
+.ossflow{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.osstep b{display:flex;align-items:center;gap:9px;color:var(--c);font-size:15px}.osstep p{margin:6px 0 0;font-size:14px;line-height:1.64}.osstep+.osstep{border-left:1px solid var(--line);padding-left:18px}
+.endpoint{font:13px var(--mono);color:var(--blue);overflow-wrap:anywhere}.priceexample,.cleanup{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:12px;padding:11px 16px;border-radius:8px;background:var(--box);border:1px solid var(--line);font-size:14px}.priceexample input{flex:1;min-width:0;max-width:50%}.priceexample b,.priceexample output{font-weight:620;color:var(--green)}.cleanup b{color:var(--blue)}.cleanup span{flex:1;line-height:1.65;border-left:1px solid var(--line);padding-left:16px;font-size:13px;color:var(--dim)}.cleanup strong{font-size:14px;font-weight:500}.cleanup span:first-of-type{flex:.78}.cleanup span:last-of-type{flex:1.19}
+@media screen and (max-width:1130px){.tier strong{font-size:15px}.amounts{font-size:12px}.osstep b{font-size:14px;gap:4px}.osstep .ic{width:18px}.osstep+.osstep{padding-left:10px}.ossflow{gap:10px}.cleanup{gap:8px;padding-inline:10px}.cleanup span{padding-left:9px}}
+@media screen and (max-width:760px){.ossflow{grid-template-columns:1fr;gap:11px}.osstep+.osstep{padding:10px 0 0;border:none;border-top:1px solid var(--line)}.osstep p{margin-top:3px}.osstep b{font-size:15px}.priceexample{display:grid;grid-template-columns:1fr auto;gap:9px;padding:10px 12px;font-size:13px}.priceexample input{grid-row:2;grid-column:1/-1;max-width:100%;width:100%;height:24px}.cleanup{display:grid;grid-template-columns:1fr;gap:6px;padding:12px}.cleanup span{padding:0;border:0}.cleanup br{display:none}.cleanup strong{display:inline-block;margin-left:10px;font-size:13px}.amounts{font-size:12px}.tier strong{font-size:15px}.corebar{gap:3px}.corebar .os{font-size:11px}}
+@media screen and (max-width:360px){.level{padding-inline:8px}.tier b,.tier strong{font-size:13px}.priceexample{grid-template-columns:1fr}.priceexample input{grid-row:2}.amounts{font-size:11px}}
+@media print{
+.ossflow{gap:14px}.osstep+.osstep{padding-left:14px}.osstep p{font-size:13.5px;line-height:1.48}.osstep b{font-size:14.5px}.osstep .ic{width:19px;height:19px}.priceexample input{display:none}.priceexample,.cleanup{margin-top:9px;padding:6px 13px;font-size:13px}.priceexample{justify-content:flex-start;gap:24px}.cleanup span{line-height:1.5;font-size:12.5px}
+.cleanup strong{font-size:13px}.sheet3 .body,.sheet5 .body{gap:12px}.sheet3 .figex{margin-top:9px}.sheet3 .takeaway,.sheet5 .takeaway{padding:7px 12px;margin-top:11px}.sheet5 .graphic{padding-block:11px}.sheet5 figcaption{margin-bottom:9px}.sheet5 .steps{margin-top:9px}.sheet5 th,.sheet5 td{padding-block:6px}.sheet3 .graphic{padding:12px 15px}.sheet3 th,.sheet3 td{padding-block:5px}.sheet5 .lead,.sheet3 .lead{margin-bottom:12px}
+}
+.priceexample{flex-wrap:wrap}.priceexample input{max-width:37%;min-width:84px}
+@media screen and (max-width:760px){.priceexample input{max-width:100%;min-width:0}.priceexample span:last-child{grid-column:1/-1}}
+@media print{.sheet3 .ossflow{gap:16px}.sheet3 .osstep p{font-size:14px;line-height:1.58}.sheet3 th,.sheet3 td{padding-block:7px}.sheet3 .graphic{padding-block:14px}.sheet3 .priceexample{padding-block:9px}.sheet3 .takeaway{margin-top:15px}}
+.sheet6 .games{grid-template-columns:1.7fr .5fr 1fr}
+.seat{white-space:nowrap}.seat small{font-size:13px;color:var(--dim)}
+.sheet6 .pairline{gap:6px}.sheet6 .pairline>span{gap:6px}
+.sheet6 .figex b{color:var(--green)}.takeaway a{text-decoration:underline;text-underline-offset:3px}
+.sheet7 .osstep .ic{width:20px}.sheet7 .figex{border-top:1px solid var(--line);padding-top:11px}
+.sheet7 .ref{column-gap:14px}.sheet7 .osstep p{line-height:1.67}
+@media screen and (min-width:761px) and (max-width:1150px){
+ .sheet6 .seat{align-items:flex-start;flex-direction:column;gap:0}
+ .sheet6 .legend{font-size:12px}.sheet6 .pairline{font-size:13px}.sheet6 .seat small{font-size:12px}
+ .sheet6 .games{grid-template-columns:1.5fr .46fr 1fr}
+}
+@media screen and (max-width:760px){
+ .sheet6 .games{grid-template-columns:minmax(0,1fr)}.sheet7 .spec{display:block;margin:2px 0}
+ .sheet6 .seat small{font-size:12px}.sheet7 .osstep p{font-size:14px}
+ footer .ref{gap:6px 13px}footer{align-items:flex-end}
+}
+@media screen and (max-width:480px){
+ .sheet6 .seat{flex-direction:column;align-items:flex-start;gap:0}
+ .sheet6 .pairline{gap:4px;padding:8px 0;font-size:13px}
+ .sheet6 .pairline>span{gap:4px}.sheet6 .pairline>strong{min-width:30px}
+}
+@media print{
+ .sheet3 .ref,.sheet7 .ref{gap:0 13px}.sheet6 .pairline{font-size:14px}
+ .sheet7 .lead{margin-bottom:12px}.sheet7 .body{gap:14px}.sheet7 td,.sheet7 th{padding:7px 12px}
+ .sheet7 .graphic{padding-block:12px}.sheet7 .figex{margin-top:10px;padding-top:9px}
+ .sheet7 .takeaway{margin-top:13px}.sheet7 .osstep p{line-height:1.55}
+ .sheet7 .fine{font-size:12.5px}.sheet7 figcaption{margin-bottom:11px}
+}
+@media screen and (max-width:760px){
+ .sheet1 td:nth-child(2){width:100%}
+ .sheet .heading h2{word-break:normal}
+ .sheet3 .endpoint{font-size:12px}
+}
+.sheet6 .figex{line-height:1.85}
+@media screen and (min-width:761px),print{.sheet3 .endpoint{display:inline-block;white-space:nowrap}}
+@media print{
+ .sheet1 th,.sheet1 td{padding-block:11px}.sheet1 .graphic{padding-block:18px}
+ .sheet3 td,.sheet3 th{padding-block:6px}
+ .sheet6 .graphic{padding-block:11px}.sheet6 th,.sheet6 td,.sheet7 th,.sheet7 td{padding-block:6px}
+ .sheet7 .figex{padding-top:7px;margin-top:7px}.sheet7 .osstep p{line-height:1.50}
+}
+
+</style></head>
+<body id="top"><header><div class="toolbar"><a class="home" href="#top"><span class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9H29M3 23H29M9 3V29M23 3V29" stroke="#63988d" stroke-width="1.25"/><circle r="5.6" cx="9" cy="23" fill="currentColor"/><circle r="5.6" cx="23" cy="9" fill="currentColor"/><circle r="5.6" cx="9" cy="9" class="stone"/></svg>Crestone</span></a><span class="descriptor">平台设计方案</span><span class="right"><time>2026 年 12 月 20 日</time><select id="navselect" aria-label="章节导航"><option value="platform">01　平台与功能</option><option value="servers">02　选型与扩容</option><option value="web">03　Web 与 OSS</option><option value="worker">04　对战与计时</option><option value="author">05　开发与提交</option><option value="elo">06　自动天梯</option><option value="sandbox">07　沙箱选型</option></select><button type="button" id="print">打印 / PDF</button></span></div><div id="progress"></div></header>
+<div class="outer"><aside><div class="tag">目录　/　07 章</div><nav aria-label="目录"><a href="#platform"><span>01</span>平台与功能</a><a href="#servers"><span>02</span>选型与扩容</a><a href="#web"><span>03</span>Web 与 OSS</a><a href="#worker"><span>04</span>对战与计时</a><a href="#author"><span>05</span>开发与提交</a><a href="#elo"><span>06</span>自动天梯</a><a href="#sandbox"><span>07</span>沙箱选型</a></nav><div class="asidefoot"><div>首期目标</div>15 路自由五子棋<br>网页提交 · 自动天梯<br><a href="#worker">查看计时示例 →</a></div></aside><main><article class="sheet sheet1" id="platform">
+ <div class="printhead"><span class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9H29M3 23H29M9 3V29M23 3V29" stroke="#63988d" stroke-width="1.25"/><circle r="5.6" cx="9" cy="23" fill="currentColor"/><circle r="5.6" cx="23" cy="9" fill="currentColor"/><circle r="5.6" cx="9" cy="9" class="stone"/></svg>Crestone</span><span>平台设计　/　整体架构</span></div>
+ <div class="heading"><span class="seq">01</span><h1>五子棋 AI 引擎竞技平台</h1></div>
+ <p class="lead">首版只开放 15 路自由五子棋自动天梯。作者在网页提交引擎，验证通过后，平台自动配对、安排对局并更新排名。</p>
+ <div class="body"><figure class="graphic f1" id="fig1" aria-label="作者在网页提交引擎，浏览器获得短时授权后把文件传到私有 OSS。Web 服务器负责验证调度、自动配对和计分，对战服务器从内网取包并回传赛果。"><figcaption><span>图 01</span>两台服务器如何协作</figcaption><div class="flow">
+ <div class="part blue"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-1.5a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16 4a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3.5 5v1"/></svg>作者与访客</b><span>网页提交 · 查询战绩</span></div>
+ <div class="bridge"><div>登记版本<i></i></div><div>验证与排名<i></i></div></div>
+ <div class="part mint"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="15" rx="2.5"/><path d="M9 21h6m-3-3v3M2 8h20M6 5.5h.1m2.9 0h.1"/></svg>Web 服务器 × 1</b><span>版本 · 配对 · 计分</span></div>
+ <div class="bridge"><div>分配任务<i></i></div><div>上报赛果<i></i></div></div>
+ <div class="part gold"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.1M6 17.5h.1M13 6.5h5M13 17.5h5"/></svg>对战服务器 × 1</b><span>隔离运行 · 本地裁判</span></div>
+ </div>
+ <div class="storeline"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8.5" ry="3.2"/><path d="M3.5 5v14c0 4.3 17 4.3 17 0V5M3.5 12c0 4.3 17 4.3 17 0"/></svg><b>私有对象存储 OSS</b><span>作者在网页选文件。浏览器获得短时授权后，直接把参赛包传到阿里云私有存储。对战机从内网取包。</span></div></figure><div class="table"><table><caption>首版功能</caption><thead><tr><th scope="col">入口</th><th scope="col">谁可以用</th><th scope="col">能完成的操作</th></tr></thead><tbody>
+<tr><td data-title="入口">引擎中心</td><td data-title="谁可以用">引擎作者</td><td data-title="能完成的操作">点击「提交引擎」，选择文件，在本页查看上传进度和验证结果。通过后自动加入天梯。</td></tr>
+<tr><td data-title="入口">天梯与战绩</td><td data-title="谁可以用">所有人</td><td data-title="能完成的操作">天梯显示排名和积分。战绩按版本统计总局数、胜局、和局、负局和胜率。单局只列双方版本、各自用时和结果。</td></tr>
+<tr><td data-title="入口">个人主页</td><td data-title="谁可以用">注册用户</td><td data-title="能完成的操作">管理个人资料和项目成员，查看公开战绩。界面支持中英文，时间按本地时区显示。</td></tr>
+</tbody></table></div></div>
+ <div class="takeaway"><strong>版本与隐私</strong><span>只有获授权的项目成员能查看参赛包和验证报告。公开战绩保留对局时的引擎版本，更新程序或权重不影响历史赛果。</span></div>
+ <footer><span class="ref">Crestone　·　设计方案</span><span class="pageno">01　/　07</span></footer>
+ </article><article class="sheet sheet2" id="servers">
+ <div class="printhead"><span class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9H29M3 23H29M9 3V29M23 3V29" stroke="#63988d" stroke-width="1.25"/><circle r="5.6" cx="9" cy="23" fill="currentColor"/><circle r="5.6" cx="23" cy="9" fill="currentColor"/><circle r="5.6" cx="9" cy="9" class="stone"/></svg>Crestone</span><span>平台设计　/　部署方案</span></div>
+ <div class="heading"><span class="seq">02</span><h2>两台服务器怎么选，什么时候升配？</h2></div>
+ <p class="lead">两台服务器都部署在阿里云华北 6（乌兰察布），使用 64 位 Ubuntu 24.04 LTS。Web 服务器对外开放，对战机只通过专有网络通信。</p>
+ <div class="body"><div class="table"><table><caption>首期各买 1 台</caption><thead><tr><th scope="col">实例与用途</th><th scope="col">资源配置</th><th scope="col">为什么这样选</th><th scope="col">含盘月费</th></tr></thead><tbody><tr><td data-title="实例与用途">Web 服务器 <span class="spec">ecs.g7a.large</span></td><td data-title="资源配置">2 核 8 GiB，系统盘、数据盘各 40 GiB。公网按流量，峰值 20 Mbps。</td><td data-title="为什么这样选">AMD EPYC Milan 7T83，网站和数据库同机部署。</td><td data-title="含盘月费">230.08 元</td></tr><tr><td data-title="实例与用途">对战服务器 <span class="spec">ecs.c9ae.xlarge</span></td><td data-title="资源配置">4 核 8 GiB，40 GiB 系统盘。只走内网。</td><td data-title="为什么这样选">AMD EPYC Turin 9T95，便于按对局绑核。</td><td data-title="含盘月费">388.01 元</td></tr></tbody></table></div><div class="bill"><b>首期合计</b><span>按月 618.09 元</span><span>包年 5,049.05 元，折合每月 420.75 元</span></div><figure class="graphic f2" id="fig2" aria-label="每台对战服务器给系统和裁判留 1 核，每局使用 1 核。4 核最多同时安排 3 局，8 核最多 7 局。实际并发还要看内存和计时压测结果。"><figcaption><span>图 02</span>单机升配前后的 CPU 并发上限</figcaption><div class="growth">
+ <div class="level mint">
+  <div class="tier"><b>首期 · 4 核 8 GiB</b><strong>最多 3 局并行</strong></div>
+  <div class="corebar cores4" aria-hidden="true"><span class="os">预留</span><span>1</span><span>2</span><span>3</span></div>
+  <div class="amounts"><span>c9ae.xlarge</span><span>两机合计 618.09 元/月</span></div></div>
+ <div class="up"><span>原机升配</span><i></i></div>
+ <div class="level gold">
+  <div class="tier"><b>后续 · 8 核 16 GiB</b><strong>最多 7 局并行</strong></div>
+  <div class="corebar cores8" aria-hidden="true"><span class="os">预留</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div>
+  <div class="amounts"><span>c9ae.2xlarge</span><span>两机合计 986.10 元/月</span></div></div>
+ </div><div class="figex">每格代表 1 个核心。对战机预留 1 核给系统和裁判，余下每核安排 1 局。Web 服务器规格不变。</div></figure></div>
+ <div class="takeaway"><strong>怎样确定开放几局</strong><span>3 局和 7 局是按核心数估算的上限。对比沙箱时，用大权重引擎逐步加压，检查内存、磁盘和计时。排队持续增长时先升配，仍不足再加机器。</span></div><p class="fine">按 2026 年 12 月 20 日华北 6 公开价估算，含 ESSD PL0 云盘，未计公网、对象存储和备份。实际以订单为准。</p>
+ <footer><span class="ref"><a href="https://www.aliyun.com/price/detail?saleProductCode=ecs" target="_blank" rel="noopener noreferrer">ECS 定价 ↗</a><a href="https://help.aliyun.com/zh/ecs/ubuntu-image" target="_blank" rel="noopener noreferrer">Ubuntu 公共镜像 ↗</a></span><span class="pageno">02　/　07</span></footer>
+ </article><article class="sheet sheet3" id="web">
+ <div class="printhead"><span class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9H29M3 23H29M9 3V29M23 3V29" stroke="#63988d" stroke-width="1.25"/><circle r="5.6" cx="9" cy="23" fill="currentColor"/><circle r="5.6" cx="23" cy="9" fill="currentColor"/><circle r="5.6" cx="9" cy="9" class="stone"/></svg>Crestone</span><span>平台设计　/　Web 服务</span></div>
+ <div class="heading"><span class="seq">03</span><h2>网页提交和 OSS 直传如何配合？</h2></div>
+ <p class="lead">作者在 Crestone 的「引擎中心」提交参赛包，无需阿里云账号。浏览器在当前页面把文件直接传到阿里云对象存储（OSS）。</p>
+ <div class="body"><figure class="graphic f3" id="fig3" aria-label="作者从引擎中心提交，Web 限定上传权限，浏览器直传私有 OSS，平台核实收件后安排隔离验证。"><figcaption><span>图 03</span>从网页选文件到查看验证结果</figcaption><div class="ossflow">
+ <div class="osstep mint"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="15" rx="2.5"/><path d="M9 21h6m-3-3v3M2 8h20M6 5.5h.1m2.9 0h.1"/></svg> 01　网页申请上传</b><p>作者选择 .tar.gz 文件。Web 核对项目权限，为本次提交签发短时授权，限定上传路径和文件大小。</p></div>
+ <div class="osstep blue"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg> 02　浏览器直传 OSS</b><p>浏览器通过公网把参赛包传到私有存储，页面显示上传进度。文件无需经过 Web 服务器中转。</p></div>
+ <div class="osstep gold"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2zM8 11l3 3 5-6"/></svg> 03　平台核对并验证</b><p>Web 向 OSS 核对路径和大小，记录版本号。对战机从内网取包，隔离试跑后向 Web 上报，原页面显示验证结果。</p></div>
+ </div><div class="figex">在华北 6 分别为参赛包、备份建私有存储桶。参赛包启用版本控制，跨域上传只允许本站。两台服务器各用独立的权限角色，通过内网地址 <span class="endpoint">oss-cn-wulanchabu-internal.aliyuncs.com</span> 访问 OSS。</div></figure><div class="table"><table><caption>各类数据的存放位置</caption><thead><tr><th scope="col">位置</th><th scope="col">保存什么</th><th scope="col">如何使用与恢复</th></tr></thead><tbody><tr><td data-title="位置">Web 内存 · 8 GiB</td><td data-title="保存什么">网站、调度和评分服务，数据库进程与缓存。</td><td data-title="如何使用与恢复">重启后重建缓存。排队任务由数据库保存。</td></tr><tr><td data-title="位置">系统盘 · 40 GiB</td><td data-title="保存什么">Ubuntu、Web 应用、配置与运行日志。</td><td data-title="如何使用与恢复">重装时可重新部署，业务数据另存。</td></tr><tr><td data-title="位置">数据盘 · 40 GiB</td><td data-title="保存什么">PostgreSQL 保存账号、版本索引、任务、对局记录和评分。</td><td data-title="如何使用与恢复">重启后恢复队列。数据盘损坏时从备份恢复。</td></tr><tr><td data-title="位置">云端私有 OSS</td><td data-title="保存什么">按版本保存参赛包，数据库备份单独授权。</td><td data-title="如何使用与恢复">对战管理程序只读指定包，不能读取备份。引擎无法取得云端凭据。</td></tr></tbody></table></div></div>
+ <div class="takeaway"><strong>OSS 单独计费</strong><span>按标准型本地冗余折扣价 0.09 元/GB/月估算，历史版本计入存储量。普通上传与同地域内网下载免流量费，公网下载和超额请求另计。</span></div><div class="priceexample"><label for="volume">月均存储量 <output id="volumeLabel" for="volume">100 GB</output></label><input type="range" min="0" max="1000" step="10" value="100" id="volume"><span aria-live="polite">存储约 <b id="ossCost">9.00 元/月</b></span><span>首期两机与存储约 <b id="ossTotal">627.09 元/月</b></span></div>
+ <footer><span class="ref"><a href="https://help.aliyun.com/zh/oss/user-guide/console-quick-start" target="_blank" rel="noopener noreferrer">建桶 ↗</a><a href="https://help.aliyun.com/zh/oss/user-guide/obtain-signature-information-from-the-server-and-upload-data-to-oss" target="_blank" rel="noopener noreferrer">签名直传 ↗</a><a href="https://help.aliyun.com/zh/oss/user-guide/overview-78/" target="_blank" rel="noopener noreferrer">文件版本 ↗</a><a href="https://help.aliyun.com/zh/oss/developer-reference/headobject" target="_blank" rel="noopener noreferrer">核对文件 ↗</a><a href="https://help.aliyun.com/zh/ecs/user-guide/attach-an-instance-ram-role-to-an-ecs-instance" target="_blank" rel="noopener noreferrer">角色授权 ↗</a><a href="https://help.aliyun.com/zh/oss/user-guide/regions-and-endpoints" target="_blank" rel="noopener noreferrer">内网地址 ↗</a><a href="https://www.aliyun.com/price/detail/oss" target="_blank" rel="noopener noreferrer">OSS 价格 ↗</a></span><span class="pageno">03　/　07</span></footer>
+ </article><article class="sheet sheet4" id="worker">
+ <div class="printhead"><span class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9H29M3 23H29M9 3V29M23 3V29" stroke="#63988d" stroke-width="1.25"/><circle r="5.6" cx="9" cy="23" fill="currentColor"/><circle r="5.6" cx="23" cy="9" fill="currentColor"/><circle r="5.6" cx="9" cy="9" class="stone"/></svg>Crestone</span><span>平台设计　/　对战与计时</span></div>
+ <div class="heading"><span class="seq">04</span><h2>一台对战服务器如何保证公平？</h2></div>
+ <p class="lead">黑白双方各有独立的 60 秒总时钟。每手上限也是 60 秒，不加秒，不随回合重置。本手实际可用时间不会超过本方剩余总时间。</p>
+ <div class="body"><figure class="graphic f4" id="fig4" aria-label="同一台对战机领取任务，本地裁判控制两个沙箱轮流计算。每手和每方全局的上限均为 60 秒，启动耗时计入本方总时间。"><figcaption><span>图 04</span>单机裁判与双方独立沙箱</figcaption><div class="control"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.1M6 17.5h.1M13 6.5h5M13 17.5h5"/></svg><b>对战管理程序</b><span>领任务 → 校验参赛包 → 分配核心 → 启动裁判 → 上报结果</span></div>
+ <div class="flow duel">
+ <div class="part blue"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 20 12 5 21z"/></svg>黑方沙箱</b><span>轮到黑方 · 计算中</span></div>
+ <div class="bridge"><div>返回坐标<i></i></div><div>发送局面<i></i></div></div>
+ <div class="part mint"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>本局裁判</b><span>暂停与唤醒 · 计时 · 判定</span></div>
+ <div class="bridge"><div>发送局面<i></i></div><div>返回坐标<i></i></div></div>
+ <div class="part gold"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2zM8 11l3 3 5-6"/></svg>白方沙箱</b><span>等待回合 · 已暂停</span></div>
+ </div><div class="clockline"><div><label for="spent">计时示例 · 黑方已用 <b id="used">42</b> 秒</label><span id="tleft" aria-live="polite">本手最多还可用 18 秒</span></div><input aria-label="黑方已用的全局时间（秒）" type="range" min="0" max="60" value="42" id="spent"><div class="clocktrack" aria-hidden="true"><i></i></div></div></figure><div class="table"><table><caption>统一资源和裁判规则</caption><thead><tr><th scope="col">约束</th><th scope="col">设计</th><th scope="col">判定与处理</th></tr></thead><tbody><tr><td data-title="约束">公平计时</td><td data-title="设计">每手 60 秒，每方全局 60 秒。引擎启动与加载权重计入本方总时间。</td><td data-title="判定与处理">裁判在对战机上统一计时。下载、准备沙箱、对手思考和上报赛果均不计入。</td></tr><tr><td data-title="约束">算力与内存</td><td data-title="设计">每局占 1 个比赛核心。双方引擎都驻留内存，各限 1 GiB。未行棋方暂停。</td><td data-title="判定与处理">3 局有 6 个引擎，7 局有 14 个。若引擎都达到内存上限，两种配置都只剩 2 GiB 给系统、裁判和沙箱。</td></tr><tr><td data-title="约束">隔离与异常</td><td data-title="设计">每方只读加载自己的包，只能写临时目录。禁止联网和读取对手文件。</td><td data-title="判定与处理">引擎超时、崩溃或非法落子判负。平台计时异常暂停结算，隔离失效停止派单。</td></tr></tbody></table></div></div>
+ <div class="takeaway"><strong>开放天梯前</strong><span>先完成<a href="#sandbox">沙箱选型与实测</a>。平台分开执行验证和比赛，Web 不运行参赛程序。内存或磁盘不足时，任务继续排队。</span></div>
+ <footer><span class="ref"><a href="https://plastovicka.github.io/protocl2en.htm" target="_blank" rel="noopener noreferrer">计时协议 ↗</a><a href="https://gvisor.dev/docs/architecture_guide/security/" target="_blank" rel="noopener noreferrer">gVisor 安全模型 ↗</a><a href="https://docs.kernel.org/admin-guide/cgroup-v2.html" target="_blank" rel="noopener noreferrer">Linux 资源管理 ↗</a></span><span class="pageno">04　/　07</span></footer>
+ </article><article class="sheet sheet5" id="author">
+ <div class="printhead"><span class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9H29M3 23H29M9 3V29M23 3V29" stroke="#63988d" stroke-width="1.25"/><circle r="5.6" cx="9" cy="23" fill="currentColor"/><circle r="5.6" cx="23" cy="9" fill="currentColor"/><circle r="5.6" cx="9" cy="9" class="stone"/></svg>Crestone</span><span>平台设计　/　引擎提交</span></div>
+ <div class="heading"><span class="seq">05</span><h2>作者怎样打包并提交引擎？</h2></div>
+ <p class="lead">作者可在 Windows、macOS 或 Linux 上开发，也可用 WSL 2。Docker 构建环境和对战环境统一使用 Ubuntu 24.04 LTS，网页只接收运行包。</p>
+ <div class="body"><figure class="graphic f5" id="fig5" aria-label="作者在本机开发、用 Docker 构建并自测，在引擎中心提交参赛包。平台隔离验证，通过后自动加入天梯。"><figcaption><span>图 05</span>从本地开发到自动加入天梯</figcaption><div class="ribbon"><div class="blue">作者在本机完成</div><div class="mint">从网页提交到自动配对</div></div><div class="steps"><div class="step blue"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14.5 3l-5 18"/></svg><b>本机开发</b><span>惯用编辑器</span></div><div class="step blue"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7L12 2zM3 7l9 5 9-5M12 12v10M7 4.8l9 5"/></svg><b>统一构建</b><span>Docker</span></div><div class="step blue"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><b>本地自测</b><span>解包对弈</span></div><div class="step mint"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg><b>网页提交</b><span>引擎中心</span></div><div class="step mint"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2zM8 11l3 3 5-6"/></svg><b>平台验证</b><span>隔离试跑</span></div><div class="step mint"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 20 12 5 21z"/></svg><b>自动入梯</b><span>平台配对</span></div></div><div class="figex">源码和 Docker 镜像由作者保留。程序、权重或配置变更时，重新打包并在同一页面提交新版本。</div></figure><div class="table"><table><caption>开发与提交约定</caption><thead><tr><th scope="col">阶段</th><th scope="col">作者的操作</th><th scope="col">平台的处理</th></tr></thead><tbody><tr><td data-title="阶段">开发与适配</td><td data-title="作者的操作">按 PBrain 协议，通过标准输入输出和裁判交换棋步。</td><td data-title="平台的处理">提供 Linux x86-64 模板，Windows 引擎需重新编译。</td></tr><tr><td data-title="阶段">构建与自测</td><td data-title="作者的操作">用 Docker 构建，在干净环境确认配置、权重和落子正常。</td><td data-title="平台的处理">ARM 电脑可用仿真或可信的远程构建机。比赛在原生 x86-64 机器运行。</td></tr><tr><td data-title="阶段">打包与上传</td><td data-title="作者的操作">把程序、权重、配置和依赖打成 .tar.gz，在网页提交。</td><td data-title="平台的处理">压缩包上限 256 MiB，解压后合计上限 1 GiB。</td></tr><tr><td data-title="阶段">验证与入梯</td><td data-title="作者的操作">在网页查看验证结果。若失败，按报告提示修正后重新提交。</td><td data-title="平台的处理">在沙箱中试跑先手和后手。首次验证失败不参赛，更新失败保留旧版。</td></tr></tbody></table></div></div>
+ <div class="takeaway"><strong>磁盘与内存分开限制</strong><span>7 局使用 14 个不同版本时，解压文件合计最多 14 GiB。解压前检查磁盘余量，解压时累计大小，超限立即中止。每个引擎运行内存仍限 1 GiB。</span></div><div class="cleanup"><b>清理策略</b><span>每局结束<br><strong>删除本局临时目录</strong></span><span>每小时检查<br><strong>删除闲置满 24 小时的缓存</strong></span><span>保留文件<br><strong>使用中的文件和 OSS 正式版本</strong></span></div>
+ <footer><span class="ref"><a href="https://docs.docker.com/build/building/multi-platform/" target="_blank" rel="noopener noreferrer">Docker 跨平台构建 ↗</a><a href="https://ubuntu.com/wsl/docs/latest/howto/install-ubuntu-wsl2/" target="_blank" rel="noopener noreferrer">Ubuntu 与 WSL 2 ↗</a><a href="https://plastovicka.github.io/protocl2en.htm" target="_blank" rel="noopener noreferrer">PBrain 协议 ↗</a></span><span class="pageno">05　/　07</span></footer>
+ </article><article class="sheet sheet6" id="elo">
+ <div class="printhead"><span class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9H29M3 23H29M9 3V29M23 3V29" stroke="#63988d" stroke-width="1.25"/><circle r="5.6" cx="9" cy="23" fill="currentColor"/><circle r="5.6" cx="23" cy="9" fill="currentColor"/><circle r="5.6" cx="9" cy="9" class="stone"/></svg>Crestone</span><span>平台设计　/　自动天梯</span></div>
+ <div class="heading"><span class="seq">06</span><h2>自动天梯怎样配对和计分？</h2></div>
+ <p class="lead">15 路自由五子棋中，五连或长连获胜。平台让双方用同一开局各执一次黑棋，两局结束后再结算。天梯采用 Elo 评分，按对手实力和双局结果调整积分。</p>
+ <div class="body"><figure class="graphic f6" id="fig6" aria-label="示例中 A v1.2 和 B v2.0 均为 1500 分。首局黑方 A 用 42 秒，白方 B 用 38 秒，A 胜。次局黑方 B 用 55 秒，白方 A 用 57 秒，双方和棋。结算后 A 为 1506 分，B 为 1494 分。"><figcaption><span>图 06</span>双局赛果与天梯积分示例</figcaption><div class="games">
+ <div class="fixtures"><div class="pairline"><b>第 1 局</b><span><i class="darkdot" aria-hidden="true"></i><span class="seat">黑 A v1.2<small>42 秒</small></span></span><span><i class="paledot" aria-hidden="true"></i><span class="seat">白 B v2.0<small>38 秒</small></span></span><strong>A 胜</strong></div><div class="pairline"><b>第 2 局</b><span><i class="darkdot" aria-hidden="true"></i><span class="seat">黑 B v2.0<small>55 秒</small></span></span><span><i class="paledot" aria-hidden="true"></i><span class="seat">白 A v1.2<small>57 秒</small></span></span><strong>和棋</strong></div></div>
+ <div class="legend">同一开局<br>交换先后手</div>
+ <div class="points"><div><span>引擎 A</span>1500 → <b>1506</b><em>+6</em></div><div><span>引擎 B</span>1500 → <b>1494</b><em>−6</em></div></div></div>
+ <div class="figex"><b>A 的战绩</b>　2 局，1 胜 1 和 0 负，胜率 50%。胜、和、负分别计 1、0.5、0 分，A 的双局平均得分为 0.75。<br><b>积分变化</b>　双方同分，预期得分各为 0.5。按建议系数 24 计算，A 加 24 × (0.75 − 0.5) = 6 分，B 减 6 分。</div></figure><div class="table"><table><caption>从提交到更新排名</caption><thead><tr><th scope="col">阶段</th><th scope="col">平台如何处理</th><th scope="col">页面显示</th></tr></thead><tbody>
+<tr><td data-title="阶段">自动入梯</td><td data-title="平台如何处理">每个引擎同时只启用一个版本。新版本通过验证后自动用于新配对，已配对的两局仍用原版。</td><td data-title="页面显示">引擎中心显示验证状态和参赛版本。换版后沿用原积分。</td></tr>
+<tr><td data-title="阶段">自动配对</td><td data-title="平台如何处理">优先选择分数接近、近期交手少的对手。等待过久时扩大分差范围。配对时锁定双方版本和开局。</td><td data-title="页面显示">单局记录显示黑白双方的引擎版本、各自用时和结果。</td></tr>
+<tr><td data-title="阶段">更新排名</td><td data-title="平台如何处理">两局均有效后，平台更新一次积分，战绩按单局累计。胜率等于胜局数除以总局数。</td><td data-title="页面显示">查看排名、积分和各版本的总局数、胜局、和局、负局及胜率。</td></tr>
+</tbody></table></div></div>
+ <div class="takeaway"><strong>故障处理</strong><span>对战机离线时，Web 暂停派单并保留队列。恢复后按原版本和开局重跑未结算的双局。重复或失效的结果不计分，平台故障不判引擎负。</span></div><p class="ext"><b>保留扩展性</b>　首版只实现五子棋。棋盘、棋规、引擎协议和裁判独立于账号、调度和评分，方便将来接入其他棋种。</p>
+ <footer><span class="ref">Crestone　·　设计方案</span><span class="pageno">06　/　07</span></footer>
+ </article><article class="sheet sheet7" id="sandbox">
+ <div class="printhead"><span class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9H29M3 23H29M9 3V29M23 3V29" stroke="#63988d" stroke-width="1.25"/><circle r="5.6" cx="9" cy="23" fill="currentColor"/><circle r="5.6" cx="23" cy="9" fill="currentColor"/><circle r="5.6" cx="9" cy="9" class="stone"/></svg>Crestone</span><span>平台设计　/　沙箱选型</span></div>
+ <div class="heading"><span class="seq">07</span><h2>哪种沙箱适合对战服务器？</h2></div>
+ <p class="lead">沙箱负责隔离双方引擎，保护裁判和服务器。根据官方文档，建议先测无需硬件虚拟化的 gVisor，并核实 c9ae 能否运行微虚拟机。最终选型待实测。</p>
+ <div class="body"><div class="table"><table><caption>候选方案与部署条件</caption><thead><tr><th scope="col">候选方案</th><th scope="col">如何隔离</th><th scope="col">对 Crestone 的影响</th></tr></thead><tbody>
+<tr><td data-title="候选方案">gVisor<span class="spec">systrap</span></td><td data-title="如何隔离">在用户空间处理引擎的系统调用，减少直接接触宿主内核的机会。该模式无需硬件虚拟化。</td><td data-title="对 Crestone 的影响">适合先在普通云主机上试验。部分 Linux 功能有兼容性差异，需验证多线程、权重加载和棋步通信。</td></tr>
+<tr><td data-title="候选方案">Firecracker<span class="spec">微虚拟机</span></td><td data-title="如何隔离">为每方运行一台精简的虚拟机，各有独立内核。此部署方案依赖 Linux 的硬件虚拟化功能（KVM）。</td><td data-title="对 Crestone 的影响">先在目标机上验证能否用 KVM 启动虚拟机。还要维护系统镜像，实测每局两台虚拟机的总内存和启动耗时。</td></tr>
+<tr><td data-title="候选方案">Kata Containers<span class="spec">QEMU + KVM</span></td><td data-title="如何隔离">用容器接口管理虚拟机。计划为每方分配一台独立虚拟机，这种配置也依赖 KVM。</td><td data-title="对 Crestone 的影响">适合已有容器管理系统的部署。首版只有一台对战机，需评估维护组件和切换回合的额外成本。</td></tr>
+</tbody></table></div>
+ <figure class="graphic f7" id="fig7" aria-label="三项实测决定沙箱能否上线。先验证隔离和清理，再测暂停与计时，最后比较兼容性、并发和成本。"><figcaption><span>图 07</span>开放天梯前，怎样在同等条件下实测？</figcaption><div class="ossflow">
+ <div class="osstep blue"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5L12 2zM8 11l3 3 5-6"/></svg> 01　隔离与清理</b><p>断网，禁止读取对手文件、宿主凭据和云端身份信息。限制进程数、内存和临时空间。退出后检查是否残留进程或文件。</p></div>
+ <div class="osstep mint"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> 02　换手与计时</b><p>裁判确认上一方所有线程暂停后再唤醒对手。检查等待方是否仍在搜索，记录换手延迟，并检查接近 60 秒时是否误判。</p></div>
+ <div class="osstep gold"><b><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.1M6 17.5h.1M13 6.5h5M13 17.5h5"/></svg> 03　兼容性与成本</b><p>固定开局，选轻量和大权重引擎，从 1 局加到 3 局并发。比较加载时间、每秒搜索节点数、整机内存峰值和每局成本。</p></div>
+ </div><div class="figex">普通容器仅用可信引擎做性能对照。在宿主机上用 Linux 资源组（cgroup）限制整个沙箱的资源用量，并检查冻结状态，确认暂停生效。</div></figure></div>
+ <div class="takeaway"><strong>如何决定</strong><span>隔离失效、等待方仍在计算或平台误判超时，均不能上线。只在兼容性和公平性都达标的方案中比较每局成本，按实测能稳定运行的局数开放。</span></div>
+ <p class="fine">c9ae 规格页未明确说明能否在云主机内再运行虚拟机。若改用支持嵌套虚拟化的弹性裸金属实例，需要重新估算第 02 章的费用。</p>
+ <footer><span class="ref"><a href="https://gvisor.dev/docs/architecture_guide/platforms/" target="_blank" rel="noopener noreferrer">gVisor 平台 ↗</a><a href="https://gvisor.dev/docs/user_guide/compatibility/" target="_blank" rel="noopener noreferrer">兼容性 ↗</a><a href="https://gvisor.dev/docs/architecture_guide/performance/" target="_blank" rel="noopener noreferrer">性能 ↗</a><a href="https://firecracker-microvm.github.io/" target="_blank" rel="noopener noreferrer">Firecracker ↗</a><a href="https://katacontainers.io/" target="_blank" rel="noopener noreferrer">Kata Containers ↗</a><a href="https://help.aliyun.com/zh/ecs/user-guide/compute-optimized-instance-families" target="_blank" rel="noopener noreferrer">c9ae 规格 ↗</a><a href="https://help.aliyun.com/zh/ecs/user-guide/elastic-bare-metal-server-overview" target="_blank" rel="noopener noreferrer">裸金属实例 ↗</a><a href="https://docs.kernel.org/admin-guide/cgroup-v2.html" target="_blank" rel="noopener noreferrer">Linux 冻结机制 ↗</a></span><span class="pageno">07　/　07</span></footer>
+ </article><div class="end"><span>Crestone · 方案讨论稿</span><a href="#top">回到顶部 ↑</a></div></main></div>
+<script>(()=>{const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+const links=all('nav a'), sections=all('article'),menu=q('#navselect');
+const nav=()=>{let n=0;sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<innerHeight*.27)n=i});const full=document.documentElement.scrollHeight-innerHeight;
+if(full>0&&scrollY>=full-4)n=sections.length-1;
+links.forEach((a,i)=>{if(n===i)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});menu.value=sections[n].id;
+q('#progress').style.width=Math.max(0,Math.min(100,scrollY*100/Math.max(1,full)))+'%'};
+addEventListener('scroll',nav,{passive:true});addEventListener('resize',nav);nav();
+menu.addEventListener('change',()=>location.hash=menu.value);
+q('#print').addEventListener('click',()=>window.print());
+const spent=q('#spent');
+function setClock(v){
+ const s=Math.max(0,Math.min(60,v));
+ spent.value=s;
+ q('#used').textContent=s;
+ q('#tleft').textContent=s===60?'黑方总时间已用尽':'本手最多还可用 '+(60-s)+' 秒';
+ spent.setAttribute('aria-valuetext','已用 '+s+' 秒，剩余 '+(60-s)+' 秒');
+ spent.style.setProperty('--used',s/60*100+'%');
+}
+spent.addEventListener('input',()=>setClock(+spent.value));
+setClock(42);
+const volume=q('#volume');
+function setVolume(gb){
+ volume.value=gb;
+ q('#volumeLabel').textContent=gb+' GB';
+ q('#ossCost').textContent=(gb*9/100).toFixed(2)+' 元/月';
+ q('#ossTotal').textContent=((61809+gb*9)/100).toFixed(2)+' 元/月';
+ volume.setAttribute('aria-valuetext','月均存储 '+gb+' GB');
+}
+volume.addEventListener('input',()=>setVolume(+volume.value));
+setVolume(100);
+let saved=null;
+window.addEventListener('beforeprint',()=>{if(saved===null)saved=[+spent.value,+volume.value];setClock(42);setVolume(100)});
+window.addEventListener('afterprint',()=>{if(saved!==null){setClock(saved[0]);setVolume(saved[1]);saved=null}});
+})();</script></body></html>
