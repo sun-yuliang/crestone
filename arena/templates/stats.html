@@ -1,0 +1,6 @@
+<td class="right">{% if ranked %}<a href="{% url 'games' %}?project={{ v.project }}&amp;engine={{ v.pk }}&amp;version=current&amp;details=1#history" title="{% t '查看版本对局' 'View release games' %}">{{ v.games|floatformat:"0g" }}</a>{% else %}{{ v.games|floatformat:"0g" }}{% endif %}</td>
+<td class="right record win">{{ v.wins|floatformat:"0g" }}</td>
+<td class="right record">{{ v.draws|floatformat:"0g" }}</td>
+<td class="right record loss">{{ v.losses|floatformat:"0g" }}</td>
+<td class="right rate">{{ v.rate }}{% if v.games %}<meter aria-hidden="true" min="0" max="100" value="{{ v.rate|cut:'%' }}"></meter>{% endif %}</td>
+<td class="right step">{% include "step_time.html" with ms=v.step_ms %}</td>

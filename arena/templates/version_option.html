@@ -1,0 +1,1 @@
+<option value="{{ v.pk }}"{% if version.pk == v.pk %} selected{% endif %}>{% if selected.active_id == v.pk %}{% t "参赛中" "Active" %} · {% endif %}{{ v.display_label }}</option>

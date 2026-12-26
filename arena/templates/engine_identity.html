@@ -1,0 +1,24 @@
+<div class="identity engine-identity">
+  {% if e.owner.github %}
+    {% include "github_avatar.html" with person=e.owner %}
+  {% else %}
+    <span aria-hidden="true" class="avatar{% if e.id|divisibleby:2 %} avatar-accent{% endif %}">{{ e.name|first|upper }}</span>
+  {% endif %}
+  <div>
+    {% if heading %}
+      <h1>{{ e.name }}</h1>
+    {% elif rival_row %}
+      <a class="name" {% if opponent|lower == e.name|lower %}aria-current="true" {% endif %}href="{% querystring project=project.key engine=selected.pk version=version.pk q=None opponent=e.name against=release.pk|default:None result=None page=None %}#history">{{ e.name }}</a>
+    {% else %}
+      <a href="{% url 'games' %}?project={{ e.project }}&amp;engine={{ e.pk }}" class="name">{{ e.name }}</a>
+    {% endif %}
+    {% if e.is_official %}<span class="official">{% t "官方" "Official" %}</span>{% endif %}
+    {% if not e.is_official %}
+      <div class="by">
+        {% if not ranked and not heading and not rival_row %}<span>{% project_name e.project %}</span>{% endif %}
+        <a href="{% url 'author' e.owner_id %}" class="by-owner">{{ e.owner|handle }} {% include "github_icon.html" %}</a>
+        {% if release and not heading %}<span>{{ release.display_label }}</span><time data-relative datetime="{{ release.created|date:'c' }}">{{ release.created|date:"Y-m-d H:i" }}</time>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>

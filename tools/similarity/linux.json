@@ -1,0 +1,4 @@
+[
+  {"engine": "Rapfi", "version": "Linux · O2", "files": ["rapfi-O2"]},
+  {"engine": "KataGomo", "version": "Linux · Eigen", "files": ["katagomo-linux"]}
+]

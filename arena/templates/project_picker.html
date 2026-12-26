@@ -1,0 +1,14 @@
+<details class="project-picker">
+  <summary aria-label="{% t '参赛项目' 'Competition' %} · {% project_name project.key %}">
+    <span class="truncate">{% project_name project.key %}</span>
+  </summary>
+  <div class="project-options">
+    <small>{% t "参赛项目" "Competition" %}</small>
+    {% for option in project_options %}
+      <a href="{{ destination|default:request.path }}?project={{ option.key }}"{% if option.key == project.key %} aria-current="true"{% endif %}>
+        <span>{% t option.zh option.en %}</span>
+        {% if option.key == project.key %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+</details>

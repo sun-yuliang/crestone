@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{% t "对战开局库" "Match openings" %}{% endblock %}
+{% block content %}
+<div class="library">
+  <div class="section-title">
+    <h1>{% t "对战开局库" "Match openings" %}</h1>
+    <a href="/profile/?project={{ project.key }}">← {% t "账号设置" "Account settings" %}</a>
+  </div>
+  {% if current %}
+    <div class="book-layout">
+      <section class="card position">
+        <div class="section-title">
+          <h2>{% t "开局" "Opening" %} {{ number|stringformat:"02d" }}</h2>
+          <div class="turn">
+            <span class="stone {% if white_next %}white{% else %}black{% endif %}"></span>
+            {% if white_next %}{% t "白方行棋" "White to move" %}{% else %}{% t "黑方行棋" "Black to move" %}{% endif %}
+          </div>
+          <button type="button" class="number-switch" aria-pressed="true" hidden>
+            {% t "手数" "Numbers" %}<span aria-hidden="true"></span>
+          </button>
+        </div>
+        {% goban current.moves %}
+        <div class="book-paging">
+          {% if previous %}<a rel="prev" href="?project={{ project.key }}&amp;id={{ previous.pk }}">← {% t "上一个" "Previous" %}</a>{% else %}<span></span>{% endif %}
+          <small>{{ number }} / {{ book|length }}</small>
+          {% if following %}<a rel="next" href="?project={{ project.key }}&amp;id={{ following.pk }}">{% t "下一个" "Next" %} →</a>{% else %}<span></span>{% endif %}
+        </div>
+      </section>
+      <div class="book-info">
+        <section class="card panel score-sheet">
+          <div class="section-title">
+            <h2>{% t "开局棋谱" "Move sequence" %}</h2>
+            <button type="button" class="copy-moves link" hidden>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v1"/></svg>
+              <span aria-live="polite">{% t "复制棋谱" "Copy moves" %}</span>
+            </button>
+          </div>
+          <div class="move-string" tabindex="0">{% for point in current.moves %}<span>{{ point|point_name }}</span>{% endfor %}</div>
+          <div class="book-data">
+            <div title="{% t '开局分析引擎估算的黑方得分率' 'Estimated score for Black from opening analysis' %}"><small>{% t "黑胜率" "Black win rate" %}</small><b>{{ current.percent }}</b></div>
+            <div><small>{% t "预置手数" "Stones" %}</small><b>{{ current.moves|length }}</b></div>
+            <div><small>{% t "最后一手" "Last move" %}</small><b>{{ current.moves|last|point_name }}</b></div>
+          </div>
+          <details>
+            <summary>{% t "开局标识" "Opening ID" %}</summary>
+            <code>{{ current.pk }}</code>
+          </details>
+        </section>
+        <section class="card panel bookshelf">
+          <div class="section-title">
+            <h2>{% project_name project.key %}</h2>
+            <span class="official">{% t "仅管理员" "Admin only" %}</span>
+          </div>
+          <p>{% if en %}{{ book|length }} openings · Up to {{ limit }} games per version pair{% else %}共 {{ book|length }} 个开局，每对引擎版本最多下 {{ limit }} 局。{% endif %}</p>
+          <nav class="book-index" aria-label="{% t '选择开局' 'Choose an opening' %}">
+            {% for item in book %}
+              <a href="?project={{ project.key }}&amp;id={{ item.pk }}" title="{{ item.moves|notation }} · {{ item.percent }}"{% if current.pk == item.pk %} aria-current="page"{% endif %}>
+                {% goban item.moves thumbnail=True %}
+                {{ forloop.counter|stringformat:"02d" }}
+              </a>
+            {% endfor %}
+          </nav>
+        </section>
+      </div>
+    </div>
+  {% else %}
+    <p class="card empty">{% t "本项目尚未导入开局。" "No openings have been imported for this competition." %}</p>
+  {% endif %}
+</div>
+{% endblock %}

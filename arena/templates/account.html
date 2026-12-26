@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% t "登录" "Sign in" %}{% endblock %}
+{% block projects %}{% include "project_picker.html" with destination="/" %}{% endblock %}
+{% block content %}
+<section class="auth card panel">
+  <img width="42" height="42" src="/static/mark.svg?v=4" alt="">
+  <h1>{% t "登录 Crestone Arena" "Sign in to Crestone Arena" %}</h1>
+  <p>{% t "用 GitHub 登录一次，就能参加所有项目。首次登录时，我们只用你公开的账号 ID、用户名和头像创建账号。" "One GitHub sign-in covers all competitions. We use only your public account ID, username and avatar." %}</p>
+  {% if not configured %}
+    <p role="alert">{% t "GitHub 登录暂未配置。" "GitHub sign-in is not configured." %}</p>
+  {% else %}
+    {% if error %}<div role="alert">
+      {% if error == "expired" %}{% t "登录请求已失效，请重新登录。" "This request has expired. Please sign in again." %}
+      {% elif error == "cancelled" %}{% t "已取消 GitHub 授权。" "GitHub authorization was cancelled." %}
+      {% elif error == "disabled" %}{% t "该账号已停用。" "This account is disabled." %}
+      {% else %}{% t "未能确认 GitHub 身份，请稍后重试。" "Unable to verify your GitHub identity. Please try again." %}{% endif %}
+    </div>{% endif %}
+    {% include "github_button.html" %}
+  {% endif %}
+  <a href="/">← {% t "返回天梯" "Back to ladder" %}</a>
+</section>
+{% endblock %}

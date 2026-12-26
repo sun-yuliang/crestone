@@ -1,0 +1,58 @@
+<svg class="board"
+     viewBox="-54 -34 648 648" {% if thumbnail %}aria-hidden="true"
+     {% else %}role="img"
+     aria-label="{% if replay %}{% t '对局棋盘' 'Game board' %}{% else %}{% t '开局棋盘' 'Opening position' %} · {{ moves|notation }}{% endif %}"{% endif %}>
+  {% if not thumbnail %}
+  <defs>
+    <radialGradient id="{{ prefix }}ink" cx=".32" cy=".21" r="1.04">
+      <stop class="ink-light"/><stop offset=".44" class="ink-mid"/><stop offset="1" class="ink-edge"/>
+    </radialGradient>
+    <radialGradient id="{{ prefix }}ivory" cx=".35" cy=".20" r="1.04">
+      <stop class="ivory-light"/><stop offset=".48" class="ivory-mid"/><stop offset="1" class="ivory-edge"/>
+    </radialGradient>
+    <radialGradient id="{{ prefix }}shadow">
+      <stop offset=".66" stop-color="#392914" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#392914" stop-opacity="0"/>
+    </radialGradient>
+    {% for side in sides %}
+      <g id="{{ prefix }}{{ side }}">
+        <circle transform="translate(.04 .06)" r=".547" fill="url(#{{ prefix }}shadow)"/>
+        <circle r=".465" fill="url(#{{ prefix }}{% cycle 'ink' 'ivory' %})" stroke="#191b1e" stroke-opacity=".17" stroke-width=".012"/>
+      </g>
+    {% endfor %}
+  </defs>
+  {% endif %}
+  <g transform="scale(40)">
+    <g class="grid" text-anchor="middle" font-size=".40" font-weight="500">
+      <path d="{% for letter in columns|slice:'1:-1' %}M0 {{ forloop.counter }}h14 M{{ forloop.counter }} 0v14 {% endfor %}" fill="none" stroke="var(--board-line)" stroke-width=".04"/>
+      {% if not thumbnail %}
+      {% for letter in columns %}
+        <text x="{{ forloop.counter0 }}" y="14.904">{{ letter }}</text>
+        <text x="-.856" y="{{ forloop.counter0 }}" dy=".14">{{ forloop.revcounter }}</text>
+      {% endfor %}
+      {% endif %}
+      <rect width="14" height="14" fill="none" stroke="var(--board-line)" stroke-width=".057"/>
+      <circle cx="3" cy="3" r=".103"/><circle cx="11" cy="3" r=".103"/>
+      <circle cx="3" cy="11" r=".103"/><circle cx="11" cy="11" r=".103"/><circle cx="7" cy="7" r=".103"/>
+    </g>
+    {% if broadcast %}
+      <g class="intersections"></g>
+    {% else %}
+      {% for point in moves %}
+        {% if thumbnail %}
+          <use x="{{ point.0 }}" y="{{ point.1 }}" href="#{% cycle 'black' 'white' %}"/>
+        {% else %}
+          <g class="piece" transform="translate({{ point.0 }} {{ point.1 }})">
+            <title>{{ forloop.counter }} · {{ point|point_name }}</title>
+            <use href="#{{ prefix }}{% cycle 'black' 'white' %}"/>
+            <text y=".17" text-anchor="middle" font-size="{% if forloop.counter >= 100 %}.425{% else %}.48{% endif %}" fill="{% cycle '#fff' '#101923' %}">{{ forloop.counter }}</text>
+          </g>
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    {% if replay %}
+      <g class="winning-line"></g>
+      <circle class="last-mark" r=".465" hidden/>
+    {% endif %}
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+<div class="card scroll">
+<table class="standings"{% if ranked %} id="ranking" aria-labelledby="ranking-title"{% endif %}>
+  <thead><tr>
+    {% if ranked %}<th class="rank" aria-label="{% t '名次' 'Rank' %}">#</th>{% endif %}
+    <th>{% t "引擎" "Engine" %}</th>
+    <th class="right"{% if ranked %} aria-sort="descending"{% endif %}>Elo{% if ranked %}<svg class="icon sort" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg>{% endif %}</th>
+    {% include "stats_head.html" %}
+  </tr></thead>
+  <tbody>
+  {% for e in engines %}
+    <tr>
+      {% if ranked %}<td class="rank"><span>{{ forloop.counter }}</span></td>{% endif %}
+      <td>{% include "engine_identity.html" with release=e.active %}</td>
+      <td class="right elo">{{ e.rating|floatformat:0 }}</td>
+      {% include "stats.html" with v=e %}
+    </tr>
+  {% empty %}<tr><td colspan="{% if ranked %}9{% else %}8{% endif %}" class="empty">{% t "第一个通过测试的引擎会出现在这里。" "Verified engines will appear here." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if ranked and engines %}
+<div class="empty" id="no-results" role="status" hidden>{% t "没有找到匹配的引擎或作者。" "No matching engines or authors." %}</div>
+{% endif %}
+</div>
+{% if engines %}<small class="scope-note">{% t "胜率 =（胜局数 + 0.5 × 和局数）÷ 总对局数。和棋按 0.5 分计算。" "Win rate = (wins + 0.5 × draws) ÷ games." %}</small>{% endif %}

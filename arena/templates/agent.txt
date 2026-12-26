@@ -1,0 +1,43 @@
+Crestone / {{ project.key }} / local AI Agent instructions
+{% autoescape off %}
+1. Work in the user's workspace. Develop an original engine from scratch or adapt the user's own original work. {% include "originality_rule.html" with en=True %} General ideas and libraries are fine. Authors can enter their own open-source work. If provenance or permission is unclear, ask before uploading. Static code and model similarity scores and aggregate evidence for accepted versions are public. Identical file contents are checked against every previous accepted version of this engine at submission. Never resubmit a repackaged duplicate.
+{% include "originality_warning.html" with plain=True en=True %}
+
+2. Target Linux x86-64, baseline x86-64 (SSE2), /bin/sh available. No -march=native.
+{% if runtime %}Match environment: {{ runtime.system }} | {{ runtime.arch }} | {{ runtime.cpu|default:"CPU model unknown" }} | {{ runtime.libc }} | {{ runtime.cpp }}
+Selected instructions: {{ runtime.features|default:"SSE2" }}. Use only confirmed features or provide a baseline fallback.
+{% else %}No recent match environment data. Do not assume AVX2, AVX-512, dynamic libraries or interpreters. Prefer a static build.
+{% endif %}One shared logical CPU per game. Each engine is frozen between replies. Each sandbox has 1 GiB RAM, no swap and 256 file descriptors per process. {% include "task_limit.html" with en=True %} Offline unprivileged gVisor sandbox. Read-only /engine, run ./pbrain, ephemeral /tmp (64 MiB, noexec). Each side has 60000 ms for the whole game, including startup and loading, no increment. Reserve time to reply.
+
+3. Gomocup Protocol over stdin/stdout. Freestyle 15x15, black first. Five or more consecutive stones win. Alternate colors on the same starting position. x,y from 0,0 top left to 14,14 bottom right. Reply with one ASCII line and flush immediately. No extra stdout. Remember own moves.
+START 15 -> OK
+INFO timeout_turn 60000
+INFO timeout_match 60000
+INFO game_type 1
+INFO rule 0
+INFO max_memory 1073741824
+INFO time_left N
+All INFO lines are silent. N is the remaining milliseconds before each move.
+BEGIN -> play on an empty board, reply x,y
+TURN x,y -> record opponent stone, reply with a legal free x,y
+BOARD -> replace position with x,y,side lines (1 own, 2 opponent), reply x,y only after DONE
+END or EOF -> quit. The referee may stop the sandbox without sending END. Each game uses a fresh process.
+Example first position for White (J2, K3, K2):
+{{ sample_board }}
+Validation tests BEGIN, TURN 7,7 and this BOARD in separate processes. Also test repeated TURN locally when possible. STOP if a local test requires running an untrusted binary without isolation.
+Details: {{ origin }}/rules/?project={{ project.key }}#protocol
+
+4. Use any language, project layout and build method. Prefer available tools, then a verified portable toolchain extracted inside the workspace. No system changes, elevation, new services, virtual machines, container installations or blind downloads. Do not install tools without permission. When no suitable compiler exists, the portable Zig 0.14.1 release is a tested option for standard C/C++: read https://ziglang.org/download/index.json, choose the host OS and CPU archive, check its SHA-256 against the published shasum, extract locally and invoke the binary by path. Keep toolchain caches local. The target remains x86_64-linux-musl regardless of the host. Never run unreviewed build scripts with credentials. Examples (choose one). Create a fresh, empty stage/ first.
+- Existing portable Zig, Windows/macOS/Linux: zig c++ -target x86_64-linux-musl -static -O2 -std=c++20 main.cpp -o stage/pbrain
+- Linux x86-64 with static libraries: g++ -std=c++20 -O2 -march=x86-64 -static main.cpp -o stage/pbrain
+- Pure Go: set GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 for go build -o stage/pbrain .
+Script entries need LF, a shebang and a working interpreter. Bundle missing dependencies. Windows PE and macOS Mach-O builds do not run here.
+Pack only authorized runtime files, never source trees, keys, logs, local configuration, history or training data. engine.tar.gz <=256 MiB compressed, <=1 GiB extracted, <=4096 entries. Root executable pbrain (0755). Regular files/directories only, relative paths <=512 characters and <=24 levels. No "..", backslashes, sparse files, devices or links.
+
+5. Use the official client for all automated uploads. Download the current {{ origin }}/static/submit.py from this same origin without redirects. Inspect it first. Prefer the latest Python 3.13.x. Use a maintained Python in isolated mode with the standard library. Run the client as the same local OS user each time, outside the staging folder and untrusted build processes. Never copy its device data, request secrets, read browser sessions or approve for the user.
+python -I -S submit.py engine.tar.gz --pack stage
+python -I -S submit.py engine.tar.gz --site {{ origin }}
+If a package already exists skip --pack. Run one client at a time. Always try the submission command first. The client remembers this device for the site and competition across releases, working directories and restarts. Do not ask for approval on a paired device. Only if it prints "Pair on Crestone" give the user the link and ask them to select “Allow automatic submissions” on the device they started from. Do not request or relay any device identifiers. Keep the process running while the user signs in with GitHub and pairs the device within 10 minutes. Do not request GitHub credentials. Declined or expired requests must stop. The owner can revoke one device in Account settings.
+The client automatically uploads and polls its submission. For a validation failure, read the status, stage and message. Correct the cause locally, test again, rebuild a fresh package and rerun the same client. Do not bypass duplicate checks. Wait for pending validation and respect the shared limit of 10 queued submissions per hour. If upload status is uncertain check the engine center before any retry. Report the released version and engine URL, or the remaining blocker. Never claim success while pending.
+archive: check tar.gz layout, size, links and paths. entry: check pbrain at root, chmod 755. crash: check ELF architecture, shared libraries, interpreter and memory. protocol: check OK and coordinates. illegal: check occupied cells and BOARD perspective. timeout: check buffering, startup and search clock. duplicate: stop. Fallback for network-limited AI Agents: give the user the archive and {{ origin }}/studio/?project={{ project.key }}.
+{% endautoescape %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ status }}{% endblock %}
+{% block projects %}{% include "project_picker.html" with destination="/" %}{% endblock %}
+{% block content %}
+<section class="auth card panel">
+  <small>{{ status }}</small>
+  {% if status == 403 %}
+  <h1>{% t "没有访问权限" "Access denied" %}</h1>
+  <p>{% t "请确认登录的账号有权访问此页面。" "Check that you’re signed in with an account that has access to this page." %}</p>
+  {% else %}
+  <h1>{% t "找不到这个页面" "Page not found" %}</h1>
+  <p>{% t "请检查链接，或回到天梯查看最新对局。" "Check the link or return to the ladder to see recent games." %}</p>
+  {% endif %}
+  <a href="/">← {% t "返回天梯" "Back to ladder" %}</a>
+</section>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{% if no_release %}{% t "我的战绩" "My results" %}{% elif selected %}{{ selected.name }} · {% t "战绩" "Results" %}{% else %}{% t "全部对局" "All games" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="page games">
+  <div class="games-heading">
+    {% if selected or no_release %}
+      <div class="game-target">
+        {% if no_release %}<h1>{% t "我的战绩" "My results" %}</h1>{% else %}{% include "engine_identity.html" with e=selected heading=True %}{% endif %}
+        <a class="button" href="?project={{ project.key }}&amp;all=1">{% t "全部对局" "All games" %} →</a>
+      </div>
+    {% else %}
+      <div>
+        <h1>{% t "全部对局" "All games" %}</h1>
+        <div class="game-summary">
+          <span>{% if en %}{{ games.paginator.count|floatformat:"0g" }} games{% else %}共 {{ games.paginator.count|floatformat:"0g" }} 局{% endif %}</span>
+          <span>{% t "黑方在左，结果按黑方显示" "Black is on the left. Results are for Black." %}</span>
+        </div>
+      </div>
+    {% endif %}
+    <div class="game-tools">
+      <form method="get" class="game-search" role="search">
+        <input type="hidden" name="project" value="{{ project.key }}">
+        <label class="search-box">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg>
+          <input type="search" name="q" list="players" maxlength="39" required{% if not selected %} value="{{ query }}"{% endif %} aria-label="{% t '搜索引擎或作者' 'Search engines or authors' %}" placeholder="{% t '搜索引擎或作者' 'Engine or author' %}">
+        </label>
+        <datalist id="players">{% for name in roster %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+        <button class="primary">{% if selected %}{% t "切换选手" "Switch player" %}{% else %}{% t "查看战绩" "View results" %}{% endif %}</button>
+      </form>
+      {% if query and not selected %}<a class="clear-games" href="?project={{ project.key }}&amp;all=1">{% t "清除筛选" "Clear filters" %}</a>{% endif %}
+    </div>
+  </div>
+  {% if no_release %}
+    <div class="empty card">{% t "你还没有通过验证的版本。" "You have no verified releases yet." %} <a href="/studio/?project={{ project.key }}">{% t "提交引擎" "Submit an engine" %} →</a></div>
+  {% else %}
+    {% if suggestions and not selected %}
+      <div class="game-suggestions">
+        {% for item in suggestions %}<a class="button small" href="?project={{ project.key }}&amp;engine={{ item.pk }}">{{ item.name }}</a>{% endfor %}
+      </div>
+    {% endif %}
+    {% if selected %}
+      {% include "player_results.html" %}
+      <details id="history"{% if expanded %} open{% endif %}>
+        <summary>{% t "对局明细" "Game details" %}{% if not selected.is_official %} · {{ version.display_label }}{% endif %} <small>{% if en %}All {{ version.games }} games{% else %}共 {{ version.games }} 局{% endif %}</small></summary>
+        <div class="games-heading">
+          <div class="game-summary">
+            {% if stats %}
+              <span>
+                {% if against %}{% t "对阵" "Against" %} {{ opponent }} {{ against.display_label }} · {% endif %}
+                {% if en %}{{ games.paginator.count }} games{% else %}筛选出 {{ games.paginator.count }} 局{% endif %}
+              </span>
+              <span class="win">{{ stats.wins }} {% t "胜" "W" %}</span>
+              <span>{{ stats.draws }} {% t "和" "D" %}</span>
+              <span class="loss">{{ stats.losses }} {% t "负" "L" %}</span>
+              <a href="?project={{ project.key }}&amp;engine={{ selected.pk }}&amp;version={{ version.pk }}&amp;details=1#history">{% t "清除筛选" "Clear filters" %}</a>
+            {% else %}
+              {% t "包含对手的所有版本，结果按所选版本显示。" "Includes all opponent versions. Results are for the selected release." %}
+            {% endif %}
+          </div>
+          <div class="game-tools">
+            <form method="get" action="#history" class="game-search" role="search">
+              <input type="hidden" name="project" value="{{ project.key }}">
+              <input type="hidden" name="engine" value="{{ selected.pk }}">
+              <input type="hidden" name="version" value="{{ version.pk }}">
+              <input type="hidden" name="details" value="1">
+              {% if against %}
+                <input type="hidden" name="against" value="{{ against.pk }}">
+              {% endif %}
+              <label class="search-box">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg>
+                <input type="search" name="opponent" list="players" maxlength="32" value="{{ opponent }}" aria-label="{% t '搜索对手名' 'Search opponents' %}" placeholder="{% t '搜索对手名' 'Search opponents' %}">
+              </label>
+              <select name="result" aria-label="{% t '筛选对局结果' 'Filter by result' %}">
+                <option value=""{% if not result %} selected{% endif %}>{% t "全部结果" "All results" %}</option>
+                <option value="win"{% if result == "win" %} selected{% endif %}>{% t "胜" "Win" %}</option>
+                <option value="loss"{% if result == "loss" %} selected{% endif %}>{% t "负" "Loss" %}</option>
+                <option value="draw"{% if result == "draw" %} selected{% endif %}>{% t "和" "Draw" %}</option>
+              </select>
+              <button>{% t "筛选" "Filter" %}</button>
+            </form>
+          </div>
+        </div>
+    {% endif %}
+    <div class="card">
+      {% if not games and opponent or not games and result %}
+        <div class="empty">{% t "没有符合条件的交手记录，请调整筛选条件。" "No games found. Try changing the filters." %}</div>
+      {% elif query and not selected and not games %}
+        <div class="empty">{% t "没有找到匹配的对局，请换一个引擎名试试。" "No matching games. Try another engine name." %}</div>
+      {% else %}
+        {% include "matches.html" %}
+      {% endif %}
+    </div>
+    {% include "pages.html" with pages=games %}
+    {% if selected %}</details>{% endif %}
+  {% endif %}
+</div>
+<script src="/static/results.js?v=4" defer></script>
+{% endblock %}

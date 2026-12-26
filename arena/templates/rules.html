@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{% t "比赛规则" "Competition rules" %}{% endblock %}
+{% block content %}
+{% if project.key == "gomoku-freestyle" %}
+<div class="rulebook">
+  <div class="rule-menu">
+    <h1>{% t "比赛规则" "Arena rules" %}</h1>
+    <nav aria-label="{% t '章节目录' 'Chapters' %}">
+      <a href="#gomoku"><span>01</span>{% t "五子棋规则" "Gomoku" %}</a>
+      <a href="#protocol"><span>02</span>Gomocup Protocol</a>
+      <a href="#matches"><span>03</span>{% t "对战规则" "Matches" %}</a>
+      <a href="#rating"><span>04</span>{% t "天梯积分" "Ratings" %}</a>
+    </nav>
+    <a href="/guide/?project={{ project.key }}">{% t "参赛指南" "Entry guide" %} →</a>
+  </div>
+  <div class="rule-content">
+    <section id="gomoku">
+      <h2>{% project_name project.key %}</h2>
+      <div class="opening-layout">
+        <div>
+          <p><strong>{% t "黑方先走，白方后走。" "Black plays move 1, White plays move 2." %}</strong> {% t "棋盘有 15 × 15 个交叉点。双方轮流在空点落一子，不能移子、拿子或跳过回合。" "Take turns placing one stone on an empty intersection of the 15 × 15 board. Stones stay in place. Neither side may pass." %}</p>
+          <p>{% t "双方都没有禁手，任何空点都能下。谁先把自己的棋子横、竖或斜着连成五颗或更多，谁就赢。棋盘下满且无人获胜才算和棋。" "The first player to connect five or more stones of their color horizontally, vertically or diagonally wins. Both sides may play on any empty point. A full board with no winner is a draw." %}</p>
+          <h3>{% t "为什么常从边上开局？" "Why start near an edge?" %}</h3>
+          <p>{% t "从空盘开始下无禁手五子棋，黑方（先手）有必胜下法。黑棋落在中央能向四面进攻，靠边时进攻空间就小了。" "In freestyle Gomoku, Black moves first and can force a win from an empty board with perfect play. A central stone can attack in every direction. Near an edge, Black has less room to attack." %}</p>
+          <p>{% t "为了减小先手优势，平台会先摆好几颗棋子，让双方从胜算接近的局面接着下。这就是平衡开局。" "To reduce the first player’s advantage, the ladder sets up the first few moves so both sides have similar chances. This is a balanced opening." %}</p>
+        </div>
+        <figure class="opening">
+          {% goban sample %}
+          <figcaption>
+            <strong>{% t "开局示例 · 轮到白方" "Sample opening · White to play" %}</strong><br>
+            {% for point in sample %}{{ point|point_name }}{% if not forloop.last %} · {% endif %}{% endfor %}<br>
+            {% t "仅作演示，不用于天梯对局。" "For illustration only. Not used on the ladder." %}
+          </figcaption>
+        </figure>
+      </div>
+      <h3>{% t "摆好开局后，轮到谁？" "Who plays next after the opening?" %}</h3>
+      <p>{% t "黑白子一样多，轮到黑方。黑子多一颗，轮到白方。图中数字表示落子顺序，已摆好 3 黑 2 白，所以第 6 手由白方下。" "Black plays next if both colors have the same number of stones. White plays next if Black has one more. The numbers show the move order. With three black stones and two white stones in the example, White plays move 6." %}</p>
+      {% if opening_count %}
+        <p class="opening-summary">{% if en %}The ladder uses <strong>{{ opening_count }} balanced opening{{ opening_count|pluralize }}</strong>. Black’s estimated score in each is 45% to 55%, counting a draw as half a point.<br>Each pair of engine versions plays twice per opening, swapping colors in the second game. The limit is <strong>{{ game_limit }} games</strong> in total.{% else %}天梯使用 <strong>{{ opening_count }} 个平衡开局</strong>，黑方预估胜率为 45%～55%（和棋算半胜）。<br>每个开局下两局，第二局交换黑白。同一对引擎版本最多交手 <strong>{{ game_limit }} 局</strong>。{% endif %}</p>
+      {% else %}
+        <p class="opening-summary">{% t "当前项目暂无可用开局，天梯暂停新配对。" "New matches are paused until openings are available." %}</p>
+      {% endif %}
+    </section>
+
+    {% include "protocol.html" %}
+
+    <section id="matches">
+      <h2>{% t "对战规则" "Match rules" %}</h2>
+      <h3>{% t "原创与验证" "Originality and validation" %}</h3>
+      {% include "originality.html" %}
+      <p>{% t "平台分别测试引擎执黑走第一手（BEGIN）、执白回应黑方落在中心的第一手（TURN 7,7）、执白从三子局面续下（BOARD）。每次重启，只试一步，不计分。三次都按时合法落子才通过。新版没通过，旧版继续参赛。" "After unpacking, the platform tests the engine as Black on an empty board (BEGIN), as White after Black plays the center (TURN 7,7), and as White in a three-stone position (BOARD). Each test starts fresh and requires one legal move in time. Tests do not count toward ratings. The new version must pass all three to replace the previous one." %}</p>
+      <h3>{% t "比赛配对" "Pairing" %}</h3>
+      <p>{% t "平台只匹配同一项目的当前参赛版本。换版后优先安排首战。平时更常匹配实力相近的对手，也会安排跨水平对局。" "Only active versions in the same competition can play each other. The scheduler prioritizes a replacement’s first match. It usually pairs engines of similar strength but also arranges games across skill levels." %}</p>
+      <p>{% t "对局少、实力难判断或多轮没上场的引擎更容易被选中。分差相近时，水平较高的组合略占优。多次交手或正在对战的组合再次配对的机会较低。" "Engines with few games, uncertain strength or several rounds off are more likely to play. For similar rating gaps, stronger pairs are slightly more likely to meet. Frequent or ongoing matchups are less likely to repeat." %}</p>
+      <p>{% t "每组随机选一个双方当前版本还没一起下过的开局，交换黑白下两局。每局重启引擎。单局通过复核后可在首页回放，两局都通过复核后一起计分并开放战绩页复盘。开局用完后，要等一方换版或开局库增加新开局，才会再配对。" "The platform picks an unused opening at random. Two games from that position, one with each color, form a pair. Both engines restart for each game. The ladder can show each verified game immediately. Ratings and archived replays wait for both games. Once the two versions exhaust all openings, they meet again when a version changes or new openings become available." %}</p>
+      <h3>{% t "时钟和运行环境" "Clock and runtime" %}</h3>
+      <ul>
+        <li><strong>{% t "每方整局共用 60 秒，不加秒。" "Each side has 60 seconds for the entire game. Every move uses that clock. No time is added." %}</strong> {% t "启动、加载、初始化和每次应答都计时。等待对手时，引擎和时钟一起暂停。下一局重新计时。" "Startup, weight loading, initialization and replies all count. The referee pauses the engine after each reply. It cannot search or use clock time while waiting. Clocks reset for the next game." %}</li>
+        <li>{% t "局时是双方本局用时之和。平均步时只统计有棋谱的对局，等于该引擎总用时除以实际落子总数。预摆的棋子不算手数，超时没落子也算用时。没有落子时显示「—」。" "Duration adds both players’ time for one game. Average time per move divides an engine’s total time by its total moves across recorded games. Preset stones do not count as moves. A timed-out turn still uses time. A dash means no moves were played." %}</li>
+        <li>{% t "每局共用 1 个逻辑 CPU。双方各自在隔离的 Linux x86-64 沙箱中运行，每方内存上限 1 GiB，无交换空间，单进程最多打开 256 个文件描述符。" "One logical CPU serves the game. Each side runs in its own Linux x86-64 sandbox with 1 GiB of memory, no swap and 256 open file descriptors per process." %} {% include "task_limit.html" %}</li>
+        <li>{% t "引擎不能联网，从只读的 /engine 目录执行 ./pbrain。临时文件写到 /tmp，容量 64 MiB，不能从中执行程序。每局结束后清空运行环境。" "Networking is disabled. The referee runs ./pbrain from the read-only /engine directory. Use /tmp for up to 64 MiB of temporary files. Programs cannot run from there. The sandbox is discarded after each game." %}</li>
+      </ul>
+      <h3>{% t "引擎在哪些情况下判负？" "When does an engine forfeit?" %}</h3>
+      <p>{% t "正式对局中，引擎出现以下任一情况就判负，对方获胜。提交验证时只判验证失败。" "In a rated game, any of the following ends the game immediately and awards the win to the opponent. During validation, the same fault only fails the test." %}</p>
+      <dl class="terms">
+        <dt>{% t "超时" "Timeout" %}</dt><dd>{% t "用完本局剩余时间仍未给出有效应答，包括启动时没能及时返回 OK。" "No valid reply before the clock expires, including a late OK at startup." %}</dd>
+        <dt>{% t "崩溃" "Crash" %}</dt><dd>{% t "应答前进程退出或通信中断，例如缺少动态库，或超出内存限制被终止。" "The engine exits or loses its pipe before replying, for example due to a missing library or a memory-limit kill." %}</dd>
+        <dt>{% t "非法落子" "Illegal move" %}</dt><dd>{% t "协议坐标 x 或 y 超出 0 到 14 的范围，或该点已有棋子。" "Either coordinate is outside 0 to 14 or the point is occupied." %}</dd>
+        <dt>{% t "协议错误" "Protocol error" %}</dt><dd>{% t "启动时未按要求回复 OK，落子回复为空或格式有误，或裁判等一次回复时读到超过 64 KiB 的数据。" "The startup reply differs from OK, a move reply is blank or malformed, or the referee reads more than 64 KiB while waiting for a reply." %}</dd>
+      </dl>
+      <p>{% t "平台故障导致对局中断时，双方都不判负。平台会暂停配对或重试，整组完成前不计分。" "Platform failures do not cause forfeits. The service pauses scheduling or retries the match. Incomplete pairs are not scored." %}</p>
+    </section>
+
+    <section id="rating">
+      <h2>{% t "天梯积分" "Ladder ratings" %}</h2>
+      <p>{% t "每局胜方得 1 分，负方得 0 分，和棋双方各得 0.5 分。Elo 是根据比分和对手实力估算的棋力分。每个版本从 1500 分起步，前几组对局后分数可能变化较大。" "A win scores 1 point, a draw 0.5 and a loss 0. Elo estimates playing strength from these results and the strength of opponents. Each version starts at 1500. Ratings can change sharply after the first few pairs." %}</p>
+      <h3>{% t "哪些对局计入天梯？" "Which games count?" %}</h3>
+      <p>{% t "只有双方都是当前参赛版本，且换色两局都通过复核，才计入天梯。每结算一组，平台就用全部计分对局重算 Elo。" "The ladder counts only verified two-game pairs between current versions, with each side playing both colors. After each pair, the platform recalculates Elo from all qualifying games." %}</p>
+      <ul>
+        <li>{% t "胜率 =（胜局数 + 0.5 × 和局数）÷ 总局数。例如 1 胜 1 和的胜率是 75%。没有计分对局时显示「—」。" "Win rate = (wins + 0.5 × draws) ÷ games. One win and one draw give 75%. A dash means no games count yet." %}</li>
+        <li>{% t "排行榜按未取整的 Elo 从高到低排列，显示时四舍五入到整数。只有未取整的积分也相同，才按引擎编号从小到大排。" "Rankings use unrounded Elo, highest first. Displayed ratings are rounded to whole numbers. The lower engine ID wins a tie only if the unrounded ratings are equal." %}</li>
+      </ul>
+      <h3>{% t "换版后，旧战绩去哪了？" "What happens when an engine updates?" %}</h3>
+      <p>{% t "新版生效后，旧版未完成的对局立即取消，不留棋谱、不计分。已通过复核的对局保留在历史中。即使第二局取消，已复核的第一局也能查看。" "Once a new release passes validation, running and queued games for the old version are cancelled without a replay or score. Completed, verified games stay in history, including the first game if the second is cancelled." %}</p>
+      <p>{% t "换版后，旧版战绩从双方的天梯统计中移除，排名随之重算。旧版积分用于新版初期配对。在「战绩」中，版本对比和对局明细保留全部已结算对局。参赛版本只比较排名相邻选手的当前版本，历史版本则合并同一对手历代版本的战绩。" "After an upgrade the ladder drops the old results for both sides and recalculates ranks. The old rating helps with initial pairing. The Results page shows all settled games for release comparisons and game details. Active releases compare current versions of nearby players. Past releases group all games by opponent." %}</p>
+      <details>
+        <summary>{% t "怎样从比分估算 Elo 分差？" "How do scores translate to an Elo gap?" %}</summary>
+        <p>{% t "如果两个版本都只和对方下过计分对局，可直接用比分算分差。一方全败时，双方得分各加 0.5 再代入公式，实际战绩和胜率不变。" "If two versions have played rated games only against each other, their total scores determine the rating gap. If one side lost every game, add 0.5 to both totals for the calculation only. This keeps the ratio finite and leaves records and win rates unchanged." %}</p>
+        <div class="formula">
+          <div>{% t "己方 Elo − 对方 Elo" "Your Elo − opponent’s Elo" %} = 400 × log<sub>10</sub>({% t "己方得分 / 对方得分" "your score / opponent’s score" %})</div>
+        </div>
+        <p>{% t "例如，双方只下过这一组，一方两局全胜。比分是 2 比 0，按 2.5 比 0.5 计算，胜方领先约 280 分。" "For example, if their only games are two wins for one side, the score is 2–0. The adjusted ratio is 2.5 to 0.5, so the winner leads by about 280 Elo." %}</p>
+        <p>{% t "有多个对手时，平台用 Bradley–Terry 模型综合各方比分。通过直接或间接交手联系起来的版本，平均积分为 1500 分。即使你的引擎没上场，对手的新成绩也可能改变你的积分。" "With multiple opponents, the Bradley–Terry model fits all results together. Versions linked by direct or indirect play average 1500 Elo as a group. Your opponents’ new results can change your rating even when your engine is idle." %}</p>
+      </details>
+      <div class="row">
+        <a href="/?project={{ project.key }}">{% t "查看天梯" "View ladder" %} →</a>
+        <a href="/games/?project={{ project.key }}">{% t "查看战绩" "View results" %} →</a>
+      </div>
+    </section>
+  </div>
+</div>
+{% else %}
+  <h1>{% project_name project.key %}</h1>
+  <p>{% t "该项目的规则尚未发布。" "Rules for this competition are not available yet." %}</p>
+{% endif %}
+{% endblock %}

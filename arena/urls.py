@@ -1,0 +1,58 @@
+from functools import partial
+
+from django.urls import path, register_converter
+from django.views.generic import RedirectView
+
+from . import agent, api, github, results, views
+
+
+class PrimaryKey:
+    regex = "[0-9]{1,19}"
+
+    def to_python(self, value):
+        key = int(value)
+        if not 0 < key < 2**63:
+            raise ValueError
+        return key
+
+    def to_url(self, value):
+        return str(value)
+
+
+register_converter(PrimaryKey, "pk")
+handler403 = partial(views.error_page, status=403)
+handler404 = partial(views.error_page, status=404)
+
+
+urlpatterns = [
+    path("", views.ladder, name="ladder"),
+    path("games/", results.games, name="games"),
+    path("games/<pk:pk>/", results.replay, name="replay"),
+    path("guide/", views.guide, name="guide"),
+    path("tutorial/", views.tutorial, name="tutorial"),
+    path("rules/", views.rules, name="rules"),
+    path("similarity/", views.similarity, name="similarity"),
+    path("engine/<pk:pk>/", views.engine, name="engine"),
+    path("author/<pk:pk>/", views.author, name="author"),
+    path("login/", github.login, name="login"),
+    path("login/github/", github.start, name="github_start"),
+    path("login/github/callback/", github.callback, name="github_callback"),
+    path("register/", RedirectView.as_view(pattern_name="login")),
+    path("logout/", views.signout, name="logout"),
+    path("profile/", views.profile, name="profile"),
+    path("openings/", views.openings, name="openings"),
+    path("devices/<uuid:pk>/approve/", agent.approve, name="approve"),
+    path("devices/<uuid:pk>/revoke/", agent.revoke, name="revoke"),
+    path("api/v2/devices/", agent.start, name="pair_device"),
+    path("agent.txt", views.spec, name="spec"),
+    path("broadcasts/", views.broadcasts, name="broadcasts"),
+    path("studio/", views.studio, name="studio"),
+    path("submit/", views.submit, name="submit"),
+    path("api/v2/submissions/", agent.submissions, name="agent_submissions"),
+    path("api/v2/submissions/<pk:pk>/", agent.submissions, name="agent_submission"),
+    path("download/<pk:pk>/", views.download, name="download"),
+    path("queue/claim/", api.take),
+    path("queue/<pk:pk>/package/<pk:version>/", api.package),
+    path("queue/leases/", api.leases),
+    path("queue/<pk:pk>/result/", api.result),
+]

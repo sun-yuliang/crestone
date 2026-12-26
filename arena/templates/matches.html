@@ -1,0 +1,38 @@
+{% if games %}
+<table class="matches">
+  <thead><tr>
+    <th>{% t "引擎" "Engine" %}</th><th>{% t "对手" "Opponent" %}</th>
+    <th class="outcome">{% t "结果" "Result" %}</th>
+    <th class="right elapsed">{% t "局时" "Duration" %}</th>
+    <th class="right played" aria-sort="descending">{% t "对局时间" "Played" %}<svg class="icon sort" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></th>
+  </tr></thead>
+  <tbody>
+  {% for game in games %}
+    {% seats game selected as players %}
+    <tr class="match">
+      {% for side in players %}
+        <td>
+          <div class="player">
+            <span class="stone {{ side.color }}" role="img" aria-label="{% if side.color == 'black' %}{% t '黑方' 'Black' %}{% else %}{% t '白方' 'White' %}{% endif %}"></span>
+            {% if selected and side.v.engine_id != selected.pk %}
+              <a href="{% querystring project=project.key engine=selected.pk version=version.pk q=None opponent=side.v.engine.name against=None page=None %}#history">{{ side.v.engine.name }}</a>
+            {% else %}
+              <a href="{% url 'games' %}?project={{ project.key }}&amp;engine={{ side.v.engine_id }}">{{ side.v.engine.name }}</a>
+            {% endif %}
+            {% if not side.v.engine.is_official %}<a class="edition" href="{% url 'games' %}?project={{ project.key }}&amp;engine={{ side.v.engine_id }}&amp;version={{ side.v.pk }}">{{ side.v.display_label }}</a>{% endif %}
+            <small class="duration">{% include "step_time.html" with ms=side.step_ms labeled=True %}</small>
+          </div>
+        </td>
+      {% endfor %}
+      <td class="outcome">{% include "outcome.html" with outcome=players.0.outcome %}</td>
+      <td class="right elapsed" data-label="{% t '局时' 'Time' %}" data-ms="{{ game.black_ms|add:game.white_ms }}">{{ game.black_ms|add:game.white_ms }} ms</td>
+      <td class="right played">
+        {% if game.has_record %}<a class="replay-link" aria-label="{% t '复盘' 'Replay' %} · {{ game.black.engine.name }} / {{ game.white.engine.name }} · #{{ game.pk }}" href="{% url 'replay' game.pk %}{% if selected %}{% querystring project=project.key engine=selected.pk version=version.pk q=None details=1 %}{% else %}{% querystring project=project.key all=1 %}{% endif %}">{% endif %}
+        <time datetime="{{ game.ended_at|date:'c' }}">{{ game.ended_at|date:"m-d H:i" }}</time>
+        {% if game.has_record %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="empty">{% t "暂无符合条件的已结算对局。" "No settled games to show." %}</div>{% endif %}

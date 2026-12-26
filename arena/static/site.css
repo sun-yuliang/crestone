@@ -1,0 +1,1046 @@
+/* Shared arena header */
+header {
+  position: sticky; top: 0; z-index: 3; background: var(--card);
+  border-bottom: 1px solid var(--edge);
+}
+.bar {min-height: var(--bar-height); gap: clamp(18px, 2.4vw, 36px)}
+.brand {gap: 9px; color: var(--text); font-size: var(--title); letter-spacing: -.85px; font-weight: var(--bold)}
+.brand:hover {color: var(--text)}
+.project-picker {position: relative; min-width: 0; max-width: 28%}
+.project-picker summary {
+  display: flex; align-items: center; gap: 9px; padding: 7px 11px;
+  border: 1px solid var(--edge); border-radius: var(--radius); background: var(--bg);
+  font-size: var(--ui); font-weight: var(--strong); cursor: pointer; list-style: none;
+}
+.project-picker summary::-webkit-details-marker {display: none}
+.project-picker summary:hover {background: var(--head); border-color: var(--line)}
+.project-picker[open] summary {background: var(--highlight); border-color: var(--signal)}
+.project-picker summary::before {
+  content: ""; flex: none; width: 17px; height: 17px; border-radius: 4px;
+  background: radial-gradient(circle at 33% 33%, var(--stone-black) 0 20%, transparent 23%),
+              radial-gradient(circle at 67% 67%, var(--stone-white) 0 20%, transparent 23%),
+              linear-gradient(var(--board-grid) 1px, transparent 1px) center / 100% 33%,
+              linear-gradient(90deg, var(--board-grid) 1px, transparent 1px) center / 33% 100% var(--board-center);
+  box-shadow: inset 0 0 0 1px var(--board-grid);
+}
+.project-picker summary::after {
+  content: ""; flex: none; width: 6px; height: 6px; margin-inline: 5px 2px;
+  border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg);
+}
+.project-picker[open] summary::after {border-color: var(--accent); transform: translateY(2px) rotate(225deg)}
+.project-options {
+  position: absolute; top: calc(100% + 7px); left: 0; z-index: 2;
+  width: max-content; min-width: max(100%, 192px); max-width: min(280px, 72vw);
+  max-height: 55vh; overflow: auto; padding: 6px; border: 1px solid var(--edge);
+  border-radius: var(--radius-lg); background: var(--card); box-shadow: 0 8px 24px #0002, 0 2px 6px #0001;
+}
+.project-options small {display: block; margin: var(--space-1) 10px 6px; font-size: var(--caption)}
+.project-options a {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 9px 10px; border-radius: 7px; color: var(--body); font-size: var(--ui); overflow-wrap: anywhere;
+}
+.project-options a:hover {background: var(--head)}
+.project-options a[aria-current] {background: var(--highlight); color: var(--accent); font-weight: var(--strong)}
+.project-options a[aria-current]:hover {background: var(--tint)}
+.project-options .icon {width: 16px; height: 16px; stroke-width: 2.4; color: var(--signal)}
+.primary-nav {align-self: stretch; gap: clamp(14px, 1.7vw, 26px)}
+.primary-nav a {
+  display: flex; align-items: center; flex: none; gap: 7px; white-space: nowrap; font-size: var(--ui);
+  font-weight: var(--medium); color: var(--muted); position: relative; height: 100%; padding-inline: 3px;
+}
+.primary-nav a:hover {color: var(--accent)}
+.primary-nav a[aria-current] {color: var(--text)}
+.primary-nav a[aria-current] .icon {color: var(--signal)}
+/* Five stones mark the current page. */
+.primary-nav a[aria-current]::after {
+  content: ""; position: absolute; bottom: 5px; width: 40px; height: 5px; left: calc(50% - 20px);
+  background: radial-gradient(circle closest-side, var(--signal) 85%, transparent) center / 8px 5px repeat-x;
+}
+.actions {margin-left: auto; gap: 6px; flex: none}
+.actions .link {width: 36px; height: 36px; font-size: var(--small); color: var(--body); font-weight: var(--strong)}
+.actions .link:hover {background: var(--head); color: var(--text)}
+.theme-toggle .sun, [data-theme="dark"] .theme-toggle .moon {display: none}
+[data-theme="dark"] .theme-toggle .sun {display: initial}
+.account-link {color: var(--text); font-size: var(--ui)}
+.actions .truncate {max-width: 112px}
+.actions :is(.account-link, .github-login) {margin-left: var(--space-2)}
+.github-login {margin-block: 0}
+.github-icon {width: 1.25em; height: 1.25em; flex: none}
+.github-avatar {border-radius: 50%; flex: none; background: var(--edge)}
+.by-owner .github-icon {width: 1.1em; height: 1.1em}
+.short-login {display: none}
+.github-login .small {font-size: var(--small); background: var(--head); border-color: var(--edge)}
+.github-login .small:hover {background: var(--card); border-color: var(--line)}
+@media (max-width: 1279px) {
+  .github-login .small .full-login {display: none}
+  .github-login .small {padding-inline: var(--space-2); gap: 5px}
+  .short-login {display: inline}
+}
+@media (max-width: 400px) {
+  .github-login .small {width: 32px; height: 32px; padding: 0}
+  .short-login {display: none}
+}
+
+/* Ladder overview */
+.section-title, .foot {justify-content: space-between; gap: var(--space-4)}
+.section-title {margin-bottom: var(--space-4); font-size: var(--ui)}
+.standings-title {justify-content: start; gap: var(--space-5); margin-bottom: 14px}
+.search-box {position: relative; margin: 0 0 0 auto; width: 242px}
+.search-box .icon {position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: var(--muted); pointer-events: none}
+.search-box input[type=search] {margin: 0; padding: 7px 13px 7px var(--space-8); font-size: var(--ui)}
+.search-box input:focus {border-color: var(--signal)}
+input::placeholder {opacity: 1; color: var(--muted)}
+
+/* Ladder and replay boards share the same lighting. */
+#broadcast {margin-bottom: var(--space-7)}
+.broadcast-heading {display: flex; align-items: center; column-gap: var(--space-3)}
+#broadcast-title {font-size: var(--title)}
+.broadcast-filter {display: inline-flex; margin: 0; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; color: var(--body); font-size: var(--small)}
+.broadcast-filter input {margin: 0; width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer}
+.broadcast-heading small {white-space: nowrap; line-height: 20px}
+#broadcast .short-entry {display: none}
+#broadcast-toggle {
+  position: relative; justify-content: start; gap: var(--space-1); min-width: 96px;
+  padding: var(--space-2) 10px var(--space-2) var(--space-3); margin-block: -8px; border: 0; background: none;
+  color: var(--accent); font-size: var(--small); line-height: 20px; font-weight: var(--strong);
+}
+#broadcast-toggle::before {
+  content: ""; position: absolute; left: 0; top: 50%; height: 12px; margin-top: -6px;
+  border-left: 1px solid var(--line);
+}
+#broadcast-toggle .icon {width: 16px; height: 16px; stroke-width: 2.5; color: var(--signal)}
+#broadcast-toggle:lang(en) {min-width: 110px}
+#broadcast-toggle:hover {color: var(--hover)}
+#broadcast-toggle:hover span {text-decoration: underline; text-underline-offset: 4px}
+#broadcast-toggle[aria-expanded=true] .icon {transform: rotate(180deg)}
+.broadcasts {display: grid; grid-template-columns: repeat(auto-fit, minmax(30%,1fr)); gap: var(--space-4)}
+.broadcast {
+  position: relative; isolation: isolate; padding: 0 var(--space-3);
+  background: radial-gradient(ellipse 70% 50% at 50% 60%, var(--glow), transparent), var(--card);
+}
+.broadcast::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: .45;
+  background: radial-gradient(var(--dot) .7px, transparent 1px) center / 12px 12px;
+  mask-image: linear-gradient(transparent 11%, #000 46%, transparent 88%);
+}
+.rivals {display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 42px}
+.rivals > div, .broadcast-meta {display: flex; align-items: center; gap: var(--space-2); min-width: 0}
+.rivals b {font-weight: var(--strong)}
+.rivals small {flex: none; margin-left: -3px; font-size: var(--small)}
+.rivals small:empty {display: none}
+.broadcast[data-winner]:not([data-winner=""]) {border-color: var(--signal)}
+.broadcast[data-winner="black"] .rivals > :first-child,
+.broadcast[data-winner="white"] .rivals > :last-child,
+.broadcast:not([data-winner=""]) .turn-label {color: var(--accent); font-weight: var(--bold)}
+.broadcast[data-winner="black"] .rivals > :first-child .stone,
+.broadcast[data-winner="white"] .rivals > :last-child .stone {outline: 2px solid var(--signal); outline-offset: 2px}
+.broadcast .stone {flex: none; position: static; box-shadow: 0 1px 2px #0002}
+.broadcast .board {max-width: 372px; margin: auto}
+.board {
+  display: block; width: 100%; aspect-ratio: 1;
+  --ink-light: #646570; --ink-mid: #23232b; --ink-edge: #0e0d10;
+  --ivory-light: #fff; --ivory-mid: #fffdf6; --ivory-edge: #d5c9bb;
+  --board-line: #4c362e87;
+  border-radius: 2.2%; background: linear-gradient(135deg, #eed8b2, #e9cc9d 82%, #e3c491);
+  box-shadow: inset 0 0 0 1px #7f532e33, inset 0 1px #fff6, 0 2px 1px #955c2c70, 0 8px 17px -9px #45210988;
+}
+:root[data-theme="dark"] .board {background: linear-gradient(145deg, #dfc398, #cba573); box-shadow: inset 0 1px #fff5, 0 2px 1px #795431, 0 7px 20px #0005}
+.winning-line {
+  pointer-events: none;
+  stroke-width: .15; stroke-linecap: round; filter: drop-shadow(0 1px 1px #76270099);
+}
+.board .last-mark {fill: none; stroke: var(--board-mark); stroke-width: .075}
+.board .winning-line {stroke: var(--board-win)}
+.board:has(.piece) .winning-line {stroke-dasharray: .33 .67; stroke-dashoffset: -.335}
+.no-numbers .board:has(.piece) .winning-line {stroke-dasharray: none}
+.broadcast-meta {justify-content: space-between; height: 40px; color: var(--muted); font-size: var(--small)}
+.broadcast-meta .identity {gap: var(--space-2)}
+.broadcast-meta .stone {width: 11px; height: 11px}
+@media (max-width: 970px) {
+  .broadcasts {gap: var(--space-3)}
+  .broadcast {padding: 0 10px}
+  .rivals {font-size: var(--ui); gap: var(--space-2)}
+  .rivals > div {gap: 6px}
+}
+@media (max-width: 760px) {
+  .broadcasts {
+    grid-template-columns: none; grid-auto-columns: min(92%, 380px); overflow-x: auto;
+    scroll-snap-type: x mandatory; scrollbar-width: thin; padding-bottom: var(--space-2);
+  }
+  .broadcast {grid-row: 1; scroll-snap-align: start}
+  .broadcast:nth-child(n+4) {grid-row: 2}
+  #broadcast .button {padding: var(--space-2) var(--space-3); font-size: var(--small)}
+}
+@media (max-width: 580px) {
+  #broadcast .section-title {display: grid; grid-template-columns: auto 1fr auto; gap: 10px var(--space-3)}
+  .broadcast-heading {display: contents}
+  #broadcast-title {grid-column: 1 / 3; font-size: var(--heading)}
+  #broadcast .button {grid-area: 1 / 3}
+  #broadcast .button:has(.short-entry) span:first-child {display: none}
+  #broadcast .short-entry {display: inline}
+  #broadcast-toggle {grid-column: 2 / -1; justify-self: start}
+}
+@media (max-width: 375px) {
+  .rivals {font-size: var(--small)}
+  .broadcast {padding: 0 var(--space-2)}
+  #broadcast .button {padding-inline: var(--space-2)}
+  #broadcast-title:lang(en) {font-size: var(--subhead)}
+}
+
+/* Board coordinates are display labels. The referee uses the original points. */
+.book-index .grid :is(path,rect) {stroke-width: .09}
+.board .grid {fill: #614630}
+.board .ink-light {stop-color: var(--ink-light)}
+.board .ink-mid {stop-color: var(--ink-mid)}
+.board .ink-edge {stop-color: var(--ink-edge)}
+.board .ivory-light {stop-color: var(--ivory-light)}
+.board .ivory-mid {stop-color: var(--ivory-mid)}
+.board .ivory-edge {stop-color: var(--ivory-edge)}
+.board .grid text {fill: #554d41}
+.board text {user-select: none}
+.library {max-width: 1140px; margin: auto}
+.book-layout {display: grid; grid-template-columns: minmax(0,1.16fr) minmax(0,1fr); gap: 22px; align-items: start}
+.position {padding: 19px 21px var(--space-4); min-width: 0}
+.position .section-title {justify-content: start; gap: var(--space-4)}
+.turn {display: flex; align-items: center; gap: 7px; color: var(--body); padding-left: var(--space-4); border-left: 1px solid var(--edge)}
+.library .stone {position: static; flex: none}
+.number-switch {margin-left: auto; padding: 3px 0; background: none; border: none; font-weight: var(--medium); color: var(--muted)}
+.number-switch:hover {background: none; color: var(--text)}
+.number-switch span {width: 32px; padding: 3px; background: var(--line); border-radius: 20px}
+.number-switch span::before {content: ""; display: block; width: 13px; height: 13px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0003}
+.number-switch[aria-pressed=true] span {background: var(--accent)}
+.number-switch[aria-pressed=true] span::before {transform: translateX(13px)}
+.no-numbers .piece text {display: none}
+.book-paging {display: flex; justify-content: space-between; align-items: center; margin-top: 17px; font-size: var(--ui)}
+.book-paging > :is(a,span) {min-width: 6em}
+.book-paging > :last-child {text-align: right}
+.book-info {min-width: 0; font-size: var(--ui)}
+.book-info .section-title {margin-bottom: var(--space-2)}
+.book-info h2 {font-size: var(--heading)}
+.book-info .panel {padding: 21px 23px 18px; margin: 0}
+.book-info .panel + .panel {margin-top: var(--space-4)}
+.book-info p {margin-bottom: 14px; color: var(--muted)}
+.copy-moves {gap: 6px; color: var(--accent)}
+.copy-moves .icon {width: 16px; height: 16px}
+.move-string {
+  font: var(--strong) var(--heading)/var(--normal) var(--mono); letter-spacing: .025em; overflow-wrap: anywhere;
+  border: 1px solid var(--edge); background: var(--bg); padding: 10px 14px; border-radius: var(--radius);
+  margin-top: 14px; user-select: all;
+}
+.move-string span {display: inline-block}
+.book-data {display: flex; gap: 12%; margin-block: 15px var(--space-3)}
+.book-data b {display: block; font-size: var(--title); font-weight: var(--strong); line-height: var(--compact)}
+.library summary {color: var(--muted); cursor: pointer; width: fit-content; font-size: var(--small)}
+.library summary:hover {color: var(--accent)}
+.library code {display: block; overflow-wrap: anywhere; margin-top: 6px; color: var(--muted)}
+.book-index {display: grid; grid-template-columns: repeat(auto-fill,minmax(40px,1fr)); gap: 7px}
+.book-index a {display: grid; gap: 2px; line-height: var(--tight); justify-items: center; min-width: 0; font-size: var(--small); font-weight: var(--medium); color: var(--muted)}
+.book-index svg {
+  display: block; width: 100%; border-radius: 5px; border: 1px solid #71665733;
+}
+.book-index a:hover, .book-index a[aria-current] {color: var(--accent)}
+.book-index a[aria-current] {font-weight: var(--bold)}
+.book-index a:hover svg {outline: 1px solid var(--accent); outline-offset: 1px}
+.book-index a[aria-current] svg {outline: 2px solid var(--signal); outline-offset: 1px}
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+  .book-info .bookshelf {overflow: visible}
+  .book-index svg {pointer-events: none; transform-origin: center bottom}
+  .book-index a:is(:hover,:focus-visible) svg {
+    z-index: 1; transform: scale(2); transition: transform .12s ease-out .18s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-index a:is(:hover,:focus-visible) svg {transition: none}
+}
+@media (max-width: 960px) {
+  .book-layout {gap: 14px; grid-template-columns: minmax(0,1.12fr) minmax(0,1fr)}
+  .book-info .panel, .position {padding: 15px}
+  .book-data {justify-content: space-between; gap: var(--space-2)}
+  .book-index {grid-template-columns: repeat(auto-fill,minmax(52px,1fr)); gap: var(--space-2)}
+}
+@media (max-width: 760px) {
+  .library {max-width: 550px}
+  .book-layout {grid-template-columns: 1fr}
+  .position {padding: 14px}
+  .library h2 {font-size: var(--subhead)}
+  .position .section-title {gap: 10px}
+  .turn {padding-left: 10px}
+  .move-string {font-size: var(--subhead)}
+}
+@media (max-width: 430px) {
+  .position {padding: var(--space-3) var(--space-2)}
+  .position .section-title, .book-paging {margin-inline: 5px}
+  .turn, .number-switch {font-size: var(--caption)}
+}
+
+/* Scores and game records */
+.rank {text-align: center; width: 58px; padding-right: var(--space-1); color: var(--muted)}
+.rank span {font-size: var(--ui); font-weight: var(--strong); display: inline-block; min-width: 25px; line-height: 25px; border-radius: 50%}
+tr:first-child .rank span {color: #342119; background: #ff9963}
+tr:nth-child(2) .rank span {color: var(--text); background: var(--edge)}
+tr:nth-child(3) .rank span {color: var(--accent); background: var(--tint)}
+.identity {gap: 11px; min-width: 0}
+.avatar {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--radius);
+  text-align: center; font-size: var(--body-size); font-weight: var(--strong); color: var(--body); background: var(--head);
+}
+.avatar-accent {color: var(--accent); background: var(--tint)}
+.name {font-weight: var(--strong); color: var(--text)}
+.by {display: flex; align-items: center; flex-wrap: wrap; font-size: var(--caption); margin-top: 3px; row-gap: 2px}
+.by > * + *::before {content: "·"; margin-inline: 6px}
+.by > span, .by time {white-space: nowrap; font-size: inherit}
+.by-owner {display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0}
+.by time {cursor: help}
+.engine-identity {line-height: var(--tight); gap: 10px}
+.engine-identity :is(.github-avatar, .avatar) {width: 31px; height: 31px; flex: none; line-height: 31px}
+.engine-identity .by {margin-top: 1px}
+:is(.standings, .game-record) .record {width: 8%}
+.standings .right a {color: inherit}
+.standings .right a:hover {text-decoration: underline; color: var(--accent)}
+.step {white-space: nowrap}
+.short-stat {display: none}
+.engine-identity > div {white-space: normal; overflow-wrap: anywhere; min-width: 0}
+.official {display: inline-block; padding: 2px 6px; color: var(--body); background: var(--head); border-radius: 4px; font-size: var(--caption); font-weight: var(--medium); line-height: var(--tight); white-space: nowrap}
+.engine-identity .official {margin-left: 6px; vertical-align: 1px}
+.elo {font: var(--bold) var(--body-size)/var(--compact) var(--sans); letter-spacing: -.03em}
+.rate {font-weight: var(--strong)}
+meter {
+  display: block; margin: var(--space-1) 0 0 auto; width: 60px; height: 5px; border: none; background: var(--edge);
+  mask-image: repeating-linear-gradient(to left, #000 0 calc(10% - 1px), transparent calc(10% - 1px) 10%);
+}
+meter::-webkit-meter-bar {height: 5px; background: var(--edge); border: 0; border-radius: 0}
+meter::-webkit-meter-optimum-value {background: var(--meter)}
+meter::-moz-meter-bar {background: var(--meter)}
+.empty {white-space: normal; color: var(--muted); font-size: var(--ui); padding: 36px 14px; text-align: center}
+.games-heading, .game-target, .game-summary, .game-tools, .game-search, .game-suggestions {
+  display: flex; align-items: center; gap: var(--space-3);
+}
+.games-heading {justify-content: space-between; gap: var(--space-5); margin-bottom: var(--space-5)}
+.games-heading > * {min-width: 0}
+.games-heading .official {vertical-align: middle}
+.game-target {flex-wrap: wrap; gap: 10px 18px}
+.game-summary {margin-top: 7px; color: var(--muted); font-size: var(--ui); flex-wrap: wrap; row-gap: var(--space-1)}
+.game-summary > span:first-child {border-right: 1px solid var(--line); padding-right: var(--space-3); line-height: 1}
+.game-target .engine-identity h1 {display: inline; font-size: var(--title)}
+.engine-identity .by {font-weight: normal}
+.nearby .engine-identity {min-width: 94px}
+.game-filter-error:not(:empty) {
+  position: fixed; z-index: 4; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px); pointer-events: none;
+  padding: 9px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--error);
+}
+.game-tools {flex: none; max-width: 65%; flex-wrap: wrap; justify-content: end}
+.game-search {gap: var(--space-2); min-width: 0}
+.game-search .search-box {width: 245px; min-width: 0}
+.game-search select {flex: none; font-size: var(--ui)}
+.game-search input[type=search] {padding-block: 9px}
+.comparison-intro {margin: 7px 0 0; color: var(--muted); font-size: var(--ui)}
+.comparison .compact-hint {display: none}
+.comparison-help, .comparison-policy, .method {font-size: var(--ui); color: var(--body)}
+.comparison-help {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-3)}
+.comparison-help p {margin: 0}
+.risk-key {white-space: nowrap; color: var(--error); font-size: var(--small)}
+.risk-key + .risk-key {margin-inline-start: var(--space-3)}
+.risk-key.severe {font-weight: var(--bold)}
+.comparison-policy {font-size: var(--small); color: var(--muted); margin-top: var(--space-3)}
+.method {margin-top: var(--space-5)}
+.method summary {cursor: pointer; color: var(--accent); width: fit-content}
+.method p {margin: var(--space-2) 0 0; max-width: 72em; line-height: var(--reading)}
+.comparison table {table-layout: fixed}
+.comparison thead th:first-child {width: 20%}
+.comparison thead small {margin-left: var(--space-2); font-size: var(--caption)}
+.comparison tbody th, .comparison tbody td {border-top: 1px solid var(--edge); font-size: var(--ui)}
+.comparison tbody th {background: color-mix(in srgb, var(--tint) 45%, var(--card)); font-weight: var(--regular)}
+.comparison tbody tr:is(:hover, :focus-within) th {background: var(--tint)}
+.comparison-subject, .comparison-match {display: flex; align-items: center; gap: var(--space-2)}
+.comparison-subject .icon {margin-left: auto; color: var(--accent)}
+.comparison tbody td {padding: 0}
+.comparison td > .subtle {display: block; padding: var(--space-4)}
+.comparison-matches {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0}
+.comparison-match {min-height: 70px; padding: var(--space-2) 14px}
+.comparison-match + .comparison-match {border-left: 1px solid var(--edge)}
+.match-rank {flex: none; color: var(--muted); font-size: var(--caption); background: var(--head); border-radius: 50%; width: 19px; line-height: 19px; text-align: center}
+.comparison-match .comparison-version {margin-right: auto}
+.comparison .score-open {
+  display: grid; align-items: center; grid-template-columns: auto 13px; gap: 2px;
+  padding: 5px; margin-right: -5px; border: 0; background: none; border-radius: var(--radius-sm);
+  color: var(--body); font-variant-numeric: tabular-nums; text-align: right; cursor: pointer;
+}
+.score-open strong {font-weight: var(--strong); font-size: var(--body-size)}
+.score-open .icon {width: 13px; height: 13px; opacity: .75}
+.score-open small {color: inherit; grid-column: 1; line-height: var(--tight); font-size: var(--caption)}
+.comparison .score-open:hover {background: var(--head); color: var(--accent)}
+.high-similarity .score-open, .evidence-total.flagged {color: var(--error)}
+.severe .score-open {background: color-mix(in srgb, var(--error) 10%, transparent)}
+.severe .score-open strong {font-weight: var(--bold)}
+#similarity-evidence {
+  box-sizing: border-box; color: var(--text); background: var(--card); border-radius: 14px;
+  padding: var(--space-6); border: 1px solid var(--edge); margin: auto;
+  width: min(450px, 100vw - 32px); max-height: 90dvh; box-shadow: 0 16px 60px #0003;
+}
+#similarity-evidence::backdrop {background: #0b0a117a}
+#similarity-evidence form {position: absolute; top: 20px; right: 20px}
+#similarity-evidence form button {display: flex; padding: 6px}
+#similarity-evidence h2 {font-size: var(--heading)}
+.pair-names {padding: var(--space-1) 0 var(--space-4); overflow-wrap: anywhere; color: var(--muted)}
+.pair-names span {padding-inline: 5px}
+.evidence-body {font-size: var(--ui); font-variant-numeric: tabular-nums}
+.evidence-total, .evidence-body h3 {display: flex; align-items: center; justify-content: space-between; gap: var(--space-2)}
+.evidence-total {background: var(--head); padding: 10px 14px; border-radius: var(--radius); font-weight: var(--strong)}
+.evidence-total strong {font-size: var(--heading)}
+.evidence-body section {padding: 14px 0; border-bottom: 1px solid var(--edge)}
+.evidence-body h3 {font-size: var(--body-size); margin-bottom: 6px}
+.evidence-body section p, .evidence-note, .evidence-body dt {color: var(--muted)}
+.evidence-body dl, .evidence-body dd, .evidence-body p {margin: 0}
+.evidence-body dl {display: grid; grid-template-columns: 1fr auto; row-gap: 2px; font-size: var(--small)}
+.evidence-body dd {text-align: right}
+.evidence-body .evidence-note {font-size: var(--small); margin-top: var(--space-3)}
+.comparison-version {display: grid; grid-template-columns: minmax(0,auto) auto; justify-content: start; align-items: baseline; gap: 2px 6px; min-width: 0; line-height: var(--tight)}
+.comparison-version.reference {grid-template-columns: minmax(0,1fr)}
+.comparison-version > :last-child {grid-column: 1/-1}
+.comparison-version :is(.subtle,span:not(.name),small) {font-size: var(--caption); color: var(--muted)}
+.comparison-version .subtle:hover {color: var(--accent)}
+.comparison-version .past-release {
+  display: inline-block; padding: 1px 5px; border-radius: 4px; background: var(--head); color: var(--muted);
+  font-weight: var(--regular); line-height: var(--tight);
+}
+@media (max-width: 1100px) {
+  .comparison-match {padding-inline: var(--space-2); gap: 5px}
+  .comparison .score-open {padding-inline: 2px; margin: 0}
+  .score-open strong {font-size: var(--small)}
+}
+@media (max-width: 970px) {
+  .comparison .games-heading {gap: var(--space-3); margin-bottom: var(--space-3)}
+  .comparison .wide-hint, .comparison thead, .comparison-subject .icon {display: none}
+  .comparison .compact-hint {display: inline}
+  .comparison-table {background: none; border: 0; overflow: visible}
+  .comparison :is(table, tbody, tr, th, td) {display: block}
+  .comparison tbody tr {background: var(--card); border: 1px solid var(--edge); border-radius: 10px; overflow: hidden}
+  .comparison tr + tr {margin-top: 14px}
+  .comparison tbody th {height: auto; border: 0; padding: 10px 14px}
+  .comparison tbody td {height: auto}
+  .comparison-subject .compact-hint {margin-left: auto; order: 1; color: var(--accent); font-size: var(--caption)}
+  .comparison-matches {grid-template-columns: minmax(0, 1fr)}
+  .comparison-match {min-height: 58px; padding: 7px 14px; gap: 10px}
+  .comparison-match + .comparison-match {border-left: 0; border-top: 1px solid var(--edge)}
+}
+.game-search select, .version-picker select {margin: 0; width: auto; max-width: 198px; height: var(--control-height); cursor: pointer}
+.clear-games {font-size: var(--ui); white-space: nowrap}
+.game-suggestions {flex-wrap: wrap; margin-bottom: var(--space-4)}
+.game-suggestions a {white-space: normal; overflow-wrap: anywhere}
+.game-record {margin: 26px 0 var(--space-7)}
+.game-record .section-title {flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-3)}
+.game-record .section-title small {overflow-wrap: anywhere}
+.game-record .rival {min-width: 84px; white-space: normal; overflow-wrap: anywhere; font-weight: var(--strong)}
+.nearby .rival a:hover, .nearby .rival a[aria-current] {text-decoration: underline; text-underline-offset: 3px}
+.nearby tr:has([aria-current]) {background: var(--highlight)}
+@media (min-width: 971px) {
+  :is(.standings, .game-record) .rate {width: 14%}
+  :is(.standings, .game-record) meter {display: inline-block; margin: 0 0 2px 10px}
+}
+.game-record .target-row {background: var(--tint); font-weight: var(--strong); box-shadow: inset 3px 0 var(--signal)}
+.target-row small {color: var(--accent); margin-left: 6px; white-space: nowrap}
+.trends {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4)}
+.trends section:only-child {grid-column: 1 / -1}
+.trends section {padding: 14px 18px var(--space-3)}
+.chart-head, .analysis-head {display: flex; align-items: center; justify-content: space-between; gap: 10px}
+.chart-head {min-height: 36px; margin-bottom: 6px}
+.chart-head h2 {font-size: var(--subhead)}
+.chart-head .version-picker select {height: var(--compact-height); font-size: var(--small); padding: var(--space-1) var(--space-2)}
+.chart {position: relative; height: 185px; cursor: crosshair; touch-action: pan-y; user-select: none}
+.chart[data-series=release-points] {cursor: pointer}
+.chart text {font-size: var(--caption); fill: var(--muted)}
+.chart line {stroke: var(--edge); stroke-dasharray: 3 3}
+.chart .trace {fill: none; stroke: var(--signal); stroke-width: 2.25; stroke-linejoin: round}
+.chart circle {fill: var(--card); stroke: var(--signal); stroke-width: 2}
+.chart .marker {fill: var(--signal); stroke: var(--card)}
+.chart .guide {stroke: var(--line)}
+.chart output {
+  position: absolute; pointer-events: none;
+  font-size: var(--small); line-height: 1.5; font-weight: var(--strong); white-space: nowrap;
+  background: var(--tint); color: var(--accent); padding: 2px 7px; border-radius: 5px;
+}
+.releases .scroll, .nearby .scroll {position: relative; max-height: 352px}
+.game-record th {position: sticky; top: 0; z-index: 1}
+.game-record tbody tr:has(a.name) {cursor: pointer}
+.game-record .section-title {justify-content: start}
+.releases td {height: 44px}
+.releases time {margin-left: var(--space-3)}
+.releases td small {margin-left: 6px; color: var(--accent)}
+.releases a {display: inline-block; min-width: 32px}
+.analysis-head {margin-bottom: var(--space-3)}
+.analysis-head small {display: block; margin-top: 5px}
+#history {border-top: 1px solid var(--edge)}
+#history summary {font-size: var(--heading); font-weight: var(--strong); padding: 18px 0; cursor: pointer}
+#history summary::marker {color: var(--signal); font-size: var(--ui)}
+#history summary small {margin-left: var(--space-3)}
+#history .game-summary {margin: 0; overflow-wrap: anywhere}
+#history .games-heading {margin-bottom: var(--space-3); flex-wrap: wrap}
+@media (max-width: 1000px) {
+  .releases time {display: none}
+  .chart-head {flex-wrap: wrap}
+  .chart-head h2 {font-size: var(--body-size)}
+  .trends section {padding: 10px}
+}
+@media (max-width: 760px) {
+  .trends {grid-template-columns: minmax(0, 1fr); gap: 10px}
+  .chart {height: 154px}
+  .chart-head {margin: 0 var(--space-1) var(--space-1)}
+  .analysis-head {align-items: start}
+  .analysis-head .button {padding: 6px 9px; font-size: var(--small)}
+  .releases td small {display: block; font-size: var(--caption); margin: 0}
+  .game-record .step {display: none}
+  .game-record.releases td {height: 40px}
+  .game-target {justify-content: space-between}
+  #history .game-search {flex-wrap: wrap}
+  #history .game-search .search-box {flex-basis: 110px}
+  #history .game-search :is(button, select) {padding-inline: var(--space-2)}
+  .game-record table :is(th,td) {padding-inline: 5px}
+}
+@media (max-width: 540px) {
+  .game-record table :is(th,td) {padding-inline: 3px}
+  .game-record .engine-identity :is(.avatar,.github-avatar), .nearby .by time {display: none}
+  .nearby .by {display: block}
+  .nearby .by-owner {display: none}
+  .nearby .by > span::before {content: none}
+  .releases table :is(th,td):first-child {padding-left: 9px}
+  .game-record .record {min-width: 25px}
+  .game-record table .rate {min-width: 53px; padding-right: var(--space-2)}
+  .nearby table .rival {white-space: normal; overflow-wrap: anywhere}
+  .nearby .rival a.name {color: var(--accent)}
+  .games .game-record {margin: var(--space-5) 0}
+}
+.matches {table-layout: fixed}
+.matches .elapsed {width: 12%}
+.matches .played {width: 175px}
+.matches .outcome {text-align: center; width: 11%}
+.matches .match {position: relative}
+.scope-note {display: block; margin-top: 9px}
+.player {position: relative; padding-left: 23px; flex-wrap: wrap; gap: 2px 7px; min-width: 0; line-height: var(--compact)}
+.stone {position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: 50%}
+.black {background: radial-gradient(circle at 35% 20%,#57565f,var(--stone-black) 72%); border: 1px solid #787681}
+.white {background: radial-gradient(circle at 35% 20%,var(--stone-white),#dedde1 72%); border: 1px solid #96949c}
+.player a, .score-line a {color: var(--text); font-weight: var(--strong); overflow-wrap: anywhere; white-space: normal}
+.player a {position: relative; z-index: 1}
+.player .edition {font-size: var(--caption); color: var(--muted); font-weight: var(--medium)}
+.player a:hover, .score-line a:hover, .by a:hover, .name:hover {color: var(--accent)}
+.player a:hover {text-decoration: underline; text-underline-offset: 3px}
+.played time {font-size: var(--small)}
+.duration {font-size: var(--caption)}
+.duration::before {content: "·"; margin-right: 7px}
+.result-tag {
+  display: inline-block; min-width: 42px; font-size: var(--small); font-weight: var(--strong); line-height: var(--reading);
+  padding-inline: 9px; text-align: center; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 11%, var(--card));
+}
+.result-tag.draw {color: var(--muted)}
+.replay-link {display: inline-flex; align-items: center; gap: var(--space-3); color: var(--muted)}
+.replay-link::after {position: absolute; content: ""; inset: 0}
+.replay-link .icon {width: 15px; height: 15px}
+.match:hover .replay-link, .match:hover time {color: var(--accent)}
+.replay-link:focus-visible::after {box-shadow: inset 0 0 0 2px var(--signal)}
+
+/* Replay */
+.replay {max-width: 1110px; margin: -10px auto 0}
+.replay-heading, #back-to-games, .replay-score h2, .turn-info, .playback, .finish, .log-head span {
+  display: flex; align-items: center; gap: var(--space-3);
+}
+.replay-heading {margin-bottom: 18px; font-size: var(--ui); flex-wrap: wrap}
+.replay-heading h1 {font-size: var(--heading); border-left: 1px solid var(--line); padding-left: 15px; letter-spacing: 0}
+.replay-heading small {margin-left: var(--space-1); font-size: var(--body-size)}
+.replay-heading time {margin-left: auto}
+#back-to-games {gap: 7px; font-weight: var(--strong); margin-right: var(--space-1)}
+.replay-layout {
+  display: grid; grid-template-columns: minmax(0,1.36fr) minmax(365px,1fr);
+  grid-template-rows: auto minmax(0,1fr); gap: var(--space-4) 22px;
+}
+.replay-board {grid-row: span 2; padding: 14px 18px var(--space-4); align-self: start}
+.turn-info {justify-content: space-between; font-size: var(--ui); margin: 0 2px var(--space-3); color: var(--muted)}
+.turn-info b {color: var(--text); font-size: var(--subhead)}
+.turn-info strong {margin: 0 6px 0 10px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--accent)}
+.turn-info .number-switch {margin-left: 0; gap: 7px}
+#timeline {margin: 10px 0; padding: 0; height: 20px; cursor: pointer; accent-color: var(--signal); border: none}
+.playback {justify-content: center; gap: clamp(5px,1.5vw,18px); position: relative}
+.playback button {padding: 0; width: 40px; height: 40px; border: none}
+.playback button:disabled {opacity: .32}
+.playback button:not(.primary):hover:not(:disabled) {background: var(--head)}
+.playback .icon {width: 22px; height: 22px; stroke-width: 2}
+.playback .primary {border-radius: 50%; width: 44px; height: 44px}
+.playback .primary .icon {color: var(--action-text)}
+.playback .primary path:first-child {fill: currentColor; stroke-width: 1}
+.playback .primary path:last-child {stroke-width: 3.5}
+.playback [aria-pressed=true] path:first-child, .playback [aria-pressed=false] path:last-child {display: none}
+#speed {margin: 0; width: auto; padding: 6px; cursor: pointer; position: absolute; right: 0; font-size: var(--small)}
+.replay-score {padding: 18px 21px 15px; font-size: var(--ui)}
+.replay-layout h2 {font-size: var(--subhead); letter-spacing: 0}
+.replay-score h2, .finish {justify-content: space-between}
+.replay-score h2 {padding-bottom: 13px; border-bottom: 1px solid var(--edge)}
+.score-line {
+  display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--space-3);
+  align-items: center; padding-block: var(--space-3);
+}
+.score-line + .score-line {border-top: 1px solid var(--edge)}
+.score-line a {font-size: var(--body-size)}
+.score-line small {display: block; font-size: var(--caption)}
+.replay .stone {width: 17px; height: 17px; position: static; margin: 0; flex: none}
+.finish {color: var(--muted); border-top: 1px solid var(--edge); padding-top: var(--space-3); font-size: var(--small); flex-wrap: wrap}
+.finish b {color: var(--body); font-weight: var(--strong); padding-left: var(--space-1)}
+.move-log {min-height: 0; display: flex; flex-direction: column}
+.move-log .section-title {margin: 0; padding: 15px 21px}
+#opening-jump {color: var(--accent); font-size: var(--small)}
+.move-grid, .log-head {display: grid; grid-template-columns: repeat(2,minmax(0,1fr))}
+.log-head {background: var(--head); padding-block: 7px; font-size: var(--small); color: var(--body)}
+.log-head span {padding-left: var(--space-5); gap: 7px}
+.log-head .stone {width: 12px; height: 12px}
+.move-grid {position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; align-content: start; overscroll-behavior: contain}
+.move-grid button {
+  display: grid; grid-template-columns: 2em 1fr auto; align-items: center; text-align: left;
+  padding: 9px 15px; font-size: var(--ui); border-radius: 0; border: none; border-bottom: 1px solid var(--edge);
+}
+.move-grid button:nth-child(even) {border-left: 1px solid var(--edge)}
+.move-grid [aria-current] {color: var(--accent); background: var(--tint); box-shadow: inset 3px 0 var(--signal)}
+.move-grid [aria-current] small {color: var(--accent)}
+.move-grid button:focus-visible {outline-offset: -3px}
+.move-grid small {font-size: var(--caption)}
+.move-grid b {font-weight: var(--strong)}
+.replay-hint {padding: 11px var(--space-3); font-size: var(--caption); color: var(--muted); border-top: 1px solid var(--edge); text-align: center}
+@media (min-width: 941px) {
+  .replay {max-width: clamp(910px, calc((100svh - 305px) * 1.74 + 88px), 1140px)}
+}
+@media (min-width: 941px) and (max-height: 810px) {
+  .replay {margin-top: -23px; max-width: clamp(880px, calc((100svh - 268px) * 1.74 + 88px), 1140px)}
+  .replay-heading {margin-bottom: 10px}
+  .replay-board {padding-block: 9px}
+  .turn-info {margin-bottom: 6px}
+  #timeline {margin-block: var(--space-1)}
+}
+@media (min-width: 941px) and (max-width: 1100px) {
+  .replay {max-width: clamp(850px, calc((100svh - 307px) * 1.74 + 88px), 100%)}
+}
+@media (max-width: 940px) {
+  .replay {max-width: clamp(430px, calc(100svh - 290px), 640px)}
+  .replay-layout {grid-template-columns: 100%; grid-template-rows: auto; gap: 14px}
+  .move-log {height: 410px}
+  .replay-score {padding-block: 13px}
+  .score-line {padding-block: 9px}
+}
+@media (max-width: 760px) {
+  .matches, .matches tbody {display: block}
+  .matches thead {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+  .match {display: grid; grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr) 42px; gap: 5px var(--space-3); align-items: center; padding: 9px 15px}
+  .match + .match {border-top: 1px solid var(--edge)}
+  .matches .match td {height: auto; min-width: 0; width: auto; border: 0; padding: 0}
+  .match td:nth-child(-n+2), .match .played {grid-column: span 2}
+  .match td:nth-child(-n+2) {align-self: start}
+  .match .outcome, .match .elapsed {text-align: left}
+  .match .result-tag {padding-inline: var(--space-1)}
+  .player {padding-left: var(--space-5); line-height: var(--tight)}
+  .player .stone {top: 2px}
+  .player .duration {width: 100%; font-size: var(--caption)}
+  .duration::before {display: none}
+  .match .elapsed, .played time {font-size: var(--caption)}
+  .match .elapsed::before {content: attr(data-label) " "; color: var(--muted)}
+  .replay-link {gap: 3px}
+}
+@media (max-width: 540px) {
+  .game-tools {gap: 10px var(--space-4)}
+  .game-tools .game-search {flex: 0 0 100%}
+  .game-search select, .version-picker select {height: 38px; font-size: var(--small)}
+  .replay-heading {gap: var(--space-2); margin-bottom: var(--space-3)}
+  .replay-heading h1 {font-size: var(--subhead); padding-left: 10px}
+  .replay-heading small {font-size: var(--small); margin-left: 0}
+  .replay-heading time {font-size: var(--caption)}
+  .replay-board {padding: 10px}
+  .turn-info {flex-wrap: wrap; font-size: var(--caption); gap: 5px; margin-bottom: var(--space-2)}
+  .turn-info strong {padding-left: 7px; margin-inline: var(--space-1)}
+  .turn-info .number-switch {font-size: var(--caption)}
+  .playback {justify-content: space-between; gap: 2px}
+  .playback button {width: 36px}
+  #speed {position: static; padding: 6px 3px}
+  .replay-score {padding-inline: 14px}
+  .score-line {gap: var(--space-2); font-size: var(--small)}
+  .score-line a {font-size: var(--ui)}
+  .score-line small, .move-grid small {font-size: var(--caption)}
+  .move-grid button {padding-inline: var(--space-2); gap: var(--space-1)}
+  .move-log {height: 360px}
+  .replay-hint {display: none}
+  .replay-heading time {white-space: nowrap}
+  .replay-heading {row-gap: var(--space-1)}
+  .move-grid button {grid-template-columns: 1.75em 1fr auto}
+  .move-grid b {font-size: var(--small)}
+}
+
+/* Submission, accounts and reference pages */
+
+.narrow {width: min(100%, 800px); margin-inline: auto}
+.narrow h2, .details h2 {margin: 29px 0 14px}
+.details h1 {margin: 15px 0 7px}
+.panel {padding: var(--space-6); margin-bottom: 14px}
+.row {gap: var(--space-5); flex-wrap: wrap; font-size: var(--ui)}
+.auth {max-width: 458px; margin: 4vh auto; padding: 38px; font-size: var(--ui); text-align: center}
+.auth h1 {font-size: var(--title); margin: 13px 0}
+.auth button {width: 100%; margin-top: var(--space-4)}
+.auth p, .terms dd {overflow-wrap: anywhere}
+.auth .device-icon {
+  width: 52px; height: 52px; padding: 10px; border-radius: 14px; stroke-width: 1.6;
+  color: var(--accent); background: var(--tint);
+}
+.device-icon + h1 {overflow-wrap: anywhere; text-wrap: balance}
+#devices p {margin-block: var(--space-3); font-size: var(--ui)}
+.device-entry {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  min-height: var(--row); border-top: 1px solid var(--edge); padding-block: var(--space-2);
+}
+.device-entry > div, .device-source {overflow-wrap: anywhere; min-width: 0}
+.device-entry .by {gap: 2px var(--space-3)}
+.device-entry .by > span {white-space: normal}
+.device-entry .by > span::before {display: none}
+.device-entry button {flex: none}
+.narrow .section-title > a {flex: none}
+.guide pre {white-space: pre-wrap; overflow-wrap: anywhere}
+.guide .terms {margin: 0}
+.guide .terms dd {min-width: 0}
+code {font-family: var(--mono)}
+.auth .link {padding: var(--space-2)}
+.file-picker {
+  position: relative; display: flex; align-items: center; gap: var(--space-3);
+  border: 1px dashed var(--line); border-radius: var(--radius); margin-top: var(--space-2);
+  padding: var(--space-3); color: var(--muted); background: var(--highlight);
+}
+.file-picker > span:first-child {
+  padding: var(--space-1) var(--space-3); flex: none; color: var(--accent);
+  background: var(--tint); border-radius: var(--radius-sm); font-weight: var(--strong);
+}
+.file-picker:has(input:disabled) {opacity: .6}
+.file-picker input {position: absolute; opacity: 0; inset: 0; margin: 0; height: 100%; cursor: pointer}
+.file-picker:focus-within {outline: 2px solid var(--signal); outline-offset: 3px}
+.submission-name {display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: var(--ui)}
+.submission-name strong {font-size: var(--subhead); overflow-wrap: anywhere}
+.submission-name span {color: var(--muted)}
+.submission-name a {margin-left: auto}
+#engine-name {margin-bottom: var(--space-2)}
+.narrow .identity {overflow-wrap: anywhere}
+.details .identity :is(.github-avatar, .avatar) {width: 42px; height: 42px}
+.details > a {font-size: var(--ui)}
+.inline {align-items: end; gap: 14px}
+.inline label {margin-bottom: 0; flex: 1; min-width: 0}
+.workbench .section-title .row {gap: 6px 18px; justify-content: flex-end}
+.workbench .section-title h1 {flex: none}
+.workbench {display: grid; grid-template-columns: 1.06fr 1fr; align-items: start; gap: var(--space-6) 36px}
+.workbench .section-title {grid-column: 1/-1; margin: 0}
+.workbench > * {min-width: 0}
+.workbench p {font-size: var(--ui)}
+.workbench h2 {margin-bottom: 10px}
+.panel .row {margin-top: var(--space-5)}
+#availability:not(:empty) {margin-top: 15px; font-size: var(--ui)}
+progress {width: 100%; accent-color: var(--accent); margin-top: var(--space-3)}
+.submission {display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: center; padding: 14px 18px; margin: 9px 0; font-size: var(--ui); overflow-wrap: anywhere}
+.submission time {display: block; margin-top: 3px; font-size: var(--caption)}
+.pagination {justify-content: center; margin: 25px auto; gap: var(--space-6)}
+.guide {line-height: var(--reading); max-width: 1080px; margin-inline: auto}
+.guide section:target h2 {color: var(--accent)}
+.guide section {display: grid; grid-template-columns: 23% minmax(0, 1fr); gap: 25px; padding-block: 28px; border-top: 1px solid var(--edge)}
+.guide section > div {max-width: 800px}
+.guide h2 {display: flex; gap: 10px; font-size: var(--heading); align-items: flex-start}
+.guide h2 span, .rule-menu nav span {
+  font: var(--bold) var(--small)/var(--tight) var(--mono); border-radius: 5px; padding: var(--space-1) 7px;
+  background: var(--stone-black); color: #ffa373; box-shadow: 0 0 0 1px var(--edge);
+}
+:is(.guide, .rulebook) p:last-child {margin: 0}
+.rulebook ul {margin: 0 0 var(--space-4); padding-left: 1.35em; color: var(--body)}
+.guide li + li, .rulebook li + li {margin-top: 7px}
+.guide li::marker, .rulebook li::marker {color: var(--accent)}
+pre {overflow: auto; padding: 15px 18px; font: var(--ui)/var(--reading) var(--mono); background: var(--head); color: var(--text)}
+
+/* Competition prompt for coding agents */
+.prompt-panel {
+  margin: var(--space-6) 0 30px; padding: 26px 28px var(--space-4); border: 1px solid var(--edge); border-radius: var(--radius-lg);
+  background: var(--card); position: relative; isolation: isolate;
+}
+.prompt-panel::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1;
+  background: radial-gradient(var(--dot) 1px, transparent 1.2px) center / 13px 13px;
+  mask-image: radial-gradient(ellipse 29% 170px at 95% 5%, #0007, transparent);
+}
+.prompt-intro {display: flex; align-items: center; justify-content: space-between; gap: var(--space-4)}
+.prompt-intro h2 {align-items: center}
+.prompt-panel h3 {margin: 22px 0 0; font-size: var(--subhead)}
+.guide-steps {padding-top: var(--space-3)}
+.guide > .section-title {flex-wrap: wrap; gap: var(--space-3)}
+.guide > .section-title a {white-space: nowrap}
+.prompt-panel p {color: var(--body); margin: var(--space-3) 0}
+strong.originality-warning {color: var(--error); font-weight: var(--bold)}
+.entry-steps {counter-reset: entry-step; padding: 0; margin: var(--space-5) 0; list-style: none; line-height: var(--normal)}
+.entry-steps li {counter-increment: entry-step; display: grid; grid-template-columns: 24px 7.2em minmax(0,1fr); gap: 10px; color: var(--body)}
+.entry-steps:lang(en) li {grid-template-columns: 24px 10em minmax(0,1fr)}
+.entry-steps li::before {
+  content: counter(entry-step); color: var(--accent); background: var(--tint); width: 24px; height: 24px;
+  font-size: var(--small); line-height: 24px; font-weight: var(--strong); border-radius: 50%; text-align: center;
+}
+.entry-steps li + li {margin-top: 14px}
+.entry-steps strong {color: var(--text); font-weight: var(--strong)}
+#copy-prompt {flex: none}
+.copy-inline {
+  position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; padding: 0;
+  background: transparent; border: 0; color: var(--muted);
+}
+.copy-inline .icon {width: 16px; height: 16px}
+.copy-inline span {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+.copy-inline:not(.copied) .copy-check, .copy-inline.copied .icon:first-child {display: none}
+.copy-inline .copy-check {color: var(--positive); stroke-width: 2.5}
+.prompt-source {
+  position: relative; margin: var(--space-4) 0 10px; background: var(--bg); border: 1px solid var(--edge); border-radius: var(--radius); padding-block: 15px;
+}
+.prompt-source pre {
+  margin: 0; border: 0; border-radius: 0; background: transparent; padding: 0 44px 0 18px;
+  font-family: var(--sans);
+  white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-color: var(--dot) transparent;
+}
+.prompt-source pre code {font: inherit}
+.copy-help {font-size: var(--ui); margin-top: var(--space-2)}
+
+/* Competition reference */
+.rulebook {
+  display: grid; grid-template-columns: 225px minmax(0,1fr); gap: clamp(30px, 5vw, 68px);
+  align-items: start; margin-inline: auto; max-width: 1080px; line-height: var(--reading);
+}
+.rule-menu {position: sticky; top: calc(var(--bar-height) + 32px); font-size: var(--ui)}
+.rule-menu h1 {font-size: var(--display)}
+.rule-menu nav {display: grid; gap: 5px; padding: 19px 0; margin-bottom: var(--space-4); border-bottom: 1px solid var(--edge)}
+.rule-menu nav a {
+  display: flex; align-items: center; gap: 10px; padding: var(--space-2) 7px; border-radius: var(--radius); font-weight: var(--medium); color: var(--body);
+}
+.rule-menu nav span {font-size: var(--caption); padding: 3px 6px}
+.rule-menu nav a:hover {background: var(--highlight); color: var(--accent)}
+.rulebook section + section {margin-top: 36px; padding-top: var(--space-7); border-top: 1px solid var(--edge)}
+.rulebook h2 {margin-bottom: 18px; font-size: var(--title)}
+.rulebook section:target h2 {color: var(--accent)}
+.rulebook h3 {margin: var(--space-6) 0 10px}
+.rulebook strong {color: var(--text)}
+.rulebook details + .row {margin-top: var(--space-4)}
+.opening-summary {
+  padding: var(--space-3) var(--space-4); border-inline-start: 3px solid var(--signal); text-wrap: balance;
+  background: var(--highlight); border-radius: 0 8px 8px 0;
+}
+.opening-summary strong {white-space: nowrap}
+.opening-layout {display: flex; gap: 26px; align-items: center}
+.opening {width: 36%; flex: none; text-align: center; margin: 0; color: var(--muted); font-size: var(--small)}
+.opening svg {max-width: 320px; margin: 0 auto var(--space-2)}
+.terms {
+  display: grid; grid-template-columns: max-content minmax(0,1fr); margin: var(--space-3) 0 19px;
+  border: 1px solid var(--edge); border-radius: var(--radius-lg); overflow: hidden; font-size: var(--ui);
+}
+.terms > * {padding: 10px var(--space-4); margin: 0}
+.terms dt {font-weight: var(--strong); background: var(--head)}
+.terms dd {color: var(--body)}
+.terms > :nth-child(n+3), .exchange > div + div {border-top: 1px solid var(--edge)}
+.rulebook code {font: var(--ui)/var(--reading) var(--mono); color: var(--text); overflow-wrap: anywhere}
+.exchange {margin: 0 0 var(--space-4); border: 1px solid var(--edge); border-radius: var(--radius-lg); overflow: hidden}
+.exchange > div {display: grid; grid-template-columns: 76px 1fr; padding: 9px var(--space-4); background: var(--head)}
+.exchange span {font-size: var(--small); font-weight: var(--strong); color: var(--muted)}
+.exchange code {white-space: pre-wrap}
+.exchange > div:nth-child(even) {background: var(--highlight)}
+.exchange > div:nth-child(even) > * {color: var(--accent); font-weight: var(--strong)}
+:is(.rulebook, .guide) details {background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); padding: var(--space-3) 18px; font-size: var(--ui)}
+:is(.rulebook, .guide, .tutorial) summary {color: var(--body); font-weight: var(--strong); cursor: pointer}
+:is(.rulebook, .guide, .tutorial) summary::marker {color: var(--signal)}
+:is(.rulebook, .guide, .tutorial) summary:hover {color: var(--accent)}
+:is(.rulebook, .guide) details[open] summary {margin-bottom: var(--space-3)}
+#validation details {margin: var(--space-3) 0 var(--space-4)}
+#validation details pre {margin: var(--space-3) 0}
+.formula {background: var(--highlight); padding: var(--space-3) 18px; border-radius: var(--radius-lg); margin-bottom: var(--space-4); font-weight: var(--medium); line-height: var(--reading)}
+footer {border-top: 1px solid var(--edge); font-size: var(--small)}
+.foot {min-height: 70px; padding-block: 18px; flex-wrap: wrap}
+.foot b {color: var(--body); font-size: var(--body-size)}
+
+/* Keep the project picker and account available even when the navigation wraps. */
+@media (min-width: 1101px) {
+  .bar, .bar .primary-nav {gap: var(--space-4)}
+  .actions .account-link .truncate {max-width: 88px}
+  .bar:has(.primary-nav a:nth-child(8)) .account-link .truncate {display: none}
+}
+@media (min-width: 1101px) and (max-width: 1170px) {
+  .account-link .truncate, .primary-nav:has(a:nth-child(7)) .icon {display: none}
+}
+@media (max-width: 1279px) {
+  .bar {gap: var(--space-4)}
+  .brand {font-size: var(--heading); gap: 6px}
+  .bar .primary-nav {gap: var(--space-3)}
+  .actions {gap: var(--space-1)}
+  .actions .truncate {max-width: 84px}
+  .actions .link {width: 32px; height: 32px}
+}
+@media (max-width: 1100px) {
+  .wrap {width: calc(100% - 48px)}
+  .workbench {gap: 22px}
+  .rulebook {grid-template-columns: 192px minmax(0,1fr); gap: var(--space-7)}
+  .opening-layout {gap: var(--space-4)}
+  :root {--bar-height: 100px}
+  .bar {display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 5px 15px; padding-top: 9px}
+  .actions {grid-column: 3; grid-row: 1}
+  .project-picker {justify-self: start; max-width: 100%; grid-column: 2; grid-row: 1}
+  .bar .primary-nav {position: relative; grid-column: 1/-1; grid-row: 2; gap: 10px; height: 43px; justify-content: safe space-around; overflow-x: auto; scrollbar-width: thin}
+  .primary-nav a {justify-content: center; min-width: 0}
+  .primary-nav a[aria-current]::after {bottom: 1px; height: 4px}
+}
+@media (max-width: 970px) {
+  :is(.standings, .game-record) meter {display: none}
+  .standings-title {gap: 14px}
+  .standings-title .search-box {width: 215px}
+  .workbench {display: block; max-width: 760px; margin-inline: auto}
+  .workbench .section-title {margin-bottom: var(--space-5)}
+  .reports {margin-top: 28px}
+  .guide {max-width: 760px; margin-inline: auto}
+  .guide section {grid-template-columns: minmax(0, 1fr); gap: 14px}
+  .rulebook {display: block; max-width: 760px}
+  .rule-menu {position: static; display: grid; grid-template-columns: 1fr auto; align-items: center}
+  .rule-menu nav {grid-area: 2 / 1 / 3 / -1; grid-template-columns: repeat(4, auto); justify-content: space-between; margin-bottom: var(--space-6); padding-block: var(--space-3)}
+  .games-heading {align-items: stretch; flex-direction: column; gap: 15px; margin-bottom: 18px}
+  .game-search .search-box {min-width: 0; flex: 1}
+  .right {width: auto}
+  .game-tools {max-width: none; justify-content: start}
+  .game-search {flex: 1 1 260px}
+  .matches .played {width: 155px}
+  .engine-identity {gap: 9px}
+  .engine-identity .official {margin-left: 1px}
+}
+@media (max-width: 760px) {
+  .game-target {gap: 10px}
+  .game-record .record {width: auto}
+  .wrap {width: calc(100% - 32px)}
+  main.wrap {padding-block: 26px 38px}
+  h1 {font-size: var(--display)}
+  h2 {font-size: var(--heading)}
+  .section-title {gap: 10px; margin-bottom: var(--space-3)}
+  .standings-title .search-box {width: 192px}
+  .standings .record {display: none}
+  td, th {padding: var(--space-1) var(--space-2); font-size: var(--small)}
+  td:last-child, th:last-child {padding-right: 14px}
+  td:first-child, th:first-child {padding-left: 14px}
+  .rank {width: 35px}
+  .elo {font-size: var(--ui)}
+  .panel {padding: var(--space-5)}
+  .submission {font-size: var(--small); padding: var(--space-3) 14px; gap: var(--space-2)}
+  .inline {gap: 9px}
+  .foot {gap: 9px; font-size: var(--caption)}
+}
+@media (max-width: 640px) {
+  .short-stat {display: inline}
+  .long-stat {display: none}
+  .bar {gap: 5px 9px}
+  .brand span, .account-link .truncate {display: none}
+  .brand img {width: 27px; height: 27px}
+  .actions {gap: 3px}
+  .actions :is(.account-link, .github-login) {margin-left: 2px}
+  .project-picker summary {font-size: var(--small); gap: 6px; padding: 6px var(--space-2)}
+  .project-picker summary::before {width: 15px; height: 15px}
+  .project-picker summary::after {margin-left: 1px}
+  .bar .primary-nav {height: 52px; gap: var(--space-2); justify-content: space-between}
+  .bar .primary-nav a {scroll-margin-inline: var(--space-2)}
+  .primary-nav a {flex: 1 0 auto; flex-direction: column; padding-inline: 0; gap: 3px; font-size: var(--caption); line-height: var(--compact)}
+  .primary-nav .icon {width: 17px; height: 17px}
+  .standings-title {display: grid; grid-template-columns: auto minmax(0, 1fr)}
+  .standings-title .search-box {width: min(100%, 192px); grid-area: 1 / 2}
+  .standings-title input[type=search] {font-size: var(--small); padding: 6px 10px 6px 33px}
+  .standings-title .search-box .icon {width: 16px; left: 11px}
+  .panel {padding: var(--space-4)}
+  .auth {padding: var(--space-6); margin-block: 0}
+  .guide section {padding-block: var(--space-5)}
+  .guide .primary {padding: 7px var(--space-3); font-size: var(--small)}
+  .guide p {font-size: var(--ui)}
+  .guide h2 {font-size: var(--subhead)}
+  .guide pre {padding: var(--space-3); font-size: var(--caption)}
+  .guide, .rulebook {font-size: var(--ui)}
+  .prompt-panel {padding: 18px 14px 10px; margin: var(--space-4) 0 22px}
+  .prompt-panel::before {display: none}
+  .prompt-intro {gap: var(--space-2); flex-wrap: wrap}
+  .prompt-intro h2 {font-size: var(--heading); gap: 7px}
+  #copy-prompt {min-height: 38px}
+  .prompt-source {margin: 14px 0 6px; padding-block: var(--space-3)}
+  .prompt-source pre {padding: 0 42px 0 var(--space-3); font-size: var(--small)}
+  .entry-steps li, .entry-steps:lang(en) li {grid-template-columns: 24px minmax(0,1fr); gap: 5px 9px}
+  .entry-steps li > div {grid-column: 2}
+  .rule-menu h1 {font-size: var(--title)}
+  .rule-menu nav {grid-template-columns: 1fr 1.15fr; font-size: var(--small)}
+  .rule-menu nav a {padding: 6px 0; gap: 7px}
+  .rulebook h2 {font-size: var(--heading); margin-bottom: 13px}
+  .rulebook h3 {font-size: var(--body-size)}
+  .opening-layout {flex-direction: column}
+  .opening {width: 100%}
+  .terms {display: block}
+  .terms > * {padding: 7px var(--space-3)}
+  .terms dd:nth-child(n+3) {border-top: 0}
+  .exchange > div {grid-template-columns: 62px 1fr; padding: var(--space-2) 10px}
+  .rulebook code {font-size: var(--small)}
+  :is(.rulebook, .guide) details, .formula {padding: var(--space-3)}
+  th, td {padding-inline: 6px; font-size: var(--caption)}
+  td:first-child, th:first-child {padding-left: 9px}
+  td:last-child, th:last-child {padding-right: 10px}
+  .rank {width: 26px; padding-right: 0}
+  .rank span {font-size: var(--caption); min-width: 21px; line-height: 21px}
+  .engine-identity {gap: 7px}
+  .engine-identity :is(.github-avatar, .avatar) {width: 28px; height: 28px; line-height: 28px; font-size: var(--ui)}
+  .by > * + *::before {margin-inline: 3px}
+  .by {font-size: var(--caption)}
+  .foot .identity {flex-wrap: wrap; gap: 7px}
+  .match {padding-inline: var(--space-3)}
+}
+@media (max-width: 480px) {
+  .engine-identity :is(.github-avatar, .avatar) {display: none}
+  .standings :is(th, td) {padding-inline: var(--space-1)}
+  .standings .rank {padding-left: 7px}
+  .standings .by time {white-space: normal}
+  .standings :is(th, td):last-child {padding-right: var(--space-2)}
+  .engine-identity, .nearby .engine-identity {min-width: 66px}
+  .game-record .by time {white-space: normal}
+  :is(.standings, .game-record) th.step:lang(en) {white-space: normal; width: 4.6em}
+  th.step span {white-space: nowrap}
+  .game-record .by-owner {overflow-wrap: anywhere}
+  .standings .step, .game-record .step {font-size: var(--caption)}
+  .game-record :is(th,td) {padding-inline: 3px}
+  .nearby .rank {width: 23px}
+  .game-record .rival {min-width: 60px}
+  .game-record :is(th,td):last-child {padding-right: var(--space-2)}
+  .workbench .section-title .row {font-size: var(--small); column-gap: var(--space-3)}
+  header .wrap {width: calc(100% - 24px)}
+  .sort {display: none}
+}
+/* Allow every label to remain visible, even with the administrator link. */
+@media (min-width: 641px) {
+  .bar:lang(en) .primary-nav:has(a:nth-child(8)) .icon {display: none}
+}
+@media (min-width: 641px) and (max-width: 790px), (min-width: 1101px) and (max-width: 1279px) {
+  .bar:lang(en) .primary-nav .icon {display: none}
+}
+@media (max-width: 480px) {
+  :root:lang(en) {--bar-height: 116px}
+  .bar .primary-nav:lang(en) {flex-wrap: wrap; height: 68px; gap: 0}
+  .bar .primary-nav:lang(en) a {height: 34px; flex: 1 0 24%; padding-bottom: 4px}
+  .bar .primary-nav:lang(en) .icon {display: none}
+}
+@media (max-width: 400px) {
+  .bar {column-gap: 6px}
+  .game-summary {font-size: var(--small); column-gap: var(--space-2)}
+  .actions {gap: 1px}
+  .project-picker summary::before {display: none}
+  .project-picker summary {font-size: var(--caption)}
+  .inline button {padding-inline: var(--space-3)}
+}
+@media (max-width: 375px) {
+  .match {column-gap: var(--space-2); padding-inline: 9px}
+  .match .elapsed::before {display: none}
+  .move-grid button {padding-inline: var(--space-1); gap: 2px; grid-template-columns: 1.5em 1fr auto}
+  .player .duration {font-size: var(--caption)}
+  :is(.standings, .game-record, .matches) :is(th,td) {font-size: var(--caption)}
+  .game-record :is(th,td) {padding-inline: 2px}
+  .game-record .rival {min-width: 48px}
+  .nearby .engine-identity {min-width: 55px}
+  .nearby .rank {width: 20px}
+  .standings :is(th,td) {padding-inline: 3px}
+  .by-owner {flex-basis: 100%}
+  .by-owner + span::before {display: none}
+  .bar .primary-nav:lang(zh) {gap: 3px}
+  .actions .link {width: 28px}
+  .submission {padding: 11px 10px; grid-template-columns: minmax(0,1fr) auto}
+  .submission > div {grid-column: 1/-1}
+}

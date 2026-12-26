@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ author|handle }}{% endblock %}
+{% block projects %}{% include "project_picker.html" with destination="/" %}{% endblock %}
+{% block content %}<div class="page details">
+  <a href="/" class="subtle">← {% t "天梯" "Ladder" %}</a>
+  <h1 class="identity">{% include "github_avatar.html" with person=author %}{{ author|handle }}</h1>
+  <p><a href="https://github.com/{{ author.github.login }}" rel="noreferrer">{% t "GitHub 主页" "GitHub profile" %} ↗</a></p>
+  <h2>{% t "参赛引擎" "Active engines" %}</h2>
+  {% include "standings.html" %}
+</div>{% endblock %}
