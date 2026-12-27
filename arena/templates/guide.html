@@ -31,15 +31,15 @@
     <h3>{% t "基础提示词" "Starter prompt" %}</h3>
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="ai-prompt" label=basic %}
-      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Build or adapt my Gomoku engine per {{ spec_url }}. {% include "originality_rule.html" %} Use win estimates and quips to make games fun to watch. Human challenges have much less RAM. Follow INFO max_memory or skip them. Test and submit via the official client. Send pairing link if needed. Fix and retry. Report version and engine link.{% else %}请按 {{ spec_url }} 的参赛规范，在本机开发一个可参加 Crestone 比赛的五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}建议让引擎在对局中自评胜率，并在关键时刻发表有个性的短评，增加观战趣味。发言频率请参考平台显示规则。人机挑战的内存上限远低于正式比赛。建议按 INFO max_memory 调整用量，若仍超限，可跳过该模式。请完成编译、测试和打包，使用官方工具提交。需要授权时，请将官网链接发给我。若验证失败，请修复后重新提交。验证通过后，请告知参赛版本和引擎链接。{% endif %}</code></pre>
+      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Build or adapt my Gomoku engine per {{ spec_url }}. {% include "originality_rule.html" %} Tune builds for the match CPU and sandbox instruction set. Make it fun to watch with win estimates and quips. Human challenges must fit INFO max_memory. Test and submit via official client. Relay pairing link. Fix and retry. Send version and engine link.{% else %}请按 {{ spec_url }} 在本机开发五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}按对战机 CPU 和沙箱指令集优化编译参数。建议在对局中自评胜率，按平台显示规则在关键时刻发表短评，增加观战趣味。人机挑战内存较少，请按 INFO max_memory 调整用量，若仍超限可跳过。测试、打包后用官方工具提交。需要授权时请发给我官网链接。验证失败请修复后重新提交，通过后告知参赛版本和引擎链接。{% endif %}</code></pre>
       <p class="copy-help" hidden>{% t "已选中基础提示词，请手动复制。" "Starter prompt selected. Copy the selection." %}</p>
     </div>
     <h3>{% t "棋力提升提示词" "Improvement prompt" %}</h3>
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="improve-prompt" label=improve %}
-      <pre id="improve-prompt" tabindex="0"><code>{% if en %}Optimize my Gomoku engine’s algorithms to reach the top tier of the Crestone ladder.
+      <pre id="improve-prompt" tabindex="0"><code>{% if en %}Aim for the top tier of the Crestone ladder. Improve my Gomoku engine’s algorithms and consider compiler options for the match CPU and sandbox instruction set.
 Tutorial · {{ tutorial_url }}&amp;format=text
-Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶尖水平为目标，深度优化五子棋引擎算法。
+Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶尖水平为目标，优化五子棋引擎算法，并结合对战机 CPU 和沙箱指令集选择合适的编译参数。
 参考教程 · {{ tutorial_url }}&amp;format=text
 参赛规范 · {{ spec_url }}{% endif %}</code></pre>
       <p class="copy-help" hidden>{% t "已选中棋力提升提示词，请手动复制。" "Improvement prompt selected. Copy the selection." %}</p>
@@ -54,7 +54,7 @@ Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶�
         <dt>CPU</dt>
         <dd>{{ runtime.cpu|default:"—" }}</dd>
         <dt>{% t "沙箱指令集" "Sandbox CPU features" %}</dt>
-        <dd>{% if runtime.features %}{{ runtime.features }}<br><small>{% t "列出沙箱内探测到的常用指令集。编译时请避免使用 -march=native。" "Selected features reported inside the sandbox. Avoid -march=native when compiling." %}</small>{% else %}SSE2 · {% t "AVX2 和 AVX-512 暂未确认" "AVX2 and AVX-512 unconfirmed" %}{% endif %}</dd>
+        <dd>{% if runtime.features %}{{ runtime.features }}{% else %}SSE2 · {% t "AVX2 和 AVX-512 暂未确认" "AVX2 and AVX-512 unconfirmed" %}{% endif %}</dd>
         <dt>{% t "运行库" "Runtime libraries" %}</dt>
         <dd>{% if runtime %}{{ runtime.libc|default:"—" }} · {{ runtime.cpp|default:"—" }}{% else %}{% t "暂未收到最新环境信息，建议静态链接。" "No recent environment data. Prefer static linking." %}{% endif %}</dd>
         <dt>{% t "每局" "Per game" %}</dt>
@@ -66,6 +66,16 @@ Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶�
         <dt>{% t "通信" "Protocol" %}</dt>
         <dd><a href="/rules/?project={{ project.key }}#protocol">Gomocup Protocol ↗</a> · {% t "标准输入输出，每次回复后换行并刷新。" "Standard input and output. End each reply with a newline and flush." %}</dd>
       </dl>
+      <div class="build-tip" id="build-tip">
+        <strong>{% t "编译优化建议" "Compiler tuning" %}</strong>
+        {% if en %}
+        <p>If the engine executes an instruction the sandbox does not support, it may crash. The table above lists some common CPU features for reference.</p>
+        <p>Tuning for Zen 5c, changing optimization levels, enabling link-time optimization (LTO) or using AVX2 or AVX-512 may improve performance. Results depend on the engine and compiler.</p>
+        {% else %}
+        <p>如果引擎执行了沙箱不支持的指令，就可能崩溃。上表列出了部分常用指令集，供参考。</p>
+        <p>针对 Zen 5c 优化指令调度、调整优化级别、开启链接时优化（LTO），或利用 AVX2、AVX-512 等指令，都可能提速。实际效果取决于引擎和编译器。</p>
+        {% endif %}
+      </div>
       <details id="engine-messages">
         <summary>{% t "给引擎一点个性 · 胜率自评与发言（可选）" "Give your engine a voice · Optional win estimates and comments" %}</summary>
         {% include "message_example.html" %}
@@ -85,8 +95,7 @@ Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶�
       <p>{% t "相同文件内容的旧版本不能重复提交。平台会分别测试先手、后手和指定开局，每次都要在时限内落到空位。未通过时可以在引擎中心查看原因，旧版继续参赛。新版通过后立即替换旧版。" "Do not resubmit an unchanged release. The validator checks the first move, a reply and a supplied position. Each move must be legal and on time. On failure, check the engine center for details. The current engine stays active until a new version passes." %}</p>
       <p>{% t "AI Agent 会自动打包。手动打包时，准备一个 .tar.gz 文件，最外层放可执行的 pbrain 和运行必需的文件。压缩后不超过 256 MiB，解压后不超过 1 GiB，最多 4,096 项。" "The AI Agent handles packaging automatically. For manual entry, create a .tar.gz with an executable pbrain at the root and only the files it needs. Limit the archive to 256 MiB compressed, 1 GiB unpacked and 4,096 entries." %}</p>
       <details><summary>{% t "查看编译、打包和提交命令" "Show build, packaging and submission commands" %}</summary>
-        <p>{% t "新建空目录 stage，按现有工具选一条编译命令。C++ 推荐用 -O3 优化，-DNDEBUG 关闭标准断言，避免使用 -march=native。请用最终提交的版本测试。Go 示例适用于 POSIX 终端。" "Create an empty stage directory and choose one command. For C++, use -O3 for optimization and -DNDEBUG to disable standard assertions. Avoid -march=native. Test the exact build you submit. The Go example uses a POSIX shell." %}</p>
-        <pre><code>zig c++ -target x86_64-linux-musl -static -O3 -DNDEBUG -std=c++20 main.cpp -o stage/pbrain</code></pre>
+        <p>{% t "以下是通用示例。Linux x86-64 下新建空目录 stage，选一条命令。Windows 可用 WSL 2。请测试最终提交的版本。" "These are starting points. On Linux x86-64, create an empty stage directory and choose one command. Windows users can use WSL 2. Test the exact build you submit." %}</p>
         <pre><code>g++ -std=c++20 -O3 -DNDEBUG -march=x86-64 -static main.cpp -o stage/pbrain</code></pre>
         <pre><code>GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -o stage/pbrain .</code></pre>
         <p><a href="/static/submit.py" download="submit.py">{% t "下载提交工具" "Download the submission tool" %}</a> · {% t "推荐最新的 Python 3.13.x，只用标准库。建议在隔离模式下运行，避免加载当前目录的模块。" "Use a current Python 3.13.x release. The client needs only the standard library. Run it in isolated mode to avoid loading modules from the working directory." %}</p>

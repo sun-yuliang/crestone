@@ -840,6 +840,12 @@ meter::-moz-meter-bar {background: var(--meter)}
 .guide pre {white-space: pre-wrap; overflow-wrap: anywhere}
 .guide .terms {margin: 0}
 .guide .terms dd {min-width: 0}
+.build-tip {
+  margin-block: var(--space-4); padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--signal); background: var(--tint); font-size: var(--ui);
+}
+.build-tip strong {color: var(--accent)}
+.build-tip p {margin: var(--space-1) 0}
 code {font-family: var(--mono)}
 .auth .link {padding: var(--space-2)}
 .file-picker {

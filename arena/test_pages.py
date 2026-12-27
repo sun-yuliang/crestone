@@ -25,6 +25,9 @@ class CompetitionPagesTests(TestCase):
             self.assertIn('data-copy aria-controls="improve-prompt"', body)
             improve = re.search(r'<pre id="improve-prompt"[^>]*><code>(.*?)</code>', body, re.DOTALL)[1]
             for example in (prompt, improve):
+                self.assertIn(
+                    "对战机 CPU 和沙箱指令集" if lang == "zh" else "match CPU and sandbox instruction set", example
+                )
                 self.assertNotIn("MESSAGE SAY", example)
                 self.assertNotRegex(example, r"\d+ (?:句|手|comments|moves)")
             self.assertIn("重新提交" if lang == "zh" else "retry", prompt)
@@ -53,7 +56,13 @@ class CompetitionPagesTests(TestCase):
             self.assertTrue(spec["Content-Type"].startswith("text/plain"))
             for document in (page, spec):
                 self.assertContains(document, "INFO max_memory 134217728")
-                self.assertContains(document, "-O3 -DNDEBUG", count=2)
+                self.assertContains(document, "-O3 -DNDEBUG -march=x86-64")
+                for term in ("WSL 2", "Zen 5c", "LTO", "AVX2", "AVX-512"):
+                    self.assertContains(document, term)
+                self.assertNotContains(document, "-march=native")
+                self.assertNotContains(document, "znver5")
+                self.assertNotContains(document, "-mavx")
+                self.assertNotIn("zig", document.content.decode().lower())
                 self.assertNotContains(document, "-O2")
             for term in (
                 "BEGIN",
@@ -64,7 +73,7 @@ class CompetitionPagesTests(TestCase):
                 "SSE2",
                 "256 MiB",
                 "1 GiB",
-                "zig c++",
+                "g++",
                 "GOARCH=amd64",
                 "pbrain",
                 "Pair on Crestone",
