@@ -120,6 +120,14 @@ class Version(Results):
     package = models.FileField(upload_to=package_path)
     created = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, default="pending")
+    play_check = models.JSONField(null=True)
+    play_retry_after = models.DateTimeField(null=True)
+
+    @property
+    def playable(self):
+        from worker.gomoku import PLAY_PASSED
+
+        return self.status == "passed" and self.play_check == PLAY_PASSED
 
     @property
     def display_label(self):
@@ -133,6 +141,50 @@ class Version(Results):
             ),
         ]
         ordering: ClassVar = ["-id"]
+
+
+class PlayHost(models.Model):
+    """Independent FIFO sequences for seats and individual CPU turns."""
+
+    worker = models.UUIDField(null=True)
+    heartbeat = models.DateTimeField(null=True)
+    serial = models.PositiveBigIntegerField(default=0)
+    seat_serial = models.PositiveBigIntegerField(default=0, db_default=0)
+    checking = models.ForeignKey(Version, null=True, on_delete=models.SET_NULL)
+
+
+class PlayGame(models.Model):
+    """One account and a single controlling page, across devices and tabs."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    tab = models.UUIDField()
+    hidden = models.BooleanField(default=False, db_default=False)
+    version = models.ForeignKey(Version, on_delete=models.CASCADE)
+    human = models.PositiveSmallIntegerField()
+    state = models.CharField(max_length=12, default="human")
+    wait_number = models.PositiveBigIntegerField(null=True, unique=True)
+    last_play = models.DateTimeField(default=timezone.now)
+    ticket = models.PositiveBigIntegerField(null=True, unique=True)
+    revision = models.PositiveIntegerField(default=0, db_default=0)
+    seen = models.DateTimeField()
+    changed = models.DateTimeField()
+    editing = models.BooleanField(default=False, db_default=False)
+    setup_count = models.PositiveSmallIntegerField(default=0, db_default=0)
+    moves = models.JSONField(default=list)
+    reports = models.JSONField(default=dict)
+    live = models.JSONField(default=dict)
+    reason = models.CharField(max_length=16, blank=True)
+
+    @property
+    def sandbox_id(self):
+        # The seat survives a rewind or restart, but the sandbox does not.
+        return f"{self.pk}.{self.revision}" if self.revision else str(self.pk)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["owner"], condition=~models.Q(state="done"), name="one_browser_game")
+        ]
 
 
 class RatingPoint(models.Model):

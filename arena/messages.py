@@ -2,7 +2,31 @@
 
 from django.conf import settings
 
+from worker.gomoku import PLAY_FAULTS, PLAY_PASSED
 from worker.messages import COMMENT_FIELDS, speech
+
+
+def checked_practice(value):
+    if (
+        isinstance(value, dict)
+        and value.keys() == PLAY_PASSED.keys()
+        and all(isinstance(v, str) and v in PLAY_FAULTS | {"passed"} for v in value.values())
+    ):
+        return {stage: value[stage] for stage in PLAY_PASSED}
+
+
+def play_report(source):
+    if not isinstance(source, dict):
+        return {}
+    result = {}
+    for key, limit in (("depth", 255), ("nodes", 10**12), ("winrate", 100)):
+        value = source.get(key)
+        if type(value) is int and 0 <= value <= limit:
+            result[key] = value
+    for key in COMMENT_FIELDS.values():
+        if text := speech(source.get(key)):
+            result[key] = text
+    return result
 
 
 def validated_reports(source, record):

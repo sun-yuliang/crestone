@@ -181,6 +181,7 @@ def describe(version):
         "engine_id": version.engine_id,
         "status": version.status,
         "stage": version.stage,
+        "play_check": version.play_check,
         "message": STATUS_MESSAGES[version.status][1],
         "version": version.label,
         "active": version.engine.active_id == version.pk,

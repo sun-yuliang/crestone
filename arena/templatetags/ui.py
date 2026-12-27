@@ -66,6 +66,8 @@ def ending(context, reason):
         "illegal": ("非法落子", "Illegal move"),
         "protocol": ("协议错误", "Protocol error"),
         "crash": ("程序异常退出", "Engine exited"),
+        "memory": ("超出内存限制", "Memory limit exceeded"),
+        "passed": ("通过", "Passed"),
     }
     return labels[reason][int(context["en"])]
 

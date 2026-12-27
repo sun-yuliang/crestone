@@ -100,7 +100,7 @@ input::placeholder {opacity: 1; color: var(--muted)}
 .broadcast-heading small {white-space: nowrap; line-height: 20px}
 #broadcast .short-entry {display: none}
 #broadcast-toggle {
-  position: relative; justify-content: start; gap: var(--space-1); min-width: 96px;
+  position: relative; justify-content: start; gap: var(--space-1);
   padding: var(--space-2) 10px var(--space-2) var(--space-3); margin-block: -8px; border: 0; background: none;
   color: var(--accent); font-size: var(--small); line-height: 20px; font-weight: var(--strong);
 }
@@ -109,7 +109,7 @@ input::placeholder {opacity: 1; color: var(--muted)}
   border-left: 1px solid var(--line);
 }
 #broadcast-toggle .icon {width: 16px; height: 16px; stroke-width: 2.5; color: var(--signal)}
-#broadcast-toggle:lang(en) {min-width: 110px}
+#broadcast-toggle:lang(en) {min-width: 104px}
 #broadcast-toggle:hover {color: var(--hover)}
 #broadcast-toggle:hover span {text-decoration: underline; text-underline-offset: 4px}
 #broadcast-toggle[aria-expanded=true] .icon {transform: rotate(180deg)}
@@ -141,7 +141,7 @@ input::placeholder {opacity: 1; color: var(--muted)}
 .rivals:has(.estimates:not([hidden])) {display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 6px}
 .rivals > div:last-child {justify-content: flex-end}
 .rivals .estimates {gap: 7px; color: var(--muted); cursor: help}
-.estimates .icon {width: 17px; height: 17px}
+.estimates > span {font-size: var(--caption); white-space: nowrap}
 .estimates strong {
   font: var(--bold) var(--ui)/21px var(--sans); text-align: center; min-width: 3.1em;
   color: var(--black-ink); background: var(--black-tint); border-radius: 6px;
@@ -177,7 +177,6 @@ input::placeholder {opacity: 1; color: var(--muted)}
   .remarks span {font-size: var(--caption); padding-inline: 6px}
 }
 @container (max-width: 290px) {
-  .rivals .estimates .icon {display: none}
   .rivals .estimates strong {font-size: var(--caption); min-width: 2.9em}
   .rivals > div:not(.estimates) {gap: 5px}
   .rivals small {font-size: 11px; margin-left: -1px}
@@ -196,7 +195,46 @@ input::placeholder {opacity: 1; color: var(--muted)}
 .broadcast[data-winner="black"] .rivals > :first-child .stone,
 .broadcast[data-winner="white"] .rivals > :last-child .stone {outline: 2px solid var(--signal); outline-offset: 2px}
 .broadcast .stone {flex: none; position: static; box-shadow: 0 1px 2px #0002}
-.broadcast .voices {margin-bottom: auto}
+.broadcast .voices {margin-bottom: auto; position: relative; z-index: 1}
+/* Keep the two rate fields centered and stable from the first move to 100%. */
+.broadcast .rivals {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  font-size: clamp(12px, 4.4cqi, 14px); gap: 8px
+}
+.broadcast .rivals:has(.estimates:not([hidden])) {grid-template-columns: minmax(0,1fr) auto minmax(0,1fr)}
+.broadcast .rivals > div:not(.estimates) {gap: 5px}
+.broadcast .rivals b {flex: none; transform-origin: left center}
+.broadcast .rivals [data-full] b {cursor: help}
+.broadcast .rivals [data-full]:is(:hover, :focus-within)::after {
+  content: attr(data-full); position: absolute; z-index: 1; inset: 0 0 auto;
+  min-height: 36px; display: grid; place-items: center; padding: 4px 8px;
+  background: var(--card); color: var(--text); font-size: var(--small);
+  text-align: center; overflow-wrap: anywhere; pointer-events: none
+}
+.broadcast .rivals > div:last-child b {transform-origin: right center}
+.broadcast .estimates {gap: 6px}
+.broadcast .estimates strong {width: 3em; min-width: 0; font-size: var(--small)}
+@container (max-width: 345px) {
+  .broadcast .estimates strong {font-size: var(--caption)}
+}
+@container (max-width: 290px) {
+  .broadcast .rivals .estimates strong {font-size: 11px}
+}
+.broadcast .estimates > span {color: var(--body); font-weight: var(--medium)}
+@container (max-width: 310px) {
+  .broadcast .rivals {gap: 5px}
+  .broadcast .rivals .estimates {gap: 4px}
+  .broadcast .rivals .stone {width: 11px; height: 11px}
+}
+@container (max-width: 250px) {
+  .broadcast .rivals, .broadcast .rivals > div:not(.estimates) {gap: 3px}
+  .broadcast .rivals .estimates {gap: 2px}
+  .broadcast .rivals:has(.estimates:not([hidden])) {font-size: 11px}
+  .broadcast .rivals b {letter-spacing: -.25px}
+  .broadcast .rivals .stone {width: 9px; height: 9px}
+  .broadcast .estimates > span {font-size: 11px; letter-spacing: -.25px}
+  .broadcast .rivals .estimates strong {width: 2.85em}
+}
 .broadcast .board {max-width: 372px; margin-inline: auto}
 .board {
   display: block; width: 100%; aspect-ratio: 1;
@@ -215,7 +253,17 @@ input::placeholder {opacity: 1; color: var(--muted)}
 .board .winning-line {stroke: var(--board-win)}
 .board:has(.piece) .winning-line {stroke-dasharray: .33 .67; stroke-dashoffset: -.335}
 .no-numbers .board:has(.piece) .winning-line {stroke-dasharray: none}
-.broadcast-meta {justify-content: space-between; height: 40px; color: var(--muted); font-size: var(--small)}
+.broadcast-meta {
+  container-type: inline-size; justify-content: space-between; height: 40px;
+  font-size: var(--small); color: var(--muted); white-space: nowrap; gap: 4px
+}
+.broadcast-meta .move-label b {font-weight: inherit}
+@container (max-width: 350px) {
+  .broadcast-meta > span {font-size: var(--caption)}
+}
+@container (max-width: 270px) {
+  .broadcast-meta .identity .stone, .broadcast-meta .move-label span {display: none}
+}
 .broadcast-meta .identity {gap: var(--space-2)}
 .broadcast-meta .stone {width: 11px; height: 11px}
 @media (max-width: 970px) {
@@ -366,6 +414,15 @@ tr:nth-child(3) .rank span {color: var(--accent); background: var(--tint)}
 .engine-identity > div {white-space: normal; overflow-wrap: anywhere; min-width: 0}
 .official {display: inline-block; padding: 2px 6px; color: var(--body); background: var(--head); border-radius: 4px; font-size: var(--caption); font-weight: var(--medium); line-height: var(--tight); white-space: nowrap}
 .engine-identity .official {margin-left: 6px; vertical-align: 1px}
+.challenge {
+  flex: none; margin-left: auto; padding: 3px 9px; min-height: 24px; border-radius: var(--radius-sm);
+  font-size: var(--caption); font-weight: var(--regular); color: var(--muted); border-color: var(--edge);
+}
+@media (max-width: 480px) {
+  #ranking .engine-identity {flex-direction: column; align-items: start; gap: var(--space-1)}
+  .challenge {margin-left: 0}
+}
+.practice-check {display: block; margin-top: 3px}
 .elo {font: var(--bold) var(--body-size)/var(--compact) var(--sans); letter-spacing: -.03em}
 .rate {font-weight: var(--strong)}
 meter {
@@ -963,7 +1020,11 @@ footer {border-top: 1px solid var(--edge); font-size: var(--small)}
   .project-picker {justify-self: start; max-width: 100%; grid-column: 2; grid-row: 1}
   .bar .primary-nav {position: relative; grid-column: 1/-1; grid-row: 2; gap: 10px; height: 43px; justify-content: safe space-around; overflow-x: auto; scrollbar-width: thin}
   .primary-nav a {justify-content: center; min-width: 0}
-  .primary-nav a[aria-current]::after {bottom: 1px; height: 4px}
+  .primary-nav a[aria-current]::after {bottom: 1px; height: 4px; width: 30px; left: calc(50% - 15px); background-size: 6px 4px}
+}
+@media (min-width: 761px) and (max-width: 970px) {
+  #ranking :is(td, th) {padding-inline: var(--space-2)}
+  #ranking .record {width: 6%}
 }
 @media (max-width: 970px) {
   :is(.standings, .game-record) meter {display: none}
@@ -1098,6 +1159,7 @@ footer {border-top: 1px solid var(--edge); font-size: var(--small)}
   :root:lang(en) {--bar-height: 116px}
   .bar .primary-nav:lang(en) {flex-wrap: wrap; height: 68px; gap: 0}
   .bar .primary-nav:lang(en) a {height: 34px; flex: 1 0 24%; padding-bottom: 4px}
+  .bar .primary-nav:lang(en):has(a:nth-child(9)) a {flex-basis: 19%}
   .bar .primary-nav:lang(en) .icon {display: none}
 }
 @media (max-width: 400px) {

@@ -12,7 +12,7 @@ from django.utils import timezone
 from worker.gomoku import LIMIT, SIZE, Fault, opening_board, place
 
 from .matching import WAIT_ROUNDS, pair_weights
-from .messages import validated_reports
+from .messages import checked_practice, validated_reports
 from .models import (
     RESULT_FIELDS,
     Engine,
@@ -285,7 +285,7 @@ def publish(candidate):
     if not engine.is_official:
         number = engine.versions.filter(status="passed").count() + 1
         candidate.label = f"v{number}"
-    candidate.save(update_fields=["status", "label", "fingerprint"])
+    candidate.save(update_fields=["status", "label", "fingerprint", "play_check"])
     engine.match_prior = engine.rating if engine.active_id else None
     engine.active = candidate
     engine.save(update_fields=["active", "match_prior"])
@@ -356,6 +356,7 @@ def settle(pk, lease, data, *, activated=None):
             if not may_publish(candidate):
                 status = "revoked"
         if status == "passed":
+            candidate.play_check = checked_practice(data.get("play_check"))
             retired = publish(candidate)
             if activated is not None and retired is not None:
                 activated(retired)

@@ -21,4 +21,7 @@
       </div>
     {% endif %}
   </div>
+  {% if ranked and release.playable %}
+    <a class="button small challenge" href="{% url 'play' %}?project={{ e.project }}&amp;engine={{ e.pk }}" aria-label="{% t '挑战' 'Play against' %} {{ e.name }}">{% t "挑战" "Play" %}</a>
+  {% endif %}
 </div>

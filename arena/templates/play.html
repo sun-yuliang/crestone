@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{% t "人机对战" "Play an engine" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/play.css?v=8">{% endblock %}
+{% block content %}
+{% t "自评" "Win%" as rate_label %}
+<div class="replay practice" data-state="setup" data-tab="{{ tab }}">
+  <div class="replay-heading">
+    <a href="/?project={{ project.key }}#standings" id="back-to-games"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7"/></svg>{% t "天梯" "Ladder" %}</a>
+    <h1>{% t "人机对战" "Play an engine" %}</h1>
+    <small>{% t "不计入天梯" "Unrated" %}</small>
+    <div class="play-display" role="group" aria-label="{% t '显示设置' 'Display options' %}">
+      <button class="number-switch" type="button" aria-pressed="true">{% t "手数" "Numbers" %}</button>
+      <button class="speech-switch" type="button" aria-pressed="true" title="{% t '显示引擎发言' 'Show engine comments' %}">{% t "发言" "Chat" %}</button>
+      <button class="rate-switch" type="button" aria-pressed="true" title="{% t '显示引擎自评胜率' 'Show the engine’s own win estimate' %}">{{ rate_label }}</button>
+    </div>
+  </div>
+  <div class="replay-layout">
+    <section class="card replay-board">
+      <div class="turn-info">
+        <b id="play-status" role="status">{% t "自由摆棋" "Set up board" %}</b>
+        <div class="board-tools">
+          <button type="button" id="undo" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7v1"/></svg>
+            {% t "悔棋" "Undo" %}<span>{% t "右键" "Right-click" %}</span>
+          </button>
+          <button type="button" id="edit-board" hidden>{% t "摆棋" "Edit" %}</button>
+          <button type="button" id="clear-board" disabled>{% t "清空" "Clear" %}</button>
+        </div>
+      </div>
+      {% include "voices.html" %}
+      {% goban replay=True broadcast=True %}
+      <div class="play-foot">
+        <span id="last-move"></span>
+        <span id="analysis"></span>
+      </div>
+    </section>
+    <section class="card replay-score play-config">
+      <div id="play-interruption" role="status" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4v.1"/></svg>
+        <div><strong></strong><p></p></div>
+      </div>
+      <h2><label for="opponent">{% t "对战引擎" "Opponent" %}</label><small><span id="seat-status"></span>{% t "引擎每手最多 1 秒" "1 second per move" %}</small></h2>
+      <form id="new-game" action="{% url 'play_action' %}" method="post">
+        {% csrf_token %}
+        <select name="engine" id="opponent" required>
+          {% if not opponents %}<option value="" selected disabled>{% t "暂无可用引擎" "No engines available" %}</option>{% endif %}
+          {% if missing and opponents %}<option value="" selected disabled>{% t "该引擎暂不可用，请重新选择" "Unavailable. Pick another engine." %}</option>{% endif %}
+          {% for e in opponents %}<option value="{{ e.pk }}" data-release="{{ e.active_id }}" data-name="{{ e.name }}" data-version="{{ e.active.display_label }}" {% if target == e.pk %}selected{% endif %}>{{ e.name }}{% if not e.is_official %} {{ e.active.display_label }}{% endif %} · {{ e.rating|floatformat:0 }} Elo</option>{% endfor %}
+        </select>
+        <div class="play-colors" role="group" aria-label="{% t '选择执子' 'Choose your color' %}">
+          <button type="button" data-side="0" aria-pressed="true"><i class="stone black"></i>{% t "执黑" "Black" %}<span></span></button>
+          <button type="button" data-side="1" aria-pressed="false"><i class="stone white"></i>{% t "执白" "White" %}<span></span></button>
+        </div>
+        <div class="play-actions">
+          <button type="button" id="restart" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg><span>{% t "开始对战" "Play" %}</span></button>
+          <button type="button" id="end-game" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg><span></span></button>
+        </div>
+        <div class="play-actions" id="edit-actions" hidden>
+          <button type="button" id="apply-board" class="primary">{% t "继续对战" "Play" %}</button>
+          <button type="button" id="restore-board">{% t "返回原局" "Cancel" %}</button>
+        </div>
+        <p class="play-leave"></p>
+        <div id="play-error" role="alert" hidden></div>
+        <a id="play-login" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" hidden>{% t "重新登录" "Sign in again" %} ↗</a>
+        <noscript>{% t "请启用 JavaScript 下棋。" "Enable JavaScript to play." %}</noscript>
+      </form>
+    </section>
+    <section class="card move-log">
+      <div class="section-title"><h2>{% t "落子记录" "Move list" %}</h2><small id="ply-count"></small></div>
+      <div class="log-head">
+        <span><i class="stone black"></i>{% t "黑方" "Black" %}</span>
+        <span><i class="stone white"></i>{% t "白方" "White" %}</span>
+      </div>
+      <div id="empty-log">{% t "落子后显示坐标和引擎用时" "Moves and engine times will appear here" %}</div>
+      <div class="move-grid"></div>
+    </section>
+  </div>
+  <dialog id="confirm-play" class="card" aria-labelledby="confirm-title">
+    <form method="dialog"><h2 id="confirm-title"></h2>
+      <p></p>
+      <div class="play-actions">
+        <button value="cancel" autofocus>{% t "取消" "Cancel" %}</button>
+        <button value="yes" class="primary"></button>
+      </div>
+    </form>
+  </dialog>
+  <script src="/static/board.js?v=1" defer></script>
+  <script src="/static/voices.js?v=4" defer></script>
+  <script src="/static/play.js?v=10" defer></script>
+</div>
+{% endblock %}

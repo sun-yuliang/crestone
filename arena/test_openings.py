@@ -146,8 +146,8 @@ class LibraryTests(TestCase):
     def test_openings_follow_public_links_in_admin_navigation(self):
         self.client.force_login(account_for(937, "admin"))
         for lang, labels in (
-            ("zh", "天梯 战绩 引擎 提交 查重 规则 教程 开局"),
-            ("en", "Ladder Results Engines Submit Similarity Rules Tutorial Openings"),
+            ("zh", "天梯 战绩 人机 引擎 提交 查重 规则 教程 开局"),
+            ("en", "Ladder Results Play Engines Submit Similarity Rules Tutorial Openings"),
         ):
             self.client.cookies["lang"] = lang
             for path in ("/", "/rules/", "/games/", "/profile/", "/tutorial/", "/similarity/", self.url):
@@ -160,6 +160,7 @@ class LibraryTests(TestCase):
                 order = (
                     "/",
                     "/games/",
+                    "/play/",
                     "/studio/",
                     "/guide/",
                     "/similarity/",

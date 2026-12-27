@@ -31,9 +31,13 @@ class CompetitionPagesTests(TestCase):
             self.assertIn("引擎链接" if lang == "zh" else "engine link", prompt)
             self.assertIn("自评胜率" if lang == "zh" else "win estimates", prompt)
             self.assertIn("观战趣味" if lang == "zh" else "fun to watch", prompt)
-            self.assertIn("与我共同确定" if lang == "zh" else "Work with me", improve)
+            self.assertIn("INFO max_memory", prompt)
+            self.assertNotIn("128 MiB", prompt)
+            self.assertIn("人机挑战" if lang == "zh" else "Human challenges", prompt)
+            self.assertNotIn("与我共同" if lang == "zh" else "Work with me", improve)
+            self.assertEqual(len(improve.splitlines()), 3)
             self.assertIn("天梯顶尖水平" if lang == "zh" else "top tier", improve)
-            self.assertIn("提交新版本前请征得我的同意" if lang == "zh" else "ask before submitting", improve)
+            self.assertNotIn("提交新版本" if lang == "zh" else "submitting", improve)
             self.assertIn(f"https://testserver/tutorial/?lang={lang}&amp;format=text", improve)
             self.assertIn(f"https://testserver/agent.txt?project={GOMOKU}", improve)
             self.assertNotIn("/tutorial/", prompt)
@@ -47,6 +51,10 @@ class CompetitionPagesTests(TestCase):
             self.assertIn("GitHub", page.content.decode())
             spec = self.client.get("/agent.txt", secure=True)
             self.assertTrue(spec["Content-Type"].startswith("text/plain"))
+            for document in (page, spec):
+                self.assertContains(document, "INFO max_memory 134217728")
+                self.assertContains(document, "-O3 -DNDEBUG", count=2)
+                self.assertNotContains(document, "-O2")
             for term in (
                 "BEGIN",
                 "TURN 7,7",

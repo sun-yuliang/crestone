@@ -1,4 +1,4 @@
-"""Run one independent match loop per available CPU after reserving one for control."""
+"""Pin validation, match slots and interactive practice to independent CPUs."""
 
 import json
 import logging
@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
+from . import practice
 from .fairness import fingerprint
 from .gomoku import SAMPLE_OPENING, Fault, play, validate
 from .observe import Cancelled, SlotSignals, capabilities, check_leases
@@ -68,9 +69,15 @@ def download(job, version, root):
         return folder
     folder.mkdir()
     with tempfile.TemporaryFile(dir=root) as archive:
-        path = f"/{job['id']}/package/{version}/"
-        with request(path, lease=job["lease"]) as response:
+        interactive = job.get("practice")
+        prefix = "play" if interactive else job["id"]
+        path = f"/{prefix}/package/{version}/"
+        deadline = time.monotonic() + 40
+        options = {"timeout": 10} if interactive else {}
+        with request(path, lease=job["lease"], **options) as response:
             while chunk := response.read(1 << 18):
+                if interactive and (job["cancelled"]() or time.monotonic() >= deadline):
+                    raise TimeoutError("Practice download expired")
                 if archive.tell() + len(chunk) > MAX_UPLOAD:
                     raise Fault("archive")
                 archive.write(chunk)
@@ -78,6 +85,8 @@ def download(job, version, root):
             if not length or not length.isdecimal() or archive.tell() != int(length):
                 raise OSError("Truncated transfer")
         archive.seek(0)
+        if interactive and job["cancelled"]():
+            raise TimeoutError("Practice request cancelled")
         os.chown(folder, 65534, 65534)
         # Signals, timeouts and storage failures are infrastructure errors.
         result = subprocess.run(
@@ -88,7 +97,7 @@ def download(job, version, root):
             group=65534,
             extra_groups=[],
             env={},
-            timeout=50,
+            timeout=15 if interactive else 50,
             check=False,
         )
         if result.returncode in (2, 3):
@@ -113,8 +122,13 @@ def execute(job, root, parent, pacer, signals=None):
                         validate(player, stage == "TURN")
         except Fault as e:
             return {"status": str(e), **({"stage": stage} if stage else {})}
-        # Older protocol 5 web processes require an empty sketch during upgrades.
-        return {"status": "passed", "fingerprint": fingerprint(package), "sketch": []}
+        # A failed or unavailable optional check never revokes a ladder pass.
+        result = {"status": "passed", "fingerprint": fingerprint(package), "sketch": []}
+        try:
+            result["play_check"] = practice.compatibility(package, parent)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+            logger.exception("Optional check deferred to the practice worker")
+        return result
     a, b = job["versions"]
     if job["black"] not in (a, b):
         raise RuntimeError("Invalid color assignment")
@@ -247,8 +261,15 @@ def run_slot(slot, cpu, parent, signals, listeners):
             time.sleep(5)
 
 
+def allocation(available):
+    if set(range(8)) <= set(available):
+        return list(range(7)), 7
+    # A smaller development host can still run its existing match service.
+    return sorted(available), None
+
+
 def main():
-    cpus = sorted(os.sched_getaffinity(0))
+    cpus, interactive = allocation(os.sched_getaffinity(0))
     if len(cpus) < 2:
         raise RuntimeError("At least two available CPUs are required")
     parent = groups()
@@ -256,6 +277,8 @@ def main():
     logger.info("Starting %d match slots and one validator", len(cpus) - 1)
     context = multiprocessing.get_context("fork")
     children = []
+    human = None
+    scratch = None
     slots = [SlotSignals() for _ in cpus[1:]]
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
@@ -268,14 +291,36 @@ def main():
             child.start()
             children.append(child)
         while all(child.is_alive() for child in children):
+            if interactive is not None and (human is None or not human.is_alive()):
+                if human is not None:
+                    human.join()
+                    human = None
+                if scratch:
+                    scratch.cleanup()
+                # Let the supervisor reclaim private files even after SIGKILL.
+                try:
+                    scratch = tempfile.TemporaryDirectory(prefix="practice-", ignore_cleanup_errors=True)
+                    process = context.Process(
+                        target=practice.run,
+                        args=(interactive, parent, request, download, scratch.name),
+                        name="practice",
+                    )
+                    process.start()
+                    human = process
+                except OSError:
+                    logger.exception("Unable to start practice worker")
             time.sleep(2)
             check_leases(slots, request)
         raise RuntimeError("A worker process exited unexpectedly")
     finally:
+        if human is not None and human.pid:
+            children.append(human)
         for child in children:
             child.terminate()
         for child in children:
             child.join(timeout=5)
+        if scratch:
+            scratch.cleanup()
 
 
 if __name__ == "__main__":

@@ -23,16 +23,20 @@
   <div class="empty" role="status" id="broadcast-status" {% if broadcast.games %}hidden{% endif %}>{% t "首局通过复核后，将在这里自动回放。" "The first verified game will play here automatically." %}</div>
   <template id="broadcast-card">
     <article class="broadcast card">
+      {% t "自评" "Win%" as rate_label %}
       {% include "voices.html" %}
       {% goban replay=True broadcast=True %}
-      <div class="broadcast-meta"><span class="identity"><span class="stone"></span><span class="turn-label"></span></span><span class="move-label"></span></div>
+      <div class="broadcast-meta">
+        <span class="identity"><span class="stone"></span><span class="turn-label"></span></span>
+        <span class="move-label"><span>{% t "第 " "Move " %}</span><b class="ply"></b><span>{% t " 手" "" %}</span> · <b class="square"></b></span>
+      </div>
     </article>
   </template>
 </section>
 {{ broadcast|json_script:"initial-broadcast" }}
 <script defer src="/static/board.js?v=1"></script>
-<script defer src="/static/voices.js?v=2"></script>
-<script defer src="/static/broadcast.js?v=9"></script>
+<script defer src="/static/voices.js?v=4"></script>
+<script defer src="/static/broadcast.js?v=12"></script>
 {% else %}
 <div class="section-title">
   <h1>{% project_name project.key %}</h1>

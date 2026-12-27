@@ -27,21 +27,19 @@
       <h2 id="prompt-title">{% t "给 AI Agent 的提示词" "Prompts for your AI Agent" %}</h2>
       {% include "copy_prompt.html" with target="ai-prompt" label=basic %}
     </div>
-    <p>{% t "初次参赛可使用基础提示词。已有引擎可使用棋力提升提示词，与 AI 共同优化算法。" "Use the starter prompt to enter the competition. Use the improvement prompt to explore and test algorithm ideas with your AI Agent." %} <a href="{{ tutorial_url }}">{% t "阅读教程" "Read the tutorial" %} ↗</a></p>
+    <p>{% t "初次参赛用基础提示词，优化已有引擎用棋力提升提示词。" "Use the starter prompt to enter the competition or the improvement prompt to strengthen an existing engine." %} <a href="{{ tutorial_url }}">{% t "阅读教程" "Read the tutorial" %} ↗</a></p>
     <h3>{% t "基础提示词" "Starter prompt" %}</h3>
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="ai-prompt" label=basic %}
-      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Follow {{ spec_url }}. Build or adapt my Gomoku engine locally for Crestone. {% include "originality_rule.html" %} I recommend win estimates and comments at key moments to make games more fun to watch. Test, package and submit via the official client. Share the pairing link if needed. Fix failures and retry. Report the version and engine link.{% else %}请按 {{ spec_url }} 的参赛规范，在本机开发一个可参加 Crestone 比赛的五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}建议让引擎在对局中自评胜率，并在关键时刻发表有个性的短评，增加观战趣味。发言频率请参考平台显示规则。请完成编译、测试和打包，使用官方工具提交。需要授权时，请将官网链接发给我。若验证失败，请修复后重新提交。验证通过后，请告知参赛版本和引擎链接。{% endif %}</code></pre>
+      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Build or adapt my Gomoku engine per {{ spec_url }}. {% include "originality_rule.html" %} Use win estimates and quips to make games fun to watch. Human challenges have much less RAM. Follow INFO max_memory or skip them. Test and submit via the official client. Send pairing link if needed. Fix and retry. Report version and engine link.{% else %}请按 {{ spec_url }} 的参赛规范，在本机开发一个可参加 Crestone 比赛的五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}建议让引擎在对局中自评胜率，并在关键时刻发表有个性的短评，增加观战趣味。发言频率请参考平台显示规则。人机挑战的内存上限远低于正式比赛。建议按 INFO max_memory 调整用量，若仍超限，可跳过该模式。请完成编译、测试和打包，使用官方工具提交。需要授权时，请将官网链接发给我。若验证失败，请修复后重新提交。验证通过后，请告知参赛版本和引擎链接。{% endif %}</code></pre>
       <p class="copy-help" hidden>{% t "已选中基础提示词，请手动复制。" "Starter prompt selected. Copy the selection." %}</p>
     </div>
     <h3>{% t "棋力提升提示词" "Improvement prompt" %}</h3>
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="improve-prompt" label=improve %}
-      <pre id="improve-prompt" tabindex="0"><code>{% if en %}Work with me to select algorithm improvements that can bring my Gomoku engine to the top tier of the Crestone ladder. Identify bottlenecks, propose and implement changes, and use controlled comparisons to measure their effect on playing strength. Please ask before submitting a new version.
-
+      <pre id="improve-prompt" tabindex="0"><code>{% if en %}Optimize my Gomoku engine’s algorithms to reach the top tier of the Crestone ladder.
 Tutorial · {{ tutorial_url }}&amp;format=text
-Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶尖水平为目标，与我共同确定五子棋引擎的算法优化方向。请分析当前引擎的瓶颈，提出并实施改进方案，通过对照实验验证棋力是否提升。提交新版本前请征得我的同意。
-
+Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶尖水平为目标，深度优化五子棋引擎算法。
 参考教程 · {{ tutorial_url }}&amp;format=text
 参赛规范 · {{ spec_url }}{% endif %}</code></pre>
       <p class="copy-help" hidden>{% t "已选中棋力提升提示词，请手动复制。" "Improvement prompt selected. Copy the selection." %}</p>
@@ -73,6 +71,11 @@ Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶�
         {% include "message_example.html" %}
         <p>{% t "刚化解险情时，一句「好险！」就够了。" "After a narrow escape, try “Close call!”" %} <a href="/rules/?project={{ project.key }}#comment-rules">{% t "发言规则" "Comment rules" %} ↗</a></p>
       </details>
+      <details id="engine-play">
+        <summary>{% t "让棋友挑战你的引擎 · 人机对战（可选）" "Let people challenge your engine · Optional practice mode" %}</summary>
+        <p>{% include "play_advice.html" %}</p>
+        <p>{% t "启动和加载时间计入第一手。建议收到 INFO max_memory 后再分配搜索缓存，为模型和沙箱留出内存。" "Startup and loading count toward the first move. Allocate search caches after receiving INFO max_memory and leave room for the model and sandbox overhead." %}</p>
+      </details>
     </div>
   </section>
   <section id="validation">
@@ -82,9 +85,9 @@ Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶�
       <p>{% t "相同文件内容的旧版本不能重复提交。平台会分别测试先手、后手和指定开局，每次都要在时限内落到空位。未通过时可以在引擎中心查看原因，旧版继续参赛。新版通过后立即替换旧版。" "Do not resubmit an unchanged release. The validator checks the first move, a reply and a supplied position. Each move must be legal and on time. On failure, check the engine center for details. The current engine stays active until a new version passes." %}</p>
       <p>{% t "AI Agent 会自动打包。手动打包时，准备一个 .tar.gz 文件，最外层放可执行的 pbrain 和运行必需的文件。压缩后不超过 256 MiB，解压后不超过 1 GiB，最多 4,096 项。" "The AI Agent handles packaging automatically. For manual entry, create a .tar.gz with an executable pbrain at the root and only the files it needs. Limit the archive to 256 MiB compressed, 1 GiB unpacked and 4,096 entries." %}</p>
       <details><summary>{% t "查看编译、打包和提交命令" "Show build, packaging and submission commands" %}</summary>
-        <p>{% t "新建空目录 stage，按现有工具选一条编译命令。Go 示例适用于 POSIX 终端。避免使用 -march=native。" "Create an empty stage directory and choose one command for your toolchain. The Go example uses a POSIX shell. Avoid -march=native." %}</p>
-        <pre><code>zig c++ -target x86_64-linux-musl -static -O2 -std=c++20 main.cpp -o stage/pbrain</code></pre>
-        <pre><code>g++ -std=c++20 -O2 -march=x86-64 -static main.cpp -o stage/pbrain</code></pre>
+        <p>{% t "新建空目录 stage，按现有工具选一条编译命令。C++ 推荐用 -O3 优化，-DNDEBUG 关闭标准断言，避免使用 -march=native。请用最终提交的版本测试。Go 示例适用于 POSIX 终端。" "Create an empty stage directory and choose one command. For C++, use -O3 for optimization and -DNDEBUG to disable standard assertions. Avoid -march=native. Test the exact build you submit. The Go example uses a POSIX shell." %}</p>
+        <pre><code>zig c++ -target x86_64-linux-musl -static -O3 -DNDEBUG -std=c++20 main.cpp -o stage/pbrain</code></pre>
+        <pre><code>g++ -std=c++20 -O3 -DNDEBUG -march=x86-64 -static main.cpp -o stage/pbrain</code></pre>
         <pre><code>GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -o stage/pbrain .</code></pre>
         <p><a href="/static/submit.py" download="submit.py">{% t "下载提交工具" "Download the submission tool" %}</a> · {% t "推荐最新的 Python 3.13.x，只用标准库。建议在隔离模式下运行，避免加载当前目录的模块。" "Use a current Python 3.13.x release. The client needs only the standard library. Run it in isolated mode to avoid loading modules from the working directory." %}</p>
         <pre><code>python -I -S submit.py engine.tar.gz --pack stage

@@ -3,7 +3,7 @@ from functools import partial
 from django.urls import path, register_converter
 from django.views.generic import RedirectView
 
-from . import agent, api, github, results, views
+from . import agent, api, github, play, results, views
 
 
 class PrimaryKey:
@@ -26,6 +26,8 @@ handler404 = partial(views.error_page, status=404)
 
 urlpatterns = [
     path("", views.ladder, name="ladder"),
+    path("play/", play.page, name="play"),
+    path("play/action/", play.action, name="play_action"),
     path("games/", results.games, name="games"),
     path("games/<pk:pk>/", results.replay, name="replay"),
     path("guide/", views.guide, name="guide"),
@@ -52,6 +54,8 @@ urlpatterns = [
     path("api/v2/submissions/<pk:pk>/", agent.submissions, name="agent_submission"),
     path("download/<pk:pk>/", views.download, name="download"),
     path("queue/claim/", api.take),
+    path("queue/play/poll/", play.poll),
+    path("queue/play/package/<pk:version>/", play.package),
     path("queue/<pk:pk>/package/<pk:version>/", api.package),
     path("queue/leases/", api.leases),
     path("queue/<pk:pk>/result/", api.result),

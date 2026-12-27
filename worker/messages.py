@@ -10,6 +10,17 @@ LINK = re.compile(r"(?:https?|ftp):|www\.|[a-z0-9-]\.[a-z]{2,}\b", re.IGNORECASE
 COMMENT_FIELDS = {b"MESSAGE SAY ": "say", b"MESSAGE SAY_CN ": "say_cn"}
 
 
+def search_stats(report, line):
+    """Extract only bounded public counters, never arbitrary engine logs or PV text."""
+    if not line[:14].lower().startswith(b"message depth "):
+        return
+    for key, value in re.findall(rb"\b(depth|nodes) (\d{1,12}(?:\.\d{1,3})?[kmg]?)(?=[\s-]|$)", line.lower()):
+        scale = {b"k": 1000, b"m": 10**6, b"g": 10**9}.get(value[-1:], 1)
+        count = int(float(value.rstrip(b"kmg")) * scale)
+        if count <= (255 if key == b"depth" else 10**12):
+            report[key.decode()] = count
+
+
 def speech(text):
     """Validate the whole line, then take a prefix of at most 16 display units."""
     if not isinstance(text, str) or not ALLOWED.fullmatch(text) or LINK.search(text):

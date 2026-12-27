@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
+from uuid import uuid4
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings
@@ -13,11 +14,12 @@ from playwright.sync_api import expect, sync_playwright
 
 from arena.github import account_for
 from arena.ladder import claim, settle
-from arena.models import Game, Job, Opening
+from arena.models import Engine, Game, Job, Opening
 from arena.projects import GOMOKU
 from arena.test_agent import archive
 from arena.test_similarity import reference, release
 from arena.testing import sample_game, seed_book
+from worker.gomoku import PLAY_PASSED
 
 OUTPUT = os.getenv("CRESTONE_UI_OUTPUT")
 
@@ -34,6 +36,9 @@ class BrowserTests(StaticLiveServerTestCase):
         first = release("Strata", 2, author="stone-player")
         self.player = release("Strata", 3)
         self.other = release("Velvet", 9, author="a" * 39)
+        for opponent in (self.player, self.other):
+            opponent.play_check = PLAY_PASSED
+            opponent.save(update_fields=["play_check"])
         self.owner = self.player.engine.owner
         self.owner.is_active = True
         self.owner.save()
@@ -115,6 +120,7 @@ class BrowserTests(StaticLiveServerTestCase):
     def test_pages(self):
         pages = {
             "ladder": "/",
+            "play": "/play/",
             "games": "/games/?all=1",
             "active": self.active,
             "history": self.history,
@@ -165,6 +171,382 @@ class BrowserTests(StaticLiveServerTestCase):
         self.assertEqual(self.errors, [])
         self.assertEqual(issues, [], issues)
 
+    @override_settings(WORKER_TOKEN="browser")
+    def test_challenge_and_play(self):
+        headers = {"Authorization": "Bearer browser", "X-Lease": str(uuid4())}
+
+        def pulse(**body):
+            response = page.request.post(self.live_server_url + "/queue/play/poll/", data=body, headers=headers)
+            self.assertEqual(response.status, 200)
+            return response.json()
+
+        for width in (1440, 360):
+            page = self.session(width, "zh", "dark" if width == 1440 else "light", self.member)
+            self.visit(page, "/")
+            self.assertFalse(pulse()["job"])
+            page.click('.challenge[aria-label="挑战 Velvet"]')
+            expect(page.locator("#opponent")).to_have_value(str(self.other.engine_id))
+            root = page.locator(".practice")
+            expect(root).to_have_attribute("data-state", "setup")
+            self.assertEqual(pulse()["keep"], [])
+            self.capture(page, f"play-setup-{width}")
+            page.click("#restart")
+            expect(root).to_have_attribute("data-state", "human")
+            expect(page.locator("#opponent")).to_be_enabled()
+            expect(page.locator("#start, #resign")).to_have_count(0)
+            expect(page.locator("#play-status")).to_contain_text("点击棋盘落子")
+            self.assertEqual(len(pulse()["keep"]), 1)
+            self.capture(page, f"play-ready-{width}")
+            expect(page.locator("#undo")).to_be_disabled()
+            expect(page.locator(".play-leave")).to_contain_text("重新排队")
+            board = page.locator(".board")
+            x, y = board.evaluate("""svg => {
+                const p = new DOMPoint(7,7).matrixTransform(svg.querySelector(".grid").getScreenCTM());
+                return [p.x, p.y];
+            }""")
+            if width == 360:
+                page.touchscreen.tap(x, y)
+            else:
+                page.mouse.move(x, y)
+                expect(board).to_have_css("cursor", "default")
+                expect(board.locator(".preview")).to_have_count(0)
+                page.mouse.click(x, y)
+            expect(root).to_have_attribute("data-state", "queued")
+            task = pulse(ready=True)["job"]
+            self.assertEqual(task["moves"], [[7, 7]])
+            report = {"say_cn": "好险", "winrate": 58, "depth": 9, "nodes": 1234}
+            pulse(task=task, progress=report)
+            expect(root).to_have_attribute("data-state", "thinking")
+            expect(page.locator(".remarks")).to_contain_text("好险")
+            expect(page.locator("#analysis")).to_contain_text("深度 9")
+            pulse(task=task, result={"point": [6, 7], "ms": 406, "report": report})
+            expect(root).to_have_attribute("data-state", "human")
+            expect(page.locator(".move-grid")).to_contain_text("406 ms")
+            badge = page.locator(".engine-side .estimates")
+            expect(page.locator(".rate-switch")).to_have_text("自评")
+            expect(badge.locator("span")).to_have_text("自评")
+            expect(badge).to_have_attribute("title", "引擎自己估计的获胜概率")
+            expect(badge).to_contain_text("58%")
+            self.capture(page, f"challenge-{width}")
+            page.click(".rate-switch")
+            expect(badge).to_be_hidden()
+            expect(page.locator(".log-rate")).to_be_hidden()
+            expect(page.locator(".log-say")).to_be_visible()
+            page.click(".speech-switch")
+            expect(page.locator(".log-say")).to_be_hidden()
+            page.click(".rate-switch")
+            expect(badge).to_be_visible()
+            expect(page.locator(".log-rate")).to_be_visible()
+            expect(page.locator(".log-say")).to_be_hidden()
+            page.click(".speech-switch")
+            page.select_option("#opponent", str(self.player.engine_id))
+            expect(page.locator("#confirm-title")).to_contain_text("Strata")
+            self.capture(page, f"play-switch-{width}")
+            page.keyboard.press("Escape")
+            expect(page.locator("#opponent")).to_have_value(str(self.other.engine_id))
+            expect(page.locator(".intersections use")).to_have_count(2)
+            page.click(".number-switch")
+            expect(page.locator(".move-number").first).to_be_hidden()
+            page.click(".speech-switch")
+            expect(page.locator(".remarks")).to_be_hidden()
+            for delta in (120, -120):
+                self.assertTrue(
+                    board.evaluate(
+                        """(el, dy) => el.dispatchEvent(new WheelEvent(
+                    "wheel", {deltaY: dy, bubbles: true, cancelable: true}
+                ))""",
+                        delta,
+                    )
+                )
+            expect(page.locator(".intersections use")).to_have_count(2)
+            page.mouse.click(x, y, button="right")
+            expect(page.locator(".intersections use")).to_have_count(0)
+            expect(badge).not_to_contain_text("58%")
+            expect(page.locator(".move-grid > div")).to_have_count(0)
+            page.mouse.click(x, y)
+            expect(root).to_have_attribute("data-state", "queued")
+            page.mouse.click(x, y, button="right")
+            expect(page.locator(".intersections use")).to_have_count(0)
+            expect(root).to_have_attribute("data-state", "human")
+            page.mouse.click(x, y)
+            expect(root).to_have_attribute("data-state", "queued")
+            page.select_option("#opponent", str(self.player.engine_id))
+            page.click("#confirm-play .primary")
+            expect(root).to_have_attribute("data-state", "human")
+            expect(page.locator("#opponent")).to_have_value(str(self.player.engine_id))
+            expect(page.locator(".intersections use")).to_have_count(0)
+            self.assertEqual(len(pulse()["keep"]), 1)
+            page.mouse.click(x, y)
+            expect(root).to_have_attribute("data-state", "queued")
+            self.assertEqual(pulse(ready=True)["job"]["version"], self.player.pk)
+            page.click("#restart")
+            page.click("#confirm-play .primary")
+            expect(root).to_have_attribute("data-state", "human")
+            page.select_option("#opponent", str(self.other.engine_id))
+            page.click("#confirm-play .primary")
+            expect(page.locator(".engine-side")).to_contain_text("Velvet")
+            page.click("[data-side='1']")
+            expect(root).to_have_attribute("data-state", "queued")
+            task = pulse(ready=True)["job"]
+            self.assertEqual(task["moves"], [])
+            pulse(task=task, result={"point": [7, 7], "ms": 10})
+            expect(root).to_have_attribute("data-state", "human")
+            expect(page.locator(".intersections use")).to_have_count(1)
+            expect(page.locator("#undo")).to_be_disabled()
+            expect(page.locator(".engine-side .black")).to_have_count(1)
+            board.click(
+                position={"x": board.bounding_box()["width"] * 0.34, "y": board.bounding_box()["height"] * 0.33}
+            )
+            expect(root).to_have_attribute("data-state", "queued")
+            task = pulse(ready=True)["job"]
+            pulse(task=task, progress={"say_cn": "试试", "winrate": 85})
+            expect(root).to_have_attribute("data-state", "thinking")
+            reply = pulse(task=task, result={"fault": "memory"})
+            self.assertNotIn(task["id"], reply["keep"])
+            expect(root).to_have_attribute("data-state", "done")
+            expect(page.locator("#play-interruption")).to_contain_text("128 MiB")
+            expect(page.locator("#play-interruption")).to_contain_text("棋盘和落子记录留在本页")
+            expect(page.locator(".intersections use")).to_have_count(2)
+            expect(page.locator(".move-grid > div")).to_have_count(2)
+            expect(page.locator("#end-game")).to_contain_text("继续摆棋")
+            self.capture(page, f"practice-memory-{width}")
+            page.click("#restart")
+            expect(root).to_have_attribute("data-state", "queued")
+            task = pulse(ready=True)["job"]
+            pulse(task=task, result={"point": [7, 7], "ms": 7})
+            expect(root).to_have_attribute("data-state", "human")
+            expect(page.locator("#play-interruption")).to_be_hidden()
+            page.click("[data-side='0']")
+            page.click("#confirm-play .primary")
+            expect(root).to_have_attribute("data-state", "human")
+            expect(page.locator(".intersections use")).to_have_count(0)
+            board.click()
+            expect(root).to_have_attribute("data-state", "queued")
+            page.click("#end-game")
+            page.click("#confirm-play .primary")
+            expect(root).to_have_attribute("data-state", "setup")
+            expect(page.locator("#play-status")).to_contain_text("自由摆棋")
+            expect(page.locator(".intersections use")).to_have_count(1)
+            self.assertEqual(pulse()["keep"], [])
+            page.select_option("#opponent", str(self.player.engine_id))
+            expect(root).to_have_attribute("data-state", "setup")
+            self.assertEqual(pulse()["keep"], [])
+            page.click("#restart")
+            expect(root).to_have_attribute("data-state", "queued")
+            self.assertEqual(len(pulse(ready=True)["job"]["moves"]), 1)
+            expect(page.locator(".engine-side")).to_contain_text("Strata")
+            self.visit(page, "/")
+            page.context.close()
+            self.assertFalse(self.errors)
+
+    def test_local_setup_and_display_preferences(self):
+        page = self.session(390, user=self.member)
+        actions = []
+        page.on(
+            "request", lambda req: actions.append(req.post_data_json) if req.url.endswith("/play/action/") else None
+        )
+        self.visit(page, "/play/")
+        root = page.locator(".practice")
+        board = page.locator(".board")
+        page.select_option("#opponent", str(self.other.engine_id))
+        page.click("[data-side='1']")
+        for x in range(5):
+            for y in (7, 8):
+                if (x, y) == (4, 8):
+                    break
+                point = board.evaluate(
+                    """(svg, xy) => {
+                    const p = new DOMPoint(...xy).matrixTransform(svg.querySelector(".grid").getScreenCTM());
+                    return [p.x, p.y];
+                }""",
+                    [x + 5, y],
+                )
+                page.touchscreen.tap(*point)
+        expect(board.locator(".intersections use")).to_have_count(9)
+        expect(board.locator(".winning-line line")).to_have_count(1)
+        expect(page.locator("#restart")).to_be_disabled()
+        page.click("#undo")
+        expect(board.locator(".intersections use")).to_have_count(8)
+        expect(page.locator("#restart")).to_be_enabled()
+        page.click("#clear-board")
+        page.keyboard.press("Escape")
+        expect(board.locator(".intersections use")).to_have_count(8)
+        self.capture(page, "play-custom")
+        page.click("#clear-board")
+        page.click("#confirm-play .primary")
+        expect(board.locator(".intersections use")).to_have_count(0)
+        board.click()
+        page.click(".speech-switch")
+        page.click(".rate-switch")
+        self.assertEqual(actions, [])
+        page.click("#restart")
+        expect(page.locator("#play-error")).to_contain_text("暂不可用")
+        self.assertEqual(actions[0]["setup"], [[7, 7]])
+        expect(root).to_have_attribute("data-state", "setup")
+        expect(board.locator(".intersections use")).to_have_count(1)
+        page.reload()
+        for selector in (".speech-switch", ".rate-switch"):
+            expect(page.locator(selector)).to_have_attribute("aria-pressed", "false")
+        self.assertFalse(self.errors)
+
+    def test_setup_without_opponents(self):
+        self.enterContext(patch("arena.play.ranked_engines", return_value=Engine.objects.none()))
+        page = self.session(360, "en", "dark", self.member)
+        self.visit(page, "/play/")
+        expect(page.locator("#opponent")).to_be_disabled()
+        expect(page.locator("#restart")).to_be_disabled()
+        page.locator(".board").click()
+        expect(page.locator(".intersections use")).to_have_count(1)
+        expect(page.locator("#play-status")).to_contain_text("White next")
+        self.capture(page, "play-no-engines")
+        page.click("#undo")
+        expect(page.locator(".intersections use")).to_have_count(0)
+        self.assertFalse(self.errors)
+
+    @override_settings(WORKER_TOKEN="browser")
+    def test_start_from_local_setup(self):
+        page = self.session(1366, user=self.member)
+        headers = {"Authorization": "Bearer browser", "X-Lease": str(uuid4())}
+
+        def pulse(**data):
+            return page.request.post(self.live_server_url + "/queue/play/poll/", data=data, headers=headers).json()
+
+        self.visit(page, "/play/")
+        board = page.locator(".board")
+        for key in ("Enter", "ArrowLeft", "Enter", "ArrowDown", "Enter"):
+            board.press(key)
+        expect(page.locator(".play-leave")).to_contain_text("引擎先下")
+        page.click("[data-side='1']")
+        expect(page.locator(".play-leave")).to_contain_text("你先下")
+        page.select_option("#opponent", str(self.other.engine_id))
+        page.click("[data-side='0']")
+        self.capture(page, "play-position")
+        self.assertEqual(pulse()["keep"], [])
+        page.click("#restart")
+        expect(page.locator(".practice")).to_have_attribute("data-state", "queued")
+        task = pulse(ready=True)["job"]
+        self.assertEqual(task["moves"], [[7, 7], [6, 7], [6, 8]])
+        expect(page.locator("#analysis")).to_be_empty()
+        pulse(task=task, result={"point": [8, 8], "ms": 80, "report": {"winrate": 54}})
+        expect(page.locator(".log-rate")).to_have_text("54%")
+        expect(page.locator("#undo")).to_be_disabled()
+        board.press("ArrowDown")
+        board.press("Enter")
+        expect(page.locator(".practice")).to_have_attribute("data-state", "queued")
+        board.click(button="right")
+        expect(page.locator(".intersections use")).to_have_count(4)
+        expect(page.locator("#undo")).to_be_disabled()
+        page.click("#end-game")
+        page.click("#confirm-play .primary")
+        expect(page.locator(".practice")).to_have_attribute("data-state", "setup")
+        board.click(button="right")
+        expect(page.locator(".intersections use")).to_have_count(3)
+        self.assertFalse(self.errors)
+
+    @override_settings(WORKER_TOKEN="browser")
+    def test_edit_during_play(self):
+        headers = {"Authorization": "Bearer browser", "X-Lease": str(uuid4())}
+
+        def pulse(**data):
+            return page.request.post(self.live_server_url + "/queue/play/poll/", data=data, headers=headers).json()
+
+        for width in (1440, 360):
+            page = self.session(width, "zh", "dark" if width == 1440 else "light", self.member)
+            self.visit(page, "/play/")
+            root = page.locator(".practice")
+            board = page.locator(".board")
+            stones = board.locator(".intersections use")
+            pulse()
+            page.click("#restart")
+            expect(root).to_have_attribute("data-state", "human")
+            page.click("#edit-board")
+            expect(root).to_have_attribute("data-state", "editing")
+            expect(page.locator("#seat-status")).to_have_text("已入席")
+            board.press("Enter")
+            board.press("ArrowRight")
+            board.press("Enter")
+            page.click("[data-side='1']")
+            with page.expect_response("**/play/action/"):
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            expect(stones).to_have_count(2)
+            expect(page.locator("[data-side='1']")).to_have_attribute("aria-pressed", "true")
+            self.assertNotIn("moves", pulse(ready=True)["job"] or {})
+            self.capture(page, f"play-edit-{width}")
+            page.click("#apply-board")
+            expect(root).to_have_attribute("data-state", "queued")
+            job = pulse(ready=True)["job"]
+            self.assertEqual(job["moves"], [[7, 7], [8, 7]])
+            pulse(task=job, result={"point": [7, 8], "ms": 115, "report": {"winrate": 62}})
+            expect(stones).to_have_count(3)
+            page.click("#edit-board")
+            expect(root).to_have_attribute("data-state", "editing")
+            page.click("#clear-board")
+            page.click("#confirm-play .primary")
+            expect(stones).to_have_count(0)
+            page.click("#restore-board")
+            expect(stones).to_have_count(3)
+            expect(page.locator(".log-rate")).to_have_text("62%")
+            board.press("ArrowDown")
+            board.press("Enter")
+            expect(root).to_have_attribute("data-state", "queued")
+            task = pulse(ready=True)["job"]
+            pulse(task=task, progress={"winrate": 60})
+            expect(root).to_have_attribute("data-state", "thinking")
+            page.click("#edit-board")
+            expect(root).to_have_attribute("data-state", "editing")
+            pulse(task=task, result={"point": [8, 6], "ms": 240})
+            expect(stones).to_have_count(4)
+            page.click("#undo")
+            board.press("ArrowDown")
+            board.press("Enter")
+            page.click("#apply-board")
+            expect(root).to_have_attribute("data-state", "queued")
+            self.assertEqual(pulse(ready=True)["job"]["moves"], [[7, 7], [8, 7], [7, 8], [8, 9]])
+            page.click("#end-game")
+            page.click("#confirm-play .primary")
+            expect(root).to_have_attribute("data-state", "setup")
+            page.context.close()
+            self.assertFalse(self.errors)
+
+    @override_settings(WORKER_TOKEN="browser")
+    def test_play_login_and_tab_handoff(self):
+        guest = self.session(390)
+        self.visit(guest, "/")
+        guest.click('.challenge[aria-label="挑战 Velvet"]')
+        expect(guest.locator("h1")).to_have_text("登录后挑战引擎")
+        self.assertIn("engine=" + str(self.other.engine_id), parse_qs(urlsplit(guest.url).query)["next"][0])
+        guest.context.close()
+        first = self.session(1440, "zh", "dark", self.member)
+        headers = {"Authorization": "Bearer browser", "X-Lease": str(uuid4())}
+
+        def pulse(**data):
+            return first.request.post(self.live_server_url + "/queue/play/poll/", data=data, headers=headers).json()
+
+        pulse()
+        self.visit(first, "/play/")
+        first.click("#restart")
+        expect(first.locator(".practice")).to_have_attribute("data-state", "human")
+        first.locator(".board").click()
+        expect(first.locator(".practice")).to_have_attribute("data-state", "queued")
+        job = pulse(ready=True)["job"]
+        second = first.context.new_page()
+        self.visit(second, "/play/")
+        second.click("#restart")
+        expect(second.locator("#restart")).to_contain_text("在此继续")
+        self.assertEqual(len(pulse()["keep"]), 1)
+        self.capture(second, "play-handoff")
+        second.click("#restart")
+        expect(second.locator(".practice")).to_have_attribute("data-state", "loading")
+        pulse(task=job, result={"point": [3, 4], "ms": 10})
+        expect(second.locator(".intersections use")).to_have_count(2)
+        first.goto(self.live_server_url + "/")
+        self.assertEqual(len(pulse()["keep"]), 1)
+        second.click("#end-game")
+        second.click("#confirm-play .primary")
+        expect(second.locator(".practice")).to_have_attribute("data-state", "setup")
+        self.assertEqual(pulse()["keep"], [])
+        first.context.close()
+
     def test_guest(self):
         page = self.session(390, "en", "dark")
         self.visit(page, "/")
@@ -181,7 +563,9 @@ class BrowserTests(StaticLiveServerTestCase):
         expect(page.locator("#no-results")).to_be_visible()
         page.fill("#ladder-search", "@stone-player")
         expect(page.locator("#ranking tbody tr:visible")).to_have_count(1)
+        expect(page.locator("#broadcast-toggle")).to_have_text("展开")
         page.click("#broadcast-toggle")
+        expect(page.locator("#broadcast-toggle")).to_have_text("收起")
         expect(page.locator(".broadcast:visible")).to_have_count(6)
         page.click("#broadcast-toggle")
         expect(page.locator(".broadcast:visible")).to_have_count(3)
@@ -272,6 +656,7 @@ class BrowserTests(StaticLiveServerTestCase):
             page.keyboard.press("ArrowRight")
             expect(page.locator("#ply")).to_have_text("4")
             expect(page.locator(".estimates strong")).to_have_text(["—", "0%"])
+            expect(page.locator(".estimates > span")).to_have_text("自评胜率" if lang == "zh" else "Own win %")
             expect(page.locator(".remarks span")).to_have_text(["", "好险！"])
             page.click(".speech-switch")
             expect(page.locator(".log-say").first).to_be_hidden()

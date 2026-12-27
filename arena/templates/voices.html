@@ -1,9 +1,9 @@
 <div class="voices">
   <div class="rivals">
     <div><span class="stone black"></span><b class="truncate"></b><small></small></div>
-    <div class="estimates" hidden title="{% t '双方最近一次自评的获胜概率，独立计算' 'Latest win chances estimated independently by each engine' %}">
+    <div class="estimates" hidden title="{% t '引擎自己估计的获胜概率' 'Each engine estimates its own chance of winning' %}">
       <strong aria-label="{% t '黑方自评胜率' 'Black win estimate' %}"></strong>
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9.5 9.5 0 1 1 16 0M12 14l4-5"/><circle cx="12" cy="14" r="1.5" fill="currentColor"/></svg>
+      <span>{% if rate_label %}{{ rate_label }}{% else %}{% t "自评胜率" "Own win %" %}{% endif %}</span>
       <strong aria-label="{% t '白方自评胜率' 'White win estimate' %}"></strong>
     </div>
     <div><b class="truncate"></b><small></small><span class="stone white"></span></div>

@@ -12,7 +12,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from .gomoku import LIMIT, Fault
-from .messages import collect
+from .messages import collect, search_stats
 
 RUNSC = ["runsc", "--network=none", "--platform=systrap", "--ignore-cgroups", "--overlay2=none"]
 
@@ -25,6 +25,8 @@ def groups():
     control.mkdir(exist_ok=True)
     (control / "cgroup.procs").write_text(str(os.getpid()))
     (path / "cgroup.subtree_control").write_text("+memory +pids +cpu")
+    if "cpuset" in (path / "cgroup.controllers").read_text().split():
+        (path / "cgroup.subtree_control").write_text("+cpuset")
     return path
 
 
@@ -73,6 +75,7 @@ class Brain:
     def __init__(self, group, send, recv):
         self.group, self.send, self.recv = group, send, recv
         self.used = 0
+        self.limit = LIMIT
         self.pending = b""
         self.first = True
 
@@ -81,7 +84,7 @@ class Brain:
 
     @property
     def ms(self):
-        return min(LIMIT, round(self.used * 1000))
+        return min(self.limit, round(self.used * 1000))
 
     def line(self, deadline, report=None, stale=0):
         received = 0
@@ -107,6 +110,8 @@ class Brain:
                 stale -= len(raw) + 1
             elif report is not None and raw.startswith(b"MESSAGE "):
                 collect(report, raw.removesuffix(b"\r"))
+                if self.limit != LIMIT:
+                    search_stats(report, raw)
 
     def queued_bytes(self):
         # The Linux sandbox is frozen. Count late bytes in both buffers without
@@ -124,7 +129,7 @@ class Brain:
         stale = self.queued_bytes() if report is not None else 0
         freeze(self.group, False)
         start = time.monotonic()
-        deadline = start + LIMIT / 1000 - self.used
+        deadline = start + self.limit / 1000 - self.used
         try:
             if os.write(self.send, command) != len(command):
                 raise Fault("protocol")
@@ -137,6 +142,13 @@ class Brain:
         finally:
             self.used += time.monotonic() - start
             freeze(self.group, True)
+            if self.limit != LIMIT and out_of_memory(self.group):
+                raise Fault("memory")
+
+
+def out_of_memory(group):
+    events = dict(line.split() for line in (group / "memory.events").read_text().splitlines())
+    return int(events["oom"]) > 0 or int(events["oom_kill"]) > 0
 
 
 def destroy(group, name):
@@ -151,7 +163,7 @@ def destroy(group, name):
 
 
 @contextmanager
-def sandbox(package, parent):
+def sandbox(package, parent, *, memory=1 << 30):
     name = "brain-" + uuid.uuid4().hex
     # Register cleanup immediately, including partial setup and cancellation.
     with ExitStack() as resources:
@@ -160,7 +172,7 @@ def sandbox(package, parent):
         group = parent / name
         group.mkdir()
         resources.callback(group.rmdir)
-        (group / "memory.max").write_text(str(1 << 30))
+        (group / "memory.max").write_text(str(memory))
         (group / "memory.swap.max").write_text("0")
         (group / "pids.max").write_text("128")
         (group / "memory.oom.group").write_text("1")

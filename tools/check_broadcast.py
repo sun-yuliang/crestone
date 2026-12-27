@@ -107,6 +107,8 @@ def check_messages(browser):
         )
 
     initial = positions()
+    assert page.locator(".estimates > span").inner_text() == "自评"
+    assert page.locator(".estimates").get_attribute("title") == "引擎自己估计的获胜概率"
     assert rates.all_text_contents() == ["—", "—"]
     page.clock.run_for(90)
     assert rates.all_text_contents() == ["—", "0%"]
@@ -173,6 +175,45 @@ def check_rotation(browser):
     assert page.evaluate("document.querySelector('.broadcast') === first")
     toggle.evaluate("el => el.click()")
     assert page.locator(".broadcast:visible").count() == 3
+    page.close()
+
+
+def check_player_names(browser):
+    reports = {"4": {"winrate": 100, "say": "轮到你了"}, "5": {"winrate": 0}}
+    page = start(
+        browser,
+        dict(game(1), black="Velvet", white="Strata", black_version="v1", white_version="v2", reports=reports),
+        dict(game(2), black="W" * 32, white="长名字" * 10, reports=reports),
+        dict(game(3), black="cresto-medium", white="A" * 32),
+    )
+    page.clock.run_for(150)
+    page.evaluate("document.querySelector('main').classList.add('wrap')")
+    assert page.locator(".rivals small:visible, .broadcast-meta .estimates").count() == 0
+    assert page.locator(".rivals .estimates:visible").count() == 2
+    assert page.locator(".rivals b").first.get_attribute("title") == "Velvet"
+    for width in (320, 360, 768, 920, 1024, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.clock.run_for(50)
+        page.wait_for_function(
+            """() => [...document.querySelectorAll('.broadcast')].every(card => {
+            const row = card.querySelector('.rivals').getBoundingClientRect();
+            const [black, white] = [...card.querySelectorAll('.rivals b')].map(el => el.getBoundingClientRect());
+            const rates = card.querySelector('.estimates').getBoundingClientRect();
+            if (row.height !== 36 || black.top !== white.top || black.right > white.left) return false;
+            if (rates.width && (black.right > rates.left || white.left < rates.right ||
+                Math.abs(rates.left + rates.right - row.left - row.right) > 1)) return false;
+            return [...card.querySelectorAll('.rivals b')].every(name =>
+                name.scrollWidth <= name.clientWidth + 1 || name.parentElement.dataset.full === name.textContent);
+        })""",
+            polling=20,
+            timeout=2000,
+        )
+        assert not page.locator('[data-id="1"] [data-full]').count(), width
+    long_name = page.locator('[data-id="2"] .rivals b').first
+    long_name.focus()
+    assert long_name.evaluate(
+        """el => getComputedStyle(el.parentElement, '::after').content.includes(el.textContent)"""
+    )
     page.close()
 
 
@@ -262,7 +303,7 @@ def check_filter(browser):
     sample = {**game(4), "black_version": "v3", "white_version": "v2"}
     page.evaluate("data => { next = data }", {"games": [sample], "active": "9"})
     page.clock.run_for(3100)
-    assert page.locator(".rivals small").all_text_contents() == ["v3", "v2"]
+    assert page.locator(".rivals small").all_text_contents() == ["", ""]
     page.evaluate("data => { next = data }", {"games": [game(1), game(2)]})
     toggle.evaluate("el => el.click()")
     assert page.evaluate("requests.at(-1)") == [[], "omit"]
@@ -353,6 +394,7 @@ if __name__ == "__main__":
         chrome = playwright.chromium.launch(channel="chrome" if os.name == "nt" else None)
         check_messages(chrome)
         check_rotation(chrome)
+        check_player_names(chrome)
         check_board_geometry(chrome)
         check_staggered_results(chrome)
         check_slow_filter(chrome)

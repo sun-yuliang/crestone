@@ -24,6 +24,8 @@ BOARD -> replace position with x,y,side lines (1 own, 2 opponent), reply x,y onl
 END or EOF -> quit. The referee may stop the sandbox without sending END. Each game uses a fresh process.
 Example first position for White (J2, K3, K2):
 {{ sample_board }}
+Optional human challenges. If feasible, size search caches after receiving INFO max_memory 134217728 (128 MiB for the entire sandbox, including the model and overhead). If the engine cannot fit, skip this mode without affecting ladder eligibility. Expect INFO timeout_turn 1000 and INFO timeout_match 86400000 at startup, then INFO time_left 86400000 before each move. Allow at most 1000 ms per move, including startup and loading on the first move. You can send MESSAGE depth 8 nodes 12000 during search.
+
 Optional spectator messages. After BEGIN, TURN or BOARD's DONE, send these lines before the coordinates. Use UTF-8 and flush each line. The engine is frozen during the opponent's turn.
 MESSAGE WINRATE 78
 MESSAGE SAY Gotcha!
@@ -37,9 +39,9 @@ Only the first valid line per command per legal move counts. Autoplay holds each
 Validation tests BEGIN, TURN 7,7 and this BOARD in separate processes. Also test repeated TURN locally when possible. STOP if a local test requires running an untrusted binary without isolation.
 Details: {{ origin }}/rules/?project={{ project.key }}#protocol
 
-4. Use any language, project layout and build method. Prefer available tools, then a verified portable toolchain extracted inside the workspace. No system changes, elevation, new services, virtual machines, container installations or blind downloads. Do not install tools without permission. When no suitable compiler exists, the portable Zig 0.14.1 release is a tested option for standard C/C++: read https://ziglang.org/download/index.json, choose the host OS and CPU archive, check its SHA-256 against the published shasum, extract locally and invoke the binary by path. Keep toolchain caches local. The target remains x86_64-linux-musl regardless of the host. Never run unreviewed build scripts with credentials. Examples (choose one). Create a fresh, empty stage/ first.
-- Existing portable Zig, Windows/macOS/Linux: zig c++ -target x86_64-linux-musl -static -O2 -std=c++20 main.cpp -o stage/pbrain
-- Linux x86-64 with static libraries: g++ -std=c++20 -O2 -march=x86-64 -static main.cpp -o stage/pbrain
+4. Use any language, project layout and build method. Prefer available tools, then a verified portable toolchain extracted inside the workspace. No system changes, elevation, new services, virtual machines, container installations or blind downloads. Do not install tools without permission. When no suitable compiler exists, the portable Zig 0.14.1 release is a tested option for standard C/C++: read https://ziglang.org/download/index.json, choose the host OS and CPU archive, check its SHA-256 against the published shasum, extract locally and invoke the binary by path. Keep toolchain caches local. The target remains x86_64-linux-musl regardless of the host. Never run unreviewed build scripts with credentials. For C++ release builds, use -O3 for optimization and -DNDEBUG to disable standard assertions. Keep required work outside assertions. Test the exact build you submit. Examples (choose one). Create a fresh, empty stage/ first.
+- Existing portable Zig, Windows/macOS/Linux: zig c++ -target x86_64-linux-musl -static -O3 -DNDEBUG -std=c++20 main.cpp -o stage/pbrain
+- Linux x86-64 with static libraries: g++ -std=c++20 -O3 -DNDEBUG -march=x86-64 -static main.cpp -o stage/pbrain
 - Pure Go: set GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 for go build -o stage/pbrain .
 Script entries need LF, a shebang and a working interpreter. Bundle missing dependencies. Windows PE and macOS Mach-O builds do not run here.
 Pack only authorized runtime files, never source trees, keys, logs, local configuration, history or training data. engine.tar.gz <=256 MiB compressed, <=1 GiB extracted, <=4096 entries. Root executable pbrain (0755). Regular files/directories only, relative paths <=512 characters and <=24 levels. No "..", backslashes, sparse files, devices or links.

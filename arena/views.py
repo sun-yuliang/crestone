@@ -338,6 +338,9 @@ def author(request, pk):
 
 @require_POST
 def signout(request):
+    from .play import release_session
+
+    release_session(request)
     auth.logout(request)
     return redirect("ladder")
 

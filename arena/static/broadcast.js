@@ -29,6 +29,38 @@
     visibilityChanged();
   }, {threshold: [0, 0.15]});
 
+  function fitNames(panel) {
+    if (!panel.clientWidth) return;
+    const names = [...panel.querySelectorAll(".rivals b")];
+    for (const name of names) {
+      name.style.maxWidth = "";
+      name.style.transform = "";
+    }
+    for (const name of names) {
+      const side = name.parentElement;
+      const room = side.getBoundingClientRect().width - side.querySelector(".stone").offsetWidth -
+        parseFloat(getComputedStyle(side).columnGap);
+      const width = name.getBoundingClientRect().width;
+      // Keep extreme names legible and expose the full text on tap or focus.
+      const scale = Math.max(.58, Math.min(1, room / width));
+      if (scale < 1) {
+        name.style.maxWidth = room / scale + "px";
+        name.style.transform = "scaleX(" + scale + ")";
+      }
+      if (width * scale > room + .01) {
+        side.dataset.full = name.textContent;
+        name.tabIndex = 0;
+      } else {
+        delete side.dataset.full;
+        name.removeAttribute("tabindex");
+      }
+    }
+  }
+
+  const nameObserver = new ResizeObserver(entries => {
+    for (const {target} of entries) fitNames(target);
+  });
+
   function show(board, count, finished) {
     const {card, game, view} = board;
     view.show(count, finished && game.reason === "five");
@@ -46,13 +78,14 @@
     const turn = draw ? (en ? "Draw" : "和棋") : color + (winner
       ? (en ? " wins" : game.reason === "five" ? "连五获胜" : "获胜")
       : (en ? " to play" : "走棋"));
-    const move = (en ? "Move " + count : "第 " + count + " 手") + " · " + square;
     const marker = card.querySelector(".broadcast-meta .stone");
     marker.hidden = draw;
     marker.className = "stone " + side;
     card.querySelector(".turn-label").textContent = turn;
-    card.querySelector(".move-label").textContent = move;
-    card.querySelector(".board").setAttribute("aria-label", move + ", " + (draw ? "" : game[side] + " · ") + turn);
+    const label = card.querySelector(".move-label");
+    label.querySelector(".ply").textContent = count;
+    label.querySelector(".square").textContent = square;
+    card.querySelector(".board").setAttribute("aria-label", label.textContent + ", " + (draw ? "" : game[side] + " · ") + turn);
   }
 
   function start(board, now) {
@@ -80,7 +113,8 @@
     board.ready = Infinity;
     card.dataset.id = game.id;
     view.reset(board.points);
-    board.voices.reset([[game.black, game.black_version || ""], [game.white, game.white_version || ""]], game.reports);
+    board.voices.reset([[game.black, ""], [game.white, ""]], game.reports);
+    fitNames(board.voices.panel);
     show(board, game.opening.length, false);
   }
 
@@ -122,6 +156,7 @@
     boards.push(board);
     list.append(card);
     observer.observe(card);
+    nameObserver.observe(board.voices.panel);
     return board;
   }
 
@@ -145,7 +180,7 @@
     toggle.setAttribute("aria-expanded", String(expanded));
     toggle.querySelector("span").textContent = expanded
       ? (en ? "Show less" : "收起")
-      : (en ? "Show all " + boards.length : "展开 " + boards.length + " 局");
+      : (en ? "Show all" : "展开");
     const now = performance.now();
     boards.forEach((board, i) => {
       board.card.hidden = !expanded && i >= COLLAPSED;
@@ -161,6 +196,7 @@
 
   function removeBoard(board) {
     observer.unobserve(board.card);
+    nameObserver.unobserve(board.voices.panel);
     board.card.remove();
     boards.splice(boards.indexOf(board), 1);
   }

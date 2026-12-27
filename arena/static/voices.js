@@ -1,25 +1,28 @@
 // Shared by timed boards and the seekable replay. Ply 1 is Black, including book stones.
 function speechSwitch(root, onChange, available = true) {
   const button = root.querySelector(".speech-switch");
-  const key = "crestone-speech";
+  button.hidden = !available;
+  displaySwitch(root, button, "crestone-speech", "silent", onChange);
+}
+
+function displaySwitch(root, button, key, hiddenClass, onChange) {
   function set(enabled) {
-    root.classList.toggle("silent", !enabled);
+    root.classList.toggle(hiddenClass, !enabled);
     button.setAttribute("aria-pressed", String(enabled));
   }
   function restore() {
     let enabled;
     try { enabled = localStorage.getItem(key) !== "off"; } catch { return; }
-    if (enabled === root.classList.contains("silent")) {
+    if (enabled === root.classList.contains(hiddenClass)) {
       set(enabled);
       onChange();
     }
   }
   try { set(localStorage.getItem(key) !== "off"); } catch {}
-  button.hidden = !available;
   window.addEventListener("storage", event => { if (event.key === key || event.key === null) restore(); });
   window.addEventListener("pageshow", event => { if (event.persisted) restore(); });
   button.onclick = () => {
-    const enabled = root.classList.contains("silent");
+    const enabled = root.classList.contains(hiddenClass);
     set(enabled);
     try { localStorage.setItem(key, enabled ? "on" : "off"); } catch {}
     onChange();
@@ -31,7 +34,8 @@ class EngineVoices {
 
   constructor(root) {
     this.panel = root.querySelector(".voices");
-    this.rates = [...this.panel.querySelectorAll(".estimates strong")];
+    this.estimates = this.panel.querySelector(".estimates");
+    this.rates = [...this.estimates.querySelectorAll("strong")];
     this.bubbles = [...this.panel.querySelectorAll(".remarks span")];
   }
 
@@ -44,7 +48,7 @@ class EngineVoices {
       name.title = (player + " " + version).trim();
     });
     const values = Object.values(reports);
-    this.panel.querySelector(".estimates").hidden = !values.some(item => item.winrate != null);
+    this.estimates.hidden = !values.some(item => item.winrate != null);
     this.panel.querySelector(".remarks").hidden = !values.some(item => item.say);
     this.seek(0);
   }

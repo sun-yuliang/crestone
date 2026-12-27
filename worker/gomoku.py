@@ -3,6 +3,13 @@ import time
 
 SIZE = 15
 LIMIT = 60000
+PLAY_MS = 1000
+PLAY_LEFT = 24 * 60 * 60 * 1000
+PLAY_MEMORY = 128 << 20
+PLAY_CAPACITY = 10
+PLAY_POOL = PLAY_CAPACITY * PLAY_MEMORY
+PLAY_PASSED = {"BEGIN": "passed", "TURN": "passed"}
+PLAY_FAULTS = {"timeout", "illegal", "crash", "protocol", "memory"}
 # J2, K3, K2 from the first balanced ladder book. White plays next.
 SAMPLE_OPENING = ((9, 13), (10, 12), (10, 13))
 
@@ -36,20 +43,24 @@ def board_command(board, color):
     return "\n".join(["BOARD", *stones, "DONE"])
 
 
-def move(brain, board, color, first, report=None):
+def move(brain, board, color, first, report=None, *, practice_memory=None):
+    if practice_memory:
+        # START and the first search share a single turn. Never bill a queue wait.
+        brain.used = 0
+        brain.limit = PLAY_MS
     if first:
         if brain.ask(f"START {SIZE}") != "OK":
             raise Fault("protocol")
         commands = [
-            f"INFO timeout_turn {LIMIT}",
-            f"INFO timeout_match {LIMIT}",
+            f"INFO timeout_turn {PLAY_MS if practice_memory else LIMIT}",
+            f"INFO timeout_match {PLAY_LEFT if practice_memory else LIMIT}",
             "INFO game_type 1",
             "INFO rule 0",
-            "INFO max_memory 1073741824",
+            f"INFO max_memory {practice_memory or 1 << 30}",
         ]
     else:
         commands = []
-    commands.append(f"INFO time_left {max(0, LIMIT - brain.ms)}")
+    commands.append(f"INFO time_left {PLAY_LEFT if practice_memory else max(0, LIMIT - brain.ms)}")
     if not board:
         commands.append("BEGIN")
     elif first and len(board) > 1:
@@ -64,9 +75,9 @@ def move(brain, board, color, first, report=None):
     return tuple(map(int, match.groups()))
 
 
-def validate(brain, white, opening=None):
+def validate(brain, white, opening=None, *, practice_memory=None):
     board = opening_board(opening) if opening else ({(7, 7): 0} if white else {})
-    place(board, move(brain, board, int(white), True), int(white))
+    place(board, move(brain, board, int(white), True, practice_memory=practice_memory), int(white))
 
 
 def opening_board(opening):
