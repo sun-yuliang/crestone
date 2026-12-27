@@ -1,5 +1,6 @@
-"""Non-executing readers for the tensor formats used by Rapfi and KataGomo."""
+"""Data-only tensor readers for supported inline model formats."""
 
+import json
 import math
 import re
 import struct
@@ -72,6 +73,10 @@ def onnx(blob):
                         dims.append(dim)
             elif key == 2 and isinstance(val, int):
                 dtype = ONNX_TYPES.get(val)
+            elif key == 13 or (key == 14 and val == 1):
+                # An identical external-data descriptor says nothing about the
+                # referenced weights. Never resolve it or certify a partial match.
+                raise ValueError("External tensor data")
             elif key in (4, 9) and isinstance(val, memoryview):
                 raw = val
             if len(dims) > 32:
@@ -138,3 +143,45 @@ def raw_type(blob):
         if sum(plausible(values[i : i + 2048]) for i in offsets) >= 3:
             return dtype
     return None
+
+
+DTYPES = {"FLOAT32": "<f4", "FLOAT16": "<f2", "F32": "<f4", "F16": "<f2", "I8": "i1", "U8": "u1", "I16": "<i2"}
+
+
+def indexed(blob, *, alpha=False):
+    """Read the inline tensor ranges of AlphaGomoku and Safetensors, never external data."""
+    view = memoryview(blob)
+    if alpha:
+        size = blob.find(b"\n}\n", 0, 1 << 20)
+        if size < 0:
+            raise ValueError("Missing graph header")
+        start = size + 3
+        graph = json.loads(blob[:start])["model"]
+        nodes = graph if isinstance(graph, list) else graph["nodes"]
+        entries = (
+            (param["binary_offset"], None, param)
+            for node in nodes
+            for key in ("weights", "bias")
+            if (param := node["layer"].get(key, {}).get("param")) and param.get("shape")
+        )
+    else:
+        size = struct.unpack_from("<Q", blob)[0]
+        start = size + 8
+        if not 0 < size <= 1 << 20 or start > len(blob):
+            raise ValueError("Invalid Safetensors header")
+        header = json.loads(blob[8:start])
+        if not isinstance(header, dict):
+            raise ValueError("Invalid tensor index")
+        entries = ((*param["data_offsets"], param) for key, param in header.items() if key != "__metadata__")
+    previous = 0
+    for offset, end, param in sorted(entries, key=lambda item: item[0]):
+        shape = tuple(param["shape"])
+        if len(shape) > 32 or any(type(x) is not int or not 0 <= x <= len(view) for x in shape):
+            raise ValueError("Invalid dimension")
+        dtype = DTYPES[param["dtype"]]
+        count = math.prod(shape)
+        stop = offset + count * np.dtype(dtype).itemsize
+        if offset < previous or start + stop > len(view) or (end is not None and end != stop):
+            raise ValueError("Invalid tensor span")
+        previous = stop
+        yield shape, np.frombuffer(view, dtype, count, start + offset)

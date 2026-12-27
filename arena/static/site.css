@@ -460,6 +460,10 @@ meter::-moz-meter-bar {background: var(--meter)}
 .comparison-help, .comparison-policy, .method {font-size: var(--ui); color: var(--body)}
 .comparison-help {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-3)}
 .comparison-help p {margin: 0}
+.comparison-modes {display: inline-flex; gap: 2px; padding: 3px; background: var(--head); border-radius: var(--radius)}
+.comparison-modes a {color: var(--muted); border-radius: var(--radius-sm); padding: 5px 12px; text-decoration: none}
+.comparison-modes a[aria-current], .comparison-modes a:hover {background: var(--card); color: var(--accent)}
+.comparison-modes a[aria-current] {font-weight: var(--strong); box-shadow: 0 1px 3px #0001}
 .risk-key {white-space: nowrap; color: var(--error); font-size: var(--small)}
 .risk-key + .risk-key {margin-inline-start: var(--space-3)}
 .risk-key.severe {font-weight: var(--bold)}

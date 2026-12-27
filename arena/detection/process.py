@@ -20,7 +20,7 @@ def scan(*, package=None, files=(), metrics=None):
         timeout=150,
         check=True,
     )
-    if len(proc.stdout) > 1 << 20:
+    if len(proc.stdout) > 2 << 20:
         raise ValueError("Profile too large")
     result = json.loads(proc.stdout)
     if metrics is not None:

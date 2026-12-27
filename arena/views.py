@@ -202,7 +202,10 @@ def broadcasts(request):
 def similarity(request):
     project = selected_project(request)
     query = request.GET.get("q", "").replace("\0", "").strip()[:64]
-    rows, checking = similarity_results(project, query, request.GET.get("page"))
+    component = request.GET.get("component")
+    if component not in ("code", "weights"):
+        component = "score"
+    rows, checking = similarity_results(project, query, request.GET.get("page"), component)
     return render(
         request,
         "similarity.html",
@@ -213,6 +216,7 @@ def similarity(request):
             "review_percent": REVIEW_PERCENT,
             "high_percent": HIGH_PERCENT,
             "candidates": CANDIDATES,
+            "component": component,
             "checking": checking,
         },
     )

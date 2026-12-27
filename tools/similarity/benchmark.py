@@ -5,6 +5,7 @@ import gzip
 import json
 import tempfile
 import time
+from itertools import chain
 from pathlib import Path
 from statistics import median
 
@@ -14,7 +15,7 @@ import numpy as np
 from django.conf import settings
 from django.core.management import call_command
 
-from arena.detection import CANDIDATES, REVISION
+from arena.detection import REVISION
 from arena.detection.process import scan
 from arena.detection.tensors import onnx
 
@@ -100,7 +101,14 @@ def controls():
     yield "weights", "freestyle15x", "independent", False
 
 
-def run(root, builds, temp):
+def run(root, builds, temp, catalog=None):
+    from .controls import extra_controls, extra_inputs
+
+    samples, labels = inputs(root, builds, temp), list(controls())
+    if catalog:
+        samples = chain(samples, extra_inputs(root, builds, catalog, temp))
+        labels.extend(extra_controls())
+    labels = list(dict.fromkeys(labels))
     db = temp / "bench.sqlite3"
     settings.configure(
         INSTALLED_APPS=["django.contrib.auth", "django.contrib.contenttypes", "arena"],
@@ -118,7 +126,7 @@ def run(root, builds, temp):
     call_command("migrate", verbosity=0)
     initial = db.stat().st_size
     gallery, costs = {}, {}
-    for i, (name, paths) in enumerate(inputs(root, builds, temp)):
+    for i, (name, paths) in enumerate(samples):
         metrics = {}
         start = time.perf_counter()
         features = scan(files=paths, metrics=metrics)
@@ -139,17 +147,17 @@ def run(root, builds, temp):
 
     targets = {}
     timings, checks, skipped = [], [], []
-    for component, a, b, label in controls():
+    for component, a, b, label in labels:
         if a not in gallery or b not in gallery:
             skipped.append([a, b])
             continue
         # Query from the submitted variant towards the gallery's original.
         if b not in targets:
             targets[b] = {}
-            for limit in (1, 5, 10, CANDIDATES, 40):
+            for limit in (1, 5, 10, 20, 40, None):
                 start = time.perf_counter()
-                targets[b][limit] = candidates(gallery[b], limit)
-                if limit == CANDIDATES:
+                targets[b][limit] = candidates(gallery[b], limit) if limit else candidates(gallery[b])
+                if limit is None:
                     timings.append((time.perf_counter() - start) * 1000)
         start = time.perf_counter()
         score = compare(unpack(gallery[a]), unpack(gallery[b]))[component]
@@ -161,7 +169,7 @@ def run(root, builds, temp):
                 "positive": label,
                 "score": round(score, 6) if score is not None else None,
                 "deep_ms": round(1000 * (time.perf_counter() - start), 2),
-                "recalled": [k for k, ids in targets[b].items() if gallery[a].pk in ids],
+                "recalled": [k or "default" for k, ids in targets[b].items() if gallery[a].pk in ids],
             }
         )
     if not checks:
@@ -172,6 +180,10 @@ def run(root, builds, temp):
         "samples": len(gallery),
         "postings": Posting.objects.count(),
         "disk_bytes": db.stat().st_size - initial,
+        "total_wall_s": round(sum(x["wall_s"] for x in costs.values()), 3),
+        "total_cpu_s": round(sum(x["cpu_s"] for x in costs.values()), 3),
+        "median_cpu_s": median(x["cpu_s"] for x in costs.values()),
+        "mean_candidates": round(sum(len(x[None]) for x in targets.values()) / len(targets), 2),
         "median_retrieval_ms": round(median(timings), 2),
         "median_compare_ms": median(x["deep_ms"] for x in checks),
         "median_index_ms": median(x["index_ms"] for x in costs.values()),
@@ -183,16 +195,18 @@ def run(root, builds, temp):
     }
     for component in ("code", "weights"):
         group = [x for x in checks if x["component"] == component]
-        pos = [x for x in group if x["positive"] is True]
+        pos = [x for x in group if x["positive"] is not False]
         neg = [x for x in group if x["positive"] is False]
         result[component] = {
             "positives": len(pos),
+            "unscored": sum(x["score"] is None for x in group),
             "controls": len(neg),
-            "retrieval": {k: sum(k in x["recalled"] for x in pos) for k in (1, 5, 10, CANDIDATES, 40)},
+            "retrieval": {k: sum(k in x["recalled"] for x in pos) for k in (1, 5, 10, 20, 40, "default")},
             "thresholds": {
                 t: {
-                    "detected": sum(CANDIDATES in x["recalled"] and (x["score"] or 0) > t for x in pos),
-                    "false_alerts": sum((x["score"] or 0) > t for x in neg),
+                    "detected": sum("default" in x["recalled"] and (x["score"] or 0) > t for x in pos),
+                    "false_alerts": sum("default" in x["recalled"] and (x["score"] or 0) > t for x in neg),
+                    "direct_false_alerts": sum((x["score"] or 0) > t for x in neg),
                 }
                 for t in (0.4, 0.5, 0.6, 0.8)
             },
@@ -206,8 +220,9 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("builds", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--catalog", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
-        report = run(args.root.resolve(), args.builds.resolve(), Path(directory))
+        report = run(args.root.resolve(), args.builds.resolve(), Path(directory), args.catalog)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf8")
     print(report["code"], report["weights"], report["missing"])

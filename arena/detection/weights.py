@@ -10,12 +10,14 @@ import lz4.frame
 import numpy as np
 
 from . import tensors
-from .sketch import LIMIT, chunk_hashes, hash64, overlap, retain, sample
+from .sketch import chunk_hashes, hash64, overlap, retain, sample
+from .stream import kata_stream
 
 GZIP = b"\x1f\x8b\x08"
 LZ4 = b"\x04\x22\x4d\x18"
 EMBEDDED = re.compile(rb"\x1f\x8b\x08|\x04\x22\x4d\x18|\x6a\xcc\xd8\xac|\x08[\x03-\x12]\x12.\w{3,24}\x1a")
 MIN_WINDOWS = 64
+NUMBERS = 2048
 WINDOW = 128
 MAX_MODEL = 384 << 20
 MAX_EXPANDED = 768 << 20
@@ -41,6 +43,18 @@ def priority(sign):
     return ((sign * 40503) & 65535, sign)
 
 
+def compact(entries):
+    if len(entries) <= NUMBERS:
+        return entries
+    # Partition on the same low-bit priority used by numerical matching.
+    values = np.fromiter(entries, dtype=np.uint64)
+    ranks = (values * 40503) & 65535
+    limit = np.partition(ranks, NUMBERS - 1)[NUMBERS - 1]
+    selected = values[ranks < limit].tolist()
+    selected.extend(sorted(values[ranks == limit].tolist())[: NUMBERS - len(selected)])
+    return selected
+
+
 def numerical(windows, target):
     with np.errstate(all="ignore"):
         step = WINDOW * 4096
@@ -62,8 +76,8 @@ def numerical(windows, target):
             valid = (ones >= 12) & (ones <= 52) & ((a != b).sum(axis=1) > 32) & np.isfinite(batch).all(axis=1)
             values = np.packbits(bits[valid], axis=1).view("<u8").ravel()
             target.update(values.tolist())
-            if len(target) > LIMIT * 2:
-                keep = sorted(target, key=priority)[:LIMIT]
+            if len(target) > NUMBERS * 3:
+                keep = compact(target)
                 target.clear()
                 target.update(keep)
 
@@ -90,7 +104,32 @@ class Weights:
     def __init__(self):
         self.numbers, self.chunks, self.shapes = set(), set(), set()
         self.digests, self.formats = set(), set()
-        self.expanded = self.frames = 0
+        self.expanded = self.frames = self.models = 0
+
+    def stream(self, source, name):
+        self.frames += 1
+        if self.frames > 128:
+            raise ValueError("Too many frames")
+        hasher = sha256()
+
+        def chunks():
+            for block in source.blocks(min(MAX_EXPANDED - self.expanded, MAX_MODEL)):
+                self.expanded += len(block)
+                hasher.update(block)
+                yield block
+
+        stream = chunks()
+        prefix = bytearray()
+        for block in stream:
+            prefix.extend(block)
+            if len(prefix) >= 8192:
+                break
+        if b"@BIN@" in prefix[:8192]:
+            self.collect("KataGomo", kata_stream(prefix, stream), None, hasher)
+        else:
+            for block in stream:
+                prefix.extend(block)
+            self.model(prefix, name)
 
     def inspect(self, data, name, *, native=False):
         if not native:
@@ -143,6 +182,12 @@ class Weights:
             fmt, arrays = "KataGomo", tensors.kata(data)
         elif data[0] == 8 and (data[2] == 18 or name.endswith(".onnx")):
             fmt, arrays = "ONNX", tensors.onnx(data)
+        elif data.startswith(b'{\n  "architecture":'):
+            fmt, arrays = "AlphaGomoku", tensors.indexed(data, alpha=True)
+        elif name.endswith(".safetensors") or (
+            data[8:10] == b'{"' and 0 < int.from_bytes(data[:8], "little") <= 1 << 20
+        ):
+            fmt, arrays = "Safetensors", tensors.indexed(data)
         elif dtype := tensors.raw_type(data):
             fmt = "FP32" if dtype == "<f4" else "FP16"
             n = len(data) // np.dtype(dtype).itemsize
@@ -152,6 +197,11 @@ class Weights:
         else:
             return False
 
+        digest = None if embedded_onnx or embedded_raw else sha256(data)
+        self.collect(fmt, arrays, data, digest)
+        return True
+
+    def collect(self, fmt, arrays, data, digest):
         shapes, signs, blocks = set(), set(), set()
         tensor_hash = sha256(b"ONNX weights") if fmt == "ONNX" else None
         for shape, values in arrays:
@@ -159,29 +209,29 @@ class Weights:
                 tensor_hash.update(str((shape, values.dtype.str)).encode())
                 tensor_hash.update(values)
             if values.size >= WINDOW:
-                if fmt in ("ONNX", "KataGomo"):
+                if fmt in ("ONNX", "KataGomo", "AlphaGomoku", "Safetensors"):
                     chunk_hashes(memoryview(values).cast("B"), 10, blocks)
                 shapes.add(hash64(str(shape).encode()))
                 numerical(values, signs)
         if len(signs) < MIN_WINDOWS:
-            return True
-        if fmt in ("ONNX", "KataGomo"):
+            return
+        if fmt in ("ONNX", "KataGomo", "AlphaGomoku", "Safetensors"):
             self.chunks.update(blocks)
             retain(self.chunks)
         else:
             chunk_hashes(data, 10, self.chunks)
         if tensor_hash:
             self.digests.add(tensor_hash.hexdigest())
-        if not embedded_onnx and not embedded_raw:
-            self.digests.add(sha256(data).hexdigest())
+        if digest is not None:
+            self.models += 1
+            self.digests.add(digest.hexdigest())
         self.formats.add(fmt)
         self.shapes.update(shapes)
         self.numbers.update(signs)
-        self.numbers = set(sorted(self.numbers, key=priority)[:LIMIT])
+        self.numbers = set(compact(self.numbers))
         retain(self.shapes, 512)
         if len(self.digests) > 128:
             raise ValueError("Too many models")
-        return True
 
     def finish(self):
         if len(self.numbers) < MIN_WINDOWS:
@@ -189,6 +239,7 @@ class Weights:
         return {
             "digests": sorted(self.digests),
             "formats": sorted(self.formats),
+            "models": self.models,
             "shape": sample(self.shapes),
             "number": sorted(self.numbers, key=priority),
             "chunk": sample(self.chunks),
@@ -198,7 +249,7 @@ class Weights:
 def near_windows(a, b):
     # Four disjoint bands generate possible neighbours. Verify all 64 bits
     # and count a window at most once on each side.
-    cutoff = min(priority(v[-1]) if len(v) == LIMIT else (65536, 0) for v in (a, b))
+    cutoff = min(priority(v[-1]) if len(v) == NUMBERS else (65536, 0) for v in (a, b))
     # Break equal-length ties deterministically: greedy matching depends on traversal order.
     left, right = sorted(([x for x in v if priority(x) <= cutoff] for v in (a, b)), key=lambda v: (len(v), v))
     buckets = defaultdict(list)
@@ -239,4 +290,10 @@ def compare_weights(a, b):
     # Shape agreement alone is never evidence of copied parameters.
     numeric = hits / n if n >= 24 else 0
     coverage = raw["contain"] if raw["samples"] >= 16 else 0
-    return min(0.999, max(coverage, numeric)), {"hits": hits, "samples": n, "chunk": raw, "shape": shapes}
+    return min(0.999, max(coverage, numeric)), {
+        "hits": hits,
+        "samples": n,
+        "chunk": raw,
+        "shape": shapes,
+        "basis": "numeric" if numeric >= coverage else "chunk",
+    }

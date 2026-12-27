@@ -6,27 +6,32 @@
     <div>
       <h1>{% t "引擎查重" "Engine similarity" %} <small>{% if en %}{{ rows.paginator.count }} engine{{ rows.paginator.count|pluralize }}{% else %}{{ rows.paginator.count }} 个引擎{% endif %}</small></h1>
       <p class="comparison-intro">
-        <span class="wide-hint">{% t "每行从左往右看，百分比表示与左侧引擎的相似度。" "Each percentage compares a match with the active engine on the left." %}</span>
-        <span class="compact-hint">{% t "每组从上往下看，百分比表示与顶部引擎的相似度。" "Each percentage compares a match with the active engine above it." %}</span>
+        <span class="wide-hint">{% t "点击分数查看证据。分数反映指纹相似程度，不能直接换算成复用的代码行数。" "Select a score to inspect the evidence. Fingerprint similarity cannot measure copied lines of code." %}</span>
+        <span class="compact-hint">{% t "点分数查看证据。相似度无法直接换算成代码行数。" "Tap a score for evidence. Scores cannot measure copied lines." %}</span>
       </p>
     </div>
     <div class="game-tools">
       <form method="get" class="game-search" role="search">
         <input type="hidden" name="project" value="{{ project.key }}">
+        {% if component != "score" %}<input type="hidden" name="component" value="{{ component }}">{% endif %}
         <label class="search-box">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg>
           <input type="search" name="q" maxlength="64" value="{{ query }}" aria-label="{% t '搜索引擎、版本或作者' 'Search engines, versions or authors' %}" placeholder="{% t '引擎、版本或作者' 'Engine, version or author' %}">
         </label>
         <button class="primary">{% t "搜索" "Search" %}</button>
       </form>
-      {% if query %}<a class="clear-games" href="{% url 'similarity' %}?project={{ project.key }}">{% t "清除筛选" "Clear filters" %}</a>{% endif %}
+      {% if query %}<a class="clear-games" href="{% querystring project=project.key q=None page=None %}">{% t "清除筛选" "Clear filters" %}</a>{% endif %}
     </div>
   </div>
   <div class="comparison-help">
-    <p>{% t "点击百分比查看代码和模型权重的对比结果。" "Select a percentage to compare code and model weights." %}</p>
+    <nav class="comparison-modes" aria-label="{% t '按项目单独排名' 'Rank matches by' %}">
+      <a href="{% querystring project=project.key component=None page=None %}"{% if component == "score" %} aria-current="page"{% endif %}>{% t "综合" "Overall" %}</a>
+      <a href="{% querystring project=project.key component='code' page=None %}"{% if component == "code" %} aria-current="page"{% endif %}>{% t "引擎代码" "Code" %}</a>
+      <a href="{% querystring project=project.key component='weights' page=None %}"{% if component == "weights" %} aria-current="page"{% endif %}>{% t "模型权重" "Weights" %}</a>
+    </nav>
     <p>
       <span class="risk-key">{% if en %}Review above {{ review_percent }}%{% else %}超过 {{ review_percent }}% 复核{% endif %}</span>
-      <span class="risk-key severe">{% if en %}High similarity above {{ high_percent }}%{% else %}超过 {{ high_percent }}% 高度疑似{% endif %}</span>
+      <span class="risk-key severe">{% if en %}High similarity above {{ high_percent }}%{% else %}超过 {{ high_percent }}% 高度相似{% endif %}</span>
     </p>
   </div>
   <div id="comparison-results"{% if checking %} data-pending{% endif %} aria-live="polite">
@@ -65,7 +70,9 @@
                     <button class="score-open" type="button" aria-haspopup="dialog" aria-label="{{ v.engine.name }} / {% firstof m.peer.reference m.peer.version.engine.name %} · {{ m.score|floatformat:1 }}% · {% t '查看检测依据' 'Show evidence' %}">
                       <strong>{{ m.score|floatformat:1 }}%</strong>
                       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-                      {% if m.high %}<small>{% t "高度疑似" "High" %}</small>{% elif m.review %}<small>{% t "需复核" "Review" %}</small>{% endif %}
+                      {% if component == "score" %}
+                        <small>{% if m.leading == "code" %}{% t "代码" "Code" %}{% elif m.leading == "weights" %}{% t "权重" "Weights" %}{% else %}{% t "两项" "Both" %}{% endif %}</small>
+                      {% elif m.review %}<small>{% t "需复核" "Review" %}</small>{% endif %}
                     </button>
                     <template>{% include "similarity_evidence.html" %}</template>
                   </li>
@@ -90,9 +97,9 @@
   <details class="method">
     <summary>{% t "相似度怎么算？" "How is similarity measured?" %}</summary>
     <p>{% t "平台把每个参赛引擎的当前版本与其他作者的当前版本、历史版本和开源引擎进行比较。每个对比引擎只显示最相似的版本，最多列出 3 个引擎。整张表按每行的最高分排序。" "Each active release is compared with other authors’ current and past releases and open-source engines. We show up to three matches, keeping only the closest version of each engine. Rows are sorted by their highest score." %}</p>
-    <p>{% if en %}The scanner reads files without running engines. Code and weights each retrieve up to {{ candidates }} candidates, plus all exact fingerprint matches in this competition. It excludes releases from the same author. Official sparring engines share an author.{% else %}平台只读取文件，不运行引擎。代码和权重分别选取最多 {{ candidates }} 个候选版本，再合并比对。完整指纹相同的版本全部纳入。仅比较同一项目，排除自身及同作者，官方陪练视为同一作者。{% endif %}</p>
-    <p>{% t "代码分综合指令序列、控制流、函数调用、特征常量和代码块，兼顾整体及核心代码覆盖率。权重分看解压后的内容块、张量结构和数值，按较小模型的有效样本覆盖率计算。结构相同不能单独判定复用。" "Code scores combine instruction sequences, control flow, calls, constants and chunks, measuring both overall and core overlap. Weight scores measure coverage of the smaller model’s effective samples after decompression. Matching tensor shapes alone cannot establish reuse." %}</p>
-    <p>{% t "综合分取代码和权重中的较高分。未比较、证据不足或检测失败不记为零。排名和复核使用未舍入的分数。分数只供人工判断，参赛包、文件名和指纹均不公开。" "The higher available score determines similarity. Missing, failed and insufficient checks never count as zero. Ranking and review use unrounded scores. Results support human review. Packages, file names and fingerprints stay private." %}</p>
+    <p>{% if en %}The scanner reads files without running engines. Code and weights each shortlist {{ candidates }} candidates at most, plus exact matches and extra candidates with strong supporting evidence. It excludes releases from the same author. Official sparring engines share an author.{% else %}平台只读取文件，不运行引擎。代码和权重分别选取最多 {{ candidates }} 个候选版本，另行纳入完整指纹相同或有多条关键证据的版本。仅比较同一项目，排除自身及同作者，官方陪练视为同一作者。{% endif %}</p>
+    <p>{% t "代码分综合指令、控制流、函数调用和常量。静态库可能主导结果时，还会检查程序入口附近的特征。权重分单独比较解压后的内容块和数值，张量形状不计分。" "Code scores combine instructions, control flow, calls and constants. For runtime-heavy binaries we also check features near the entry point. Weights are scored separately using chunks and numbers. Tensor shapes do not contribute." %}</p>
+    <p>{% t "综合分取代码和权重中的较高分。切换到代码或权重时，按该项独立选取版本和排序。未比较、证据不足或检测失败不记为零。排名和复核使用未舍入的分数。分数只供人工判断，参赛包、文件名和指纹均不公开。" "Overall uses the higher score. Each separate view selects and ranks versions by that component alone. Missing, failed and insufficient checks never count as zero. Ranking and review use unrounded scores. Results support human review. Packages, file names and fingerprints stay private." %}</p>
   </details>
   <p class="comparison-policy">{% include "originality_rule.html" %} {% include "originality_warning.html" %}</p>
   <dialog id="similarity-evidence" aria-labelledby="evidence-heading">

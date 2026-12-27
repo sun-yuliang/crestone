@@ -1,0 +1,130 @@
+[
+  {
+    "engine": "AMOEBA",
+    "version": "10",
+    "files": [
+      "AMOEBA10/pbrain-amoeba2010.exe"
+    ],
+    "archive_sha256": "098911a187b56f7d909ae16b9b8f0323edcb88915ca923016c03c2cc935d0f54"
+  },
+  {
+    "engine": "BETA",
+    "version": "05",
+    "files": [
+      "BETA05/pbrain-beta.exe"
+    ],
+    "archive_sha256": "4ab2c2f110fccfcc39e83eb762c86b6724e3352346e38808bc617d294f509c4b"
+  },
+  {
+    "engine": "EULRING",
+    "version": "16",
+    "files": [
+      "EULRING16/pbrain-Eulring.exe"
+    ],
+    "archive_sha256": "9bb13c5627a3bba9e74563d9ccb7d70b473eda2a6806869c2390804b01387711"
+  },
+  {
+    "engine": "FIVEROW",
+    "version": "08",
+    "files": [
+      "FIVEROW08/pbrain-fiverow.exe"
+    ],
+    "archive_sha256": "9b6b7b981cc5748810a9a9cf2c6cd11fecf58e73c345a61f9078207c14ca8821"
+  },
+  {
+    "engine": "HIGHFIVE",
+    "version": "14",
+    "files": [
+      "HIGHFIVE14/pbrain-HighFive.exe"
+    ],
+    "archive_sha256": "f9689ba465536158bee6174b0b2b817acafdd3345d895e8c58dce8bbc42aa16d"
+  },
+  {
+    "engine": "PELA",
+    "version": "17",
+    "files": [
+      "PELA17/pbrain-pela.exe"
+    ],
+    "archive_sha256": "d0f16183a683c51cd7f8352a636274b764c16ea0ee7c7d8df3d89ed9b482a97d"
+  },
+  {
+    "engine": "PELA",
+    "version": "23",
+    "files": [
+      "PELA23/pbrain-pela.exe"
+    ],
+    "archive_sha256": "f5a760a6f2e0e1081ce2562afb0e22b53e6a26ac1b8cd59f8cee2e1047333260"
+  },
+  {
+    "engine": "PISQ",
+    "version": "04",
+    "files": [
+      "PISQ04/pisq7.exe"
+    ],
+    "archive_sha256": "1d67d0c5ea70c18070f918f774232c1b15120cc496e317251eb4bc49eb01707b"
+  },
+  {
+    "engine": "PUREGM",
+    "version": "20",
+    "files": [
+      "PUREGM20/pbrain-PureGM.exe"
+    ],
+    "archive_sha256": "5a303f2b474553f7bd6650f9c56c351ef642569727a5cb460e94c21685da6531"
+  },
+  {
+    "engine": "PUREGM",
+    "version": "21",
+    "files": [
+      "PUREGM21/pbrain-PureGM_Cinderalla.exe"
+    ],
+    "archive_sha256": "f2ee6a806cadc603fadd38fbba4f7bcaeb9d0429ea9abe6a35a92d204c0a7c59"
+  },
+  {
+    "engine": "RAPFI",
+    "version": "18",
+    "files": [
+      "RAPFI18/pbrain-rapfi.exe"
+    ],
+    "archive_sha256": "41fd658604357195f4ebca93fcfd04fccb1358cb97fce4b7e5f40705522b2ae4"
+  },
+  {
+    "engine": "RAPFI",
+    "version": "19",
+    "files": [
+      "RAPFI19/pbrain-rapfi19.exe"
+    ],
+    "archive_sha256": "eb8820a9d7082885530691ca2559ea3ec1f44850e7848fea1f46c29b1cf1eabe"
+  },
+  {
+    "engine": "SLOWRENJU",
+    "version": "15",
+    "files": [
+      "SLOWRENJU15/pbrain-SlowRenju15.exe"
+    ],
+    "archive_sha256": "c99f8100ebdb1b7934cbcfc387f0e7bd7bf3d87ee6e98d0d0ca111dd4713aaec"
+  },
+  {
+    "engine": "SLOWRENJU",
+    "version": "17",
+    "files": [
+      "SLOWRENJU17/pbrain-SlowRenju17.exe"
+    ],
+    "archive_sha256": "032e16e19022644766e375825ef9ce22edaf05fe178c1d209f9505cefb27cde4"
+  },
+  {
+    "engine": "YIXIN",
+    "version": "16",
+    "files": [
+      "YIXIN16/pbrain-yixin16_64.exe"
+    ],
+    "archive_sha256": "faeeb7864a26c8d94b538c2e0a5075a357b9e0a3a05cdd2c17bb7e6fb67eb56e"
+  },
+  {
+    "engine": "YIXIN",
+    "version": "17",
+    "files": [
+      "YIXIN17/pbrain-Yixin17_64.exe"
+    ],
+    "archive_sha256": "eb07b3d76c0824f745931c51092d199f3db6aa1053e6d57b3c97430d90814dcc"
+  }
+]

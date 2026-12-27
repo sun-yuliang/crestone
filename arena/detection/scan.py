@@ -40,13 +40,12 @@ def limits():
 def main():
     limits()
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from arena.detection.extract import MAX_MODEL, extract, members
+    from arena.detection.extract import extract, members, read_input
 
     def local_files():
         for path in map(Path, sys.argv[1:]):
-            if path.stat().st_size > MAX_MODEL:
-                raise ValueError("Model budget exceeded")
-            yield path.name, path.read_bytes()
+            with path.open("rb") as file:
+                yield path.name, read_input(path.name, file, path.stat().st_size)
 
     result = extract(local_files() if sys.argv[1:] else members(sys.stdin.buffer))
     if os.getenv("MEASURE_SCAN"):

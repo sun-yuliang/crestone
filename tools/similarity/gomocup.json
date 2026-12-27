@@ -1,0 +1,393 @@
+[
+  {
+    "engine": "AlphaGomoku",
+    "version": "24",
+    "files": [
+      "ALPHAGOMOKU.MK24/pbrain-AlphaGomoku.exe",
+      "ALPHAGOMOKU.MK24/networks/freestyle_conv_8x128_15x15.bin"
+    ],
+    "archive_sha256": "5a0e29c8ac2cf588f81249622ad8d2e93eab072e0b74b8c4a13ebbe6714921ee",
+    "models": 1,
+    "source_sha256": "03599d32f9e904a56c1dd2277f1364a3c0dabca771986402956a6324c859d669"
+  },
+  {
+    "engine": "AlphaGomoku",
+    "version": "25",
+    "files": [
+      "ALPHAGOMOKU.MK25/pbrain-AlphaGomoku.exe",
+      "ALPHAGOMOKU.MK25/networks/freestyle_conv_8x128_15x15.bin"
+    ],
+    "archive_sha256": "f70ef35425ada514a14b02b5008805db34f5cfd02af98fd4e20768ec1e14311b",
+    "models": 1,
+    "source_sha256": "79fc39b1d31ba9f949bdf2f0e1b40d38d10db12f171e560a248b5676a0783233"
+  },
+  {
+    "engine": "AlphaGomoku",
+    "version": "26",
+    "files": [
+      "ALPHAGOMOKU.MK26/pbrain-AlphaGomoku.exe",
+      "ALPHAGOMOKU.MK26/networks/freestyle_conv_8x128_15x15.bin"
+    ],
+    "archive_sha256": "b95f0e22fafaaade1702099efe408a8ed07ac0c8a89c62f41d2e0e6f41032ff1",
+    "models": 1,
+    "source_sha256": "eb09309b02bf3e8682132661fc812ad4fe5e3ddc299ff9b9cdfca0ffb5fff00c"
+  },
+  {
+    "engine": "AlphaGomoku",
+    "version": "26 · other rules",
+    "archive_sha256": "b95f0e22fafaaade1702099efe408a8ed07ac0c8a89c62f41d2e0e6f41032ff1",
+    "files": [
+      "ALPHAGOMOKU.MK26/pbrain-AlphaGomoku.exe",
+      "ALPHAGOMOKU.MK26/networks/caro5_conv_8x128.bin",
+      "ALPHAGOMOKU.MK26/networks/caro6_conv_8x128.bin",
+      "ALPHAGOMOKU.MK26/networks/freestyle_conv_8x128.bin",
+      "ALPHAGOMOKU.MK26/networks/renju_conv_8x128.bin",
+      "ALPHAGOMOKU.MK26/networks/standard_conv_8x128.bin"
+    ],
+    "models": 5,
+    "source_sha256": "4522a62e2ac99fa06b9fb38546d7146e55e2ed7c7a5217e45a69e3df24c27c36"
+  },
+  {
+    "engine": "Carbon",
+    "version": "16",
+    "files": [
+      "CARBON16/pbrain-carbon.exe"
+    ],
+    "archive_sha256": "2ebb7339af5db9c7b6da9976bd883f4b3067d295c4b9d74f528f00f827da6cee",
+    "models": 0,
+    "source_sha256": "1f077be45a0e3d21154ebc54e66cc6735e675ac65e0cf65d3b9f7cffefb3436e"
+  },
+  {
+    "engine": "Carbon",
+    "version": "17",
+    "files": [
+      "CARBON17/pbrain-carbon.exe"
+    ],
+    "archive_sha256": "5d6d6a70cc5c9cfdfb736aaeff0326fb0cf3f4e1c370ccd0f4d553010e61b425",
+    "models": 0,
+    "source_sha256": "572d3be928c17f221c32cf438b77d04d6e359acfa6ec9b29ee1e81130f424146"
+  },
+  {
+    "engine": "Chis",
+    "version": "16",
+    "files": [
+      "CHIS16/pbrain-Chis.exe"
+    ],
+    "archive_sha256": "aaa7e70b9c68348389080be6ce1ee4c1b74b2e44c6f31f6fb147b948a25be982",
+    "models": 0,
+    "source_sha256": "998c3697529fd92dd5840288aa121814b8c12aecd5380848b29ac0f0d76c2e9b"
+  },
+  {
+    "engine": "KataGomo",
+    "version": "21 · freestyle",
+    "files": [
+      "KATAGOMO21.F/pbrain-katagomo_f20.exe",
+      "KATAGOMO21.F/model.bin.gz"
+    ],
+    "archive_sha256": "14fc8af684e75c7360dd708f3bf4887fa9e6f83ac6473b3034d6d73f6b965df6",
+    "models": 1,
+    "source_sha256": "480144ac586675c5ba2d900651de522f0fa6a85a6bf9061f64654ca6f56ed16f"
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · 15×15",
+    "files": [
+      "KATAGOMO26/pbrain-katagomo_freestyle-15.exe",
+      "KATAGOMO26/freestyle15x.onnx"
+    ],
+    "archive_sha256": "48b3d68e1907f70200b3f04a0534b52067ce83bc1d16fc48f7e56506eb39c026",
+    "models": 1,
+    "source_sha256": "75abcbcde8e45b2a1d5085aca4d143be400970e128f726d46a8a8ed0b2dec369"
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · 20×20",
+    "files": [
+      "KATAGOMO26/pbrain-katagomo_freestyle-20.exe",
+      "KATAGOMO26/freestyle20x.onnx"
+    ],
+    "archive_sha256": "48b3d68e1907f70200b3f04a0534b52067ce83bc1d16fc48f7e56506eb39c026",
+    "models": 1,
+    "source_sha256": "842a3cba932bf663c6791354e2a0e9a93f10529b9cfcc9e64971aa8c543427c1"
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · caro",
+    "files": [
+      "KATAGOMO26/pbrain-katagomo_caro-15.exe",
+      "KATAGOMO26/caro15x.onnx"
+    ],
+    "archive_sha256": "48b3d68e1907f70200b3f04a0534b52067ce83bc1d16fc48f7e56506eb39c026",
+    "models": 1,
+    "source_sha256": "cbc63cccbcb371eb7b60b20d4f98fa3d36dbccec3553f90c611a0825baf27d40"
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · renju",
+    "files": [
+      "KATAGOMO26/pbrain-katagomo_renju-15.exe",
+      "KATAGOMO26/renju15x.onnx"
+    ],
+    "archive_sha256": "48b3d68e1907f70200b3f04a0534b52067ce83bc1d16fc48f7e56506eb39c026",
+    "models": 1,
+    "source_sha256": "b23c9380d1fa576e1db84e73acbbe28fd48fc83cbed918e6f67e767770d365a0"
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · standard",
+    "files": [
+      "KATAGOMO26/pbrain-katagomo_standard-15.exe",
+      "KATAGOMO26/standard15x.onnx"
+    ],
+    "archive_sha256": "48b3d68e1907f70200b3f04a0534b52067ce83bc1d16fc48f7e56506eb39c026",
+    "models": 1,
+    "source_sha256": "3fbd05b2b78f283ef422a94ec163a0e4800bed141d34e3a508e0a34ae34ef4f0"
+  },
+  {
+    "engine": "PentaZen",
+    "version": "19",
+    "files": [
+      "PENTAZEN19/pbrain-PentaZen2019_64.exe"
+    ],
+    "archive_sha256": "936afa429f7d6e1c6fab3e1d90d6ca4f80b8ec90e0af706aa0957967e6b855c0",
+    "models": 0,
+    "source_sha256": "437e4d7ef132914d782529ebe5d4c3c67c3cd6c6b6330840dc9917639cd4cea2"
+  },
+  {
+    "engine": "PentaZen",
+    "version": "20",
+    "files": [
+      "PENTAZEN20/pbrain-PentaZen20-15.exe"
+    ],
+    "archive_sha256": "8de08c0d2e85b829474ef5a6265fcb85512c9ca3d7d71ec92d028997077cf45b",
+    "models": 0,
+    "source_sha256": "5c21c6ca3a1e864ef325b0a0ad298ebeafa989f0ad3307a013edfacf3cd3914b"
+  },
+  {
+    "engine": "PentaZen",
+    "version": "21",
+    "files": [
+      "PENTAZEN21.15/pbrain-PentaZen21_15.exe"
+    ],
+    "archive_sha256": "b36ccfb5760086c147bfd4edb3b07b92b3617cb8993d150c1d187df4ce0430e1",
+    "models": 0,
+    "source_sha256": "3124ef255ff4e5235e574d6aabfaf1a198e7a0ac2b6d747375ded6496eb1753b"
+  },
+  {
+    "engine": "PentaZen",
+    "version": "NN 22 · AVX2",
+    "files": [
+      "PENTAZENNN22_AVX2/pbrain-PentaZenNN22_avx2.exe",
+      "PENTAZENNN22_AVX2/model-pentazen-15s.bin.gz",
+      "PENTAZENNN22_AVX2/model-pentazen-15r.bin.gz"
+    ],
+    "archive_sha256": "aa622b1049ec02c1ca6cc15f953b11eb14885c9a84af9c2a5d59d6de3905fbdd",
+    "models": 2,
+    "source_sha256": "b49e847f8b76b77a32109f6279be938bcf0aa4886e6aa8a76b4ee31f7e5a2aea"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "18",
+    "files": [
+      "RAPFI18/pbrain-rapfi.exe"
+    ],
+    "archive_sha256": "41fd658604357195f4ebca93fcfd04fccb1358cb97fce4b7e5f40705522b2ae4",
+    "models": 0,
+    "source_sha256": "a4fe6dd1143ed14ccb5737296bf1314250bfed7a105d97456be85a9e703c19a7"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "19",
+    "files": [
+      "RAPFI19/pbrain-rapfi19.exe"
+    ],
+    "archive_sha256": "eb8820a9d7082885530691ca2559ea3ec1f44850e7848fea1f46c29b1cf1eabe",
+    "models": 0,
+    "source_sha256": "c01811a65876e9543a54629afc4585bc2a01c6118f8a138bb05c84a380466438"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "21",
+    "files": [
+      "RAPFI21/pbrain-rapfi21.exe"
+    ],
+    "archive_sha256": "aa96339cdaa32074a37755a79ce22ec1e830acdfda5a1385227579e06a0910a4",
+    "models": 0,
+    "source_sha256": "0c456be77553cdb2b7c9e14746fb0e10a071c027ea599d06c16d88ab2aac03a7"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "23 · Mix7",
+    "files": [
+      "RAPFI23/pbrain-rapfi.exe",
+      "RAPFI23/mix7freestyle_bs15.bin.lz4"
+    ],
+    "archive_sha256": "5f5f5139753a65a858a37521aca7808fd100362511af139da9d019b82491b29a",
+    "models": 1,
+    "source_sha256": "35e7daa22a59ce3fb8d50bce5e68d7d5d74776b3f90466dcd5c9a305e079f2bc"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "23 · Mix7 · other rules",
+    "archive_sha256": "5f5f5139753a65a858a37521aca7808fd100362511af139da9d019b82491b29a",
+    "files": [
+      "RAPFI23/pbrain-rapfi.exe",
+      "RAPFI23/mix7freestyle_bsmix.bin.lz4",
+      "RAPFI23/mix7renju_bs15_black.bin.lz4",
+      "RAPFI23/mix7renju_bs15_white.bin.lz4",
+      "RAPFI23/mix7standard_bs15.bin.lz4"
+    ],
+    "models": 4,
+    "source_sha256": "f1a2adfe4bba5c9e55bbe6441233476ce4d7f992036b26340f12144c932b0aa8"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "24 · Mix8",
+    "files": [
+      "RAPFI24/pbrain-rapfi.exe",
+      "RAPFI24/mix8freestyle_bs15.bin.lz4"
+    ],
+    "archive_sha256": "7f20ddcaec04e2b6557c099cbda3810e99baddbcd0a7dd2bf7b5f86b96e66a58",
+    "models": 1,
+    "source_sha256": "7d9c6f2d2d79963d33d7734e43ba267e2d929046e08718872e6fe2d1e3735303"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "24 · Mix8 · other rules",
+    "archive_sha256": "7f20ddcaec04e2b6557c099cbda3810e99baddbcd0a7dd2bf7b5f86b96e66a58",
+    "files": [
+      "RAPFI24/pbrain-rapfi.exe",
+      "RAPFI24/mix8freestyle_bsmix.bin.lz4",
+      "RAPFI24/mix8renju_bs15_black.bin.lz4",
+      "RAPFI24/mix8renju_bs15_white.bin.lz4",
+      "RAPFI24/mix8standard_bs15.bin.lz4"
+    ],
+    "models": 4,
+    "source_sha256": "165b5b85c96bbc703c648be1d38b834bbec709d32b2e7b9355321e9dc18454ee"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "25 · AVX2",
+    "files": [
+      "RAPFI25/pbrain-rapfi_avx2.exe",
+      "RAPFI25/mix9svqfreestyle_bsmix.bin.lz4"
+    ],
+    "archive_sha256": "1db645c0cc3b216bca82223afd504106ec34b889c053d8490da45936b795708f",
+    "models": 1,
+    "source_sha256": "5b63a6adfda694cd69a4e3a797080c0ed5c9cb100e8334c265fb1cd225e7a579"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "25 · AVX512",
+    "files": [
+      "RAPFI25/pbrain-rapfi_avx512.exe",
+      "RAPFI25/mix9svqstandard_bs15.bin.lz4"
+    ],
+    "archive_sha256": "1db645c0cc3b216bca82223afd504106ec34b889c053d8490da45936b795708f",
+    "models": 1,
+    "source_sha256": "ae3fb0d2e111edbad6f81302231ef832cd1558477c4e364ee707c5248344bf60"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "25 · AVX512 VNNI",
+    "archive_sha256": "1db645c0cc3b216bca82223afd504106ec34b889c053d8490da45936b795708f",
+    "files": [
+      "RAPFI25/pbrain-rapfi_avx512vnni.exe",
+      "RAPFI25/mix9svqfreestyle_bsmix.bin.lz4"
+    ],
+    "models": 1,
+    "source_sha256": "48e375b4d8e707d07cbad2a8f9998804f2d3c78280b417fb7fc83fe239f18550"
+  },
+  {
+    "engine": "Rapfi",
+    "version": "25 · VNNI",
+    "files": [
+      "RAPFI25/pbrain-rapfi_avxvnni.exe",
+      "RAPFI25/mix9svqrenju_bs15_black.bin.lz4",
+      "RAPFI25/mix9svqrenju_bs15_white.bin.lz4"
+    ],
+    "archive_sha256": "1db645c0cc3b216bca82223afd504106ec34b889c053d8490da45936b795708f",
+    "models": 2,
+    "source_sha256": "97954f0d2ccb8b412131d02e716c027f98714998d479491d60421757e200fac2"
+  },
+  {
+    "engine": "SlowRenju",
+    "version": "15",
+    "files": [
+      "SLOWRENJU15/pbrain-SlowRenju15.exe"
+    ],
+    "archive_sha256": "c99f8100ebdb1b7934cbcfc387f0e7bd7bf3d87ee6e98d0d0ca111dd4713aaec",
+    "models": 0,
+    "source_sha256": "0c8f46a0ac19a07648b6229e7346df6cfb453ee0beb588023890199f4a87df6c"
+  },
+  {
+    "engine": "SlowRenju",
+    "version": "16",
+    "files": [
+      "SLOWRENJU16/pbrain-SlowRenju16_x64.exe"
+    ],
+    "archive_sha256": "cb14adf920607179bb347f63a62c98993035986e6008e77a7b72fecdf3ce5d9d",
+    "models": 0,
+    "source_sha256": "04df7c8623eec0f39404a3ae12513733de48b3f4c077ca6e4644e801a0a42f36"
+  },
+  {
+    "engine": "SlowRenju",
+    "version": "17",
+    "files": [
+      "SLOWRENJU17/pbrain-SlowRenju17.exe"
+    ],
+    "archive_sha256": "032e16e19022644766e375825ef9ce22edaf05fe178c1d209f9505cefb27cde4",
+    "models": 0,
+    "source_sha256": "1ef782752ea781242deacf07a17151bf08e53c5168ff7ebafafcdc9e585897b1"
+  },
+  {
+    "engine": "SlowRenju",
+    "version": "18",
+    "files": [
+      "SLOWRENJU18/pbrain-SlowRenju18.exe"
+    ],
+    "archive_sha256": "b3903a6dd25a78d15362a0ac2a6120d55da86f9faac42b88a03eb4ee70c32958",
+    "models": 0,
+    "source_sha256": "600fdefda79f37910726843310d3de8ed2790e485b56c7495563dca5cd26a3f4"
+  },
+  {
+    "engine": "SlowRenju",
+    "version": "19",
+    "files": [
+      "SLOWRENJU19/pbrain-SlowRenju19.exe"
+    ],
+    "archive_sha256": "1af740f54bb57cf64134c23a370bdf93604d094cfbeb673d4de67d7d5d41e591",
+    "models": 0,
+    "source_sha256": "a47b213cd70885810d154eb2913b09008690fe546a61b7bca4d3ce6b80c1a92d"
+  },
+  {
+    "engine": "SlowRenju",
+    "version": "20",
+    "files": [
+      "SLOWRENJU20/pbrain-SlowRenju_x64.exe"
+    ],
+    "archive_sha256": "c5fa6d1c6df424d5d8717cb6f40db4cf51b97de75405b9bab0394f22a12fb496",
+    "models": 0,
+    "source_sha256": "4ea41c4df5a15000fc0e8815f4547e5a50706e358596dd4540e1655dbe588157"
+  },
+  {
+    "engine": "Stahlfaust",
+    "version": "16",
+    "files": [
+      "STAHLFAUST16/pbrain-Stahlfaust.exe"
+    ],
+    "archive_sha256": "4f819e69532885be9b4fbfa1f86508f18784d087e519404bd5278b4615567b8e",
+    "models": 0,
+    "source_sha256": "22666008d31f506f67acaf9db1eb43305460ffc3d0b3e71ef4c709f681976929"
+  },
+  {
+    "engine": "XL",
+    "version": "16",
+    "files": [
+      "XL16/pbrain-xl.exe"
+    ],
+    "archive_sha256": "aa1ef70d07274d95d94fd1ec8c7f64f095ea5d74e72e5ec2c4a15cf1f46c628d",
+    "models": 0,
+    "source_sha256": "1d249dff98a49d34e0e7e4ceba533f039513f708dd13d36433435f1343aab466"
+  }
+]

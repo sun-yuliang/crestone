@@ -125,6 +125,7 @@ SIGNALS = {
     "function": ("函数指纹", "Function fingerprints"),
     "graph": ("控制流图邻域", "Control-flow neighbourhoods"),
     "call": ("调用关系", "Call edges"),
+    "wide": ("长整数常量", "Wide numeric constants"),
     "constant": ("特征常量", "Characteristic constants"),
     "chunk": ("代码块", "Code chunks"),
     "literal": ("指令引用的常量", "Referenced literals"),
@@ -132,7 +133,8 @@ SIGNALS = {
 }
 
 
-def match(peer, pair):
+def match(peer, pair, component="score"):
+    score = getattr(pair, component)
     evidence = pair.evidence["code"]
     stats = evidence.get("stats", {})
     return {
@@ -145,23 +147,27 @@ def match(peer, pair):
         "overall": percentage(evidence.get("overall")),
         "core": percentage(evidence.get("core")),
         "peer": peer,
-        "score": percentage(pair.score),
+        "score": percentage(score),
+        "component": component,
+        "leading": "both" if pair.code == pair.weights else "code" if pair.score == pair.code else "weights",
         "code": percentage(pair.code),
         "weights": percentage(pair.weights),
         "evidence": pair.evidence,
-        "review": pair.score > REVIEW_PERCENT / 100,
-        "high": pair.score > HIGH_PERCENT / 100,
+        "review": score > REVIEW_PERCENT / 100,
+        "high": score > HIGH_PERCENT / 100,
     }
 
 
-def results(project, query, page=None):
+def results(project, query, page=None, component="score"):
     # Only resolve peers and evidence for the current page. Ranking uses the
-    # stored unrounded maximum on either side of the unordered pair.
+    # selected unrounded score on either side of the unordered pair.
     key = project.key
-    saved = valid_pairs(key).filter(score__isnull=False)
+    if component not in ("score", "code", "weights"):
+        component = "score"
+    saved = valid_pairs(key).filter(**{f"{component}__isnull": False})
 
     def highest(side):
-        top = saved.filter(**{side: OuterRef("profile__pk")}).order_by("-score").values("score")[:1]
+        top = saved.filter(**{side: OuterRef("profile__pk")}).order_by(f"-{component}").values(component)[:1]
         return Coalesce(Subquery(top, output_field=FloatField()), Value(-1.0))
 
     current = (
@@ -206,7 +212,7 @@ def results(project, query, page=None):
         )
         .defer("first__features", "second__features", "first__version__sketch", "second__version__sketch")
     )
-    for pair in pairs.order_by("-score", "-id").iterator(chunk_size=64):
+    for pair in pairs.order_by(f"-{component}", "-id").iterator(chunk_size=64):
         for subject, peer in ((pair.first, pair.second), (pair.second, pair.first)):
             v = selected.get(subject.pk)
             if not v or len(v.matches) == LIMIT:
@@ -215,7 +221,7 @@ def results(project, query, page=None):
             if (subject.pk, engine) in seen or engine == v.engine_id:
                 continue
             seen.add((subject.pk, engine))
-            v.matches.append(match(peer, pair))
+            v.matches.append(match(peer, pair, component))
 
     checking = pending_versions(key).exists()
     if checking:

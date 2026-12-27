@@ -7,12 +7,13 @@ from dataclasses import dataclass
 
 import pefile
 from elftools.elf.elffile import ELFFile
+from iced_x86 import Decoder
 
 # Use exact library families, not a blanket exclusion of all shared objects.
 RUNTIME = re.compile(
     r"^(?:lib(?:c|m|dl|pthread|gcc_s|gomp|stdc\+\+|atomic|omp|lz4|z|zstd|zip|crypto|ssl|openblas|cuda|cudnn|"
-    r"torch(?:_cpu)?|onnxruntime(?:_providers_\w+)?)|onnxruntime|msvcp\d+.*|vcruntime\d+.*|ucrtbase|zlib\w*|"
-    r"ld-linux-x86-64)(?:[-.]\d+)*\.(?:dll|so(?:\.\d+)*)$",
+    r"sqlite3|curl|png\d*|jpeg|gfortran|quadmath|tbb\d*|winpthread|gcc_s_seh|torch(?:_cpu)?|onnxruntime(?:_providers_\w+)?)|onnxruntime|msvcp\d+.*|vcruntime\d+.*|ucrtbase|zlib\w*|"
+    r"ld-linux-x86-64|zip|msvcr\d+|zlibwapi)(?:[-.]\d+)*\.(?:dll|so(?:\.\d+)*)$",
     re.IGNORECASE,
 )
 LIB_SYMBOL = re.compile(
@@ -36,6 +37,29 @@ RUNTIME_LITERAL = re.compile(
 LITERALS = re.compile(rb"[\x20-\x7e\n\r\t]{12,160}\x00")
 
 
+TERMINATE = (
+    b"terminate called after throwing an instance",
+    b"terminate called without an active exception",
+    b"terminate called recursively",
+)
+
+
+def runtime_range(section):
+    """Bound the GNU archive tail only on corroborated references, never on raw strings."""
+    if not section.probe or section.bits != 64 or not {-2, -3, -4} <= set(section.references.values()):
+        return None
+    start = section.probe[0]
+    sites = {}
+    for ins in Decoder(64, section.body, ip=section.address):
+        if ins.ip >= start and ins.is_ip_rel_memory_operand:
+            key = section.references.get(ins.ip_rel_memory_address, 0)
+            if key < -1:
+                sites[key] = ins.ip
+                if len(sites) == 3 and ins.ip - min(sites.values()) < 1024:
+                    return start, min(sites.values())
+    return None
+
+
 def data_references(segments):
     from .sketch import hash64
 
@@ -44,7 +68,7 @@ def data_references(segments):
         for match in LITERALS.finditer(data):
             value = match[0]
             if RUNTIME_LITERAL.search(value):
-                key = -1
+                key = next((-2 - i for i, msg in enumerate(TERMINATE) if value.startswith(msg)), -1)
             elif not re.search(rb"[A-Za-z]{4}", value) or re.search(rb"__|\.cpp|\.h:|_Z|[\\/].*[\\/]", value):
                 continue
             else:
@@ -63,6 +87,11 @@ class Section:
     ignored: set[int]
     bits: int
     references: dict[int, int]
+    # Probes cover a separate, application-biased range in binaries where
+    # statically linked runtimes can dwarf the author's entire program.
+    probe: tuple[int, int] | None = None
+    library: bool = False
+    managed: bool = False
 
 
 def unwind_starts(elf):
@@ -86,6 +115,9 @@ def elf_sections(blob):
     dynamic = elf.get_section_by_name(".dynamic")
     if dynamic and any(RUNTIME.fullmatch(tag.soname) for tag in dynamic.iter_tags("DT_SONAME")):
         return
+    entry = elf["e_entry"]
+    library = elf["e_type"] == "ET_DYN" and not entry
+    static = entry and not elf.get_section_by_name(".interp")
     starts = set(unwind_starts(elf))
     ignored = set()
     for table in (elf.get_section_by_name(".symtab"), elf.get_section_by_name(".dynsym")):
@@ -115,8 +147,19 @@ def elf_sections(blob):
         addr, size = part["sh_addr"], part["sh_size"]
         if part["sh_flags"] & 0x800 or size > len(blob):
             raise ValueError("Invalid executable section")
+        probe = None
+        if static and addr <= entry < addr + size:
+            # Skip the startup stub and cold exception handlers before _start.
+            probe = (entry + 256, entry + 24576)
         yield Section(
-            addr, part.data(), sorted(x for x in starts if addr <= x < addr + size), ignored, elf.elfclass, refs
+            addr,
+            part.data(),
+            sorted(x for x in starts if addr <= x < addr + size),
+            ignored,
+            elf.elfclass,
+            refs,
+            probe,
+            library,
         )
 
 
@@ -130,6 +173,18 @@ def pe_sections(blob):
         name_rva = pe.get_dword_at_rva(exports[0].VirtualAddress + 12)
         if name_rva and RUNTIME.fullmatch((pe.get_string_at_rva(name_rva, 128) or b"").decode("ascii", "ignore")):
             return
+    entry = pe.OPTIONAL_HEADER.AddressOfEntryPoint
+    library = bool(pe.FILE_HEADER.Characteristics & 0x2000)
+    if len(exports) > 14 and exports[14].VirtualAddress:
+        # CLI bytecode is not x86. Keep only IL bytes before metadata, never
+        # decode the managed resources or metadata as native instructions.
+        header = exports[14].VirtualAddress
+        metadata = pe.get_dword_at_rva(header + 8)
+        start = header + exports[14].Size
+        if not metadata or not 0 < metadata - start <= len(blob):
+            raise ValueError("Invalid CLI header")
+        yield Section(start, pe.get_data(start, metadata - start), [], set(), 0, {}, library=library, managed=True)
+        return
     bits = 64 if pe.FILE_HEADER.Machine == 0x8664 else 32
     starts = set()
     if bits == 64:
@@ -147,4 +202,20 @@ def pe_sections(blob):
         if part.Characteristics & 0x20000000:
             addr = part.VirtualAddress
             body = part.get_data(length=min(part.Misc_VirtualSize or part.SizeOfRawData, part.SizeOfRawData))
-            yield Section(addr, body, sorted(x for x in starts if addr <= x < addr + len(body)), set(), bits, refs)
+            probe = None
+            if addr <= entry < addr + len(body):
+                # MSVC commonly links CRT code near and beyond its entry point.
+                # MinGW has its startup stub first, followed by user objects.
+                start = addr if entry - addr >= 4096 else entry + 1024
+                end = entry if start == addr else addr + len(body)
+                probe = (start, min(start + 24576, end))
+            yield Section(
+                addr,
+                body,
+                sorted(x for x in starts if addr <= x < addr + len(body)),
+                set(),
+                bits,
+                refs,
+                probe,
+                library,
+            )

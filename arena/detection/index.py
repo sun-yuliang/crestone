@@ -1,8 +1,6 @@
 """Incremental candidate selection. A complete profile is immutable within a revision."""
 
 import hashlib
-import json
-import zlib
 
 from django.db import transaction
 from django.db.models import Count, F, Q
@@ -11,6 +9,7 @@ from arena.models import Comparison, Posting, StaticProfile, Version
 from worker.fairness import content_digest
 
 from . import CANDIDATES, REVIEW_PERCENT, REVISION
+from .codec import decode, encode
 
 
 def terms(features):
@@ -18,37 +17,39 @@ def terms(features):
     if code:
         for digest in {code["digest"], *code.get("modules", ())}:
             yield "exact_code", digest
-        for key, size in (
-            ("sequence", 160),
-            ("chunk", 64),
-            ("graph", 64),
-            ("function", 32),
-            ("constant", 32),
-            ("call", 32),
-            ("literal", 64),
-            ("co_ref", 64),
+        # The compact prefixes are only for retrieval. Verification uses all 64 bits.
+        for key, tag, size in (
+            ("sequence", "s", 96),
+            ("chunk", "b", 32),
+            ("graph", "g", 48),
+            ("function", "f", 24),
+            ("call", "c", 16),
+            ("literal", "l", 48),
+            ("co_ref", "r", 48),
+            ("wide", "w", 16),
         ):
             for value in code.get(key, [])[:size]:
-                yield "code", f"{key}:{value:x}"
+                yield "code", f"{tag}{value & 0xFFFFFFFFFFFF:x}"
+        if code.get("functions"):
+            for value in (code.get("probe") or code.get("sequence", []))[:32]:
+                yield "code", f"p{value & 0xFFFFFFFFFFFF:x}"
     if weights:
         for digest in weights["digests"]:
             yield "exact_weight", digest
-        for value in weights["chunk"][:128]:
+        for value in weights["chunk"][:64]:
             yield "weights", f"b{value:x}"
         # Disjoint projections give slightly perturbed numbers a second chance.
         for shift in (0, 32):
             values = {(n >> shift) & 0xFFFFFFFF for n in weights["number"]}
-            for value in sorted(values)[:128]:
+            for value in sorted(values)[:80]:
                 yield "weights", f"n{shift}:{value:x}"
-        for value in weights["shape"][:8]:
-            yield "weights", f"s{value:x}"
 
 
 def unpack(profile):
-    return json.loads(zlib.decompress(profile.features))
+    return decode(profile.features)
 
 
-def candidates(profile, limit=CANDIDATES):
+def candidates(profile, limit=None):
     peers = (
         Posting.objects.filter(
             profile__project=profile.project,
@@ -80,7 +81,27 @@ def candidates(profile, limit=CANDIDATES):
                 .annotate(hits=Count("*"))
                 .order_by("-hits", "-profile_id")
             )
-            found.update(ranked.values_list("profile_id", flat=True)[:limit])
+            if limit is not None:
+                # Hard cutoffs are exposed for recall experiments only.
+                found.update(ranked.values_list("profile_id", flat=True)[:limit])
+                continue
+            # Keep corroborated matches even if one prolific family fills the
+            # weak-candidate budget. A lone shape/constant cannot nominate a model.
+            support = (
+                Q(term__startswith="n")
+                if kind == "weights"
+                else (Q(term__startswith="r") | Q(term__startswith="p"))
+            )
+            ranked = ranked.annotate(support=Count("id", filter=support))
+            if kind == "code":
+                ranked = ranked.filter(hits__gte=2)
+            for rank, (pk, hits, anchors) in enumerate(
+                ranked.values_list("profile_id", "hits", "support").iterator(chunk_size=128)
+            ):
+                if rank >= CANDIDATES and hits < 8:
+                    break
+                if rank < CANDIDATES or anchors >= 8:
+                    found.add(pk)
     return found
 
 
@@ -118,7 +139,12 @@ def compare(left, right):
     if "weights" in failures:
         model["failed"] = True
     score = max((x for x in (code, weights) if x is not None), default=None)
-    return {"code": code, "weights": weights, "score": score, "evidence": {"code": program, "weights": model}}
+    return {
+        "code": code,
+        "weights": weights,
+        "score": score,
+        "evidence": {"revision": REVISION, "code": program, "weights": model},
+    }
 
 
 def refresh_flags(project, profiles):
@@ -136,7 +162,7 @@ def refresh_flags(project, profiles):
 @transaction.atomic
 def persist(*, project, author, source, features, version=None, reference="", label=""):
     state = "failed" if features is None else "ready" if any(features.values()) else "empty"
-    payload = zlib.compress(json.dumps(features, separators=(",", ":")).encode(), 1)
+    payload = encode(features)
     existing = StaticProfile.objects.filter(project=project, version=version)
     if version is None:
         existing = existing.filter(reference=reference, label=label)

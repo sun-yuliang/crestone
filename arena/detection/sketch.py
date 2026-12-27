@@ -54,8 +54,8 @@ def sample(values, count=LIMIT):
 def overlap(a, b):
     """Compare only the common sampling range when either side was truncated."""
     cutoff = min(a[-1] if len(a) == LIMIT else MASK, b[-1] if len(b) == LIMIT else MASK)
-    left = {k for k in a if k <= cutoff}
-    right = {k for k in b if k <= cutoff}
+    left = set(a) if not a or a[-1] <= cutoff else {k for k in a if k <= cutoff}
+    right = set(b) if not b or b[-1] <= cutoff else {k for k in b if k <= cutoff}
     common = len(left & right)
     small = min(len(left), len(right))
     return {
