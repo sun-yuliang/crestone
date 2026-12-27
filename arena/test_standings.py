@@ -1,4 +1,5 @@
 from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
@@ -6,6 +7,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from .ladder import claim, settle, update_ratings
+from .matching import estimate
 from .models import Engine, Game, Job, Opening, RatingPoint, Version
 from .testing import activate, queue_update, sample_game, seed_book, validation
 
@@ -194,11 +196,19 @@ class StandingsTests(TestCase):
         self.leg(self.c, "white", 50, 90)
         self.reserve(self.a, self.b, 1)
         self.leg(self.a, "white")
-        prior = Engine.objects.get(pk=self.a.engine_id).rating
+        old = Engine.objects.get(pk=self.a.engine_id)
+        prior = old.rating
         self.assertNotEqual(prior, 1500)
         self.assertEqual(self.client.get("/").context["total"], 4)
-        new = self.replace(self.a)
-        self.assertEqual((new.engine.match_prior, new.engine.rating), (prior, 1500))
+
+        # Hold the opponent fixed for the archive assertions below.
+        def versus_b(ratings, *_):
+            return self.b.pk, max(ratings)
+
+        with patch("arena.ladder.choose_pair", side_effect=versus_b):
+            new = self.replace(self.a)
+        self.assertEqual(new.engine.match_prior, estimate(prior, old.match_prior, old.games))
+        self.assertEqual(new.engine.rating, 1500)
         self.assertEqual(new.engine.games, 0)
         self.assertIsNone(new.engine.step_ms)
         self.assertFalse(Job.objects.filter(finished=None, first=self.a).exists())

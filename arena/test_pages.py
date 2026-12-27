@@ -154,6 +154,8 @@ class CompetitionPagesTests(TestCase):
                     "每方整局共用 60 秒",
                     "换色两局都通过复核",
                     "1 胜 1 和的胜率是 75%",
+                    "隐藏分不计入公开 Elo",
+                    "1660 和 1340",
                 ),
             ),
             (
@@ -164,6 +166,8 @@ class CompetitionPagesTests(TestCase):
                     "60 seconds for the entire game",
                     "verified two-game pairs",
                     "One win and one draw give 75%",
+                    "Private estimates never enter public Elo",
+                    "1660 and 1340",
                 ),
             ),
         ):
