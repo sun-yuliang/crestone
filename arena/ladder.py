@@ -1,6 +1,6 @@
 import re
 from datetime import UTC, datetime, timedelta
-from random import choice, choices
+from random import choice
 from uuid import uuid4
 
 from django.conf import settings
@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from worker.gomoku import LIMIT, SIZE, Fault, opening_board, place
 
-from .matching import WAIT_ROUNDS, pair_weights
+from .matching import WAIT_ROUNDS, choose_pair, estimate, forecasts
 from .messages import checked_practice, validated_reports
 from .models import (
     RESULT_FIELDS,
@@ -36,7 +36,7 @@ def locked_engines(project):
     return Engine.objects.select_for_update().filter(project=project, active__isnull=False).order_by("id")
 
 
-def schedule(project, engines, *, replacement=None, slot=None):
+def schedule(project, engines, *, slot=None):
     openings = list(Opening.objects.filter(project=project, active=True).values_list("pk", flat=True))
     if not openings or len(engines) < 2:
         return
@@ -58,17 +58,10 @@ def schedule(project, engines, *, replacement=None, slot=None):
         if reserved >= len(openings):
             full.add((a, b))
     recent = list(matches.order_by("-pk").values_list("first_id", "second_id")[: WAIT_ROUNDS * len(engines)])
-    weights = pair_weights(ratings, priors, played, pending, full, recent)
-    # When no slot was freed at publication, prioritize the new release
-    # on its first normal assignment. Keep the usual weights for opponents.
-    if replacement is None:
-        seen = {v for pair in played.keys() | pending.keys() for v in pair}
-        replacement = max((v for v in ratings if v not in seen and priors[v] is not None), default=None)
-    if replacement is not None:
-        weights = {pair: w for pair, w in weights.items() if replacement in pair}
-    if not weights:
+    pair = choose_pair(ratings, priors, played, pending, full, recent)
+    if pair is None:
         return
-    a, b = choices(list(weights), weights=weights.values())[0]
+    a, b = pair
     used = set(matches.filter(first_id=a, second_id=b).values_list("opening_id", flat=True))
     key = choice([k for k in openings if k not in used])
     return Job.objects.create(first_id=a, second_id=b, opening_id=key, slot=slot)
@@ -186,15 +179,28 @@ def validate_record(game, opening):
     }
 
 
-def update_ratings(engines):
+def prediction_state(engine):
+    return engine.rating, engine.match_prior, engine.games
+
+
+def update_ratings(engines, *, completed=()):
     """Rebuild all standings from one result set under the project's engine locks."""
     active = {e.active_id: e for e in engines if e.active_id}
-    fields = ("rating", *RESULT_FIELDS)
+    fields = ("match_prior", *RESULT_FIELDS)
 
     def snapshot(engine):
         return tuple(getattr(engine, name) for name in fields)
 
     previous = {v: snapshot(e) for v, e in active.items()}
+    if completed:
+        # Only a newly settled color swap advances the two rolling forecasts.
+        pair_scores = {}
+        for game in completed:
+            add_score(pair_scores, game.black_id, game.white_id, game.result)
+        ((a, b),) = pair_scores
+        left, right = active[a], active[b]
+        points = pair_scores[a, b][0]
+        left.match_prior, right.match_prior = forecasts(prediction_state(left), prediction_state(right), points)
     for engine in active.values():
         for name in RESULT_FIELDS:
             setattr(engine, name, 0)
@@ -219,13 +225,20 @@ def update_ratings(engines):
         active[white].add_result("white", result, w_ms, w_moves, n)
         add_score(scores, black, white, result, n)
     fitted = fit_ratings(scores)
-    changed = []
+    changed, ratings_only = [], []
     for version, engine in active.items():
+        old_rating = engine.rating
         engine.rating = fitted.get(version, BASE)
         if snapshot(engine) != previous[version]:
             changed.append(engine)
+        elif engine.rating != old_rating:
+            ratings_only.append(engine)
+    # Most opponents move on the ladder without playing. Avoid generating
+    # CASE clauses for six unchanged fields per opponent under the project lock.
     if changed:
-        Engine.objects.bulk_update(changed, fields)
+        Engine.objects.bulk_update(changed, ("rating", *fields))
+    if ratings_only:
+        Engine.objects.bulk_update(ratings_only, ["rating"])
 
 
 def record_history(job, games):
@@ -286,14 +299,14 @@ def publish(candidate):
         number = engine.versions.filter(status="passed").count() + 1
         candidate.label = f"v{number}"
     candidate.save(update_fields=["status", "label", "fingerprint", "play_check"])
-    engine.match_prior = engine.rating if engine.active_id else None
+    engine.match_prior = estimate(*prediction_state(engine)) if engine.active_id else None
     engine.active = candidate
     engine.save(update_fields=["active", "match_prior"])
     update_ratings(engines)
     if slot and not settings.QUEUE_DRAIN_FILE.is_file():
         # Reserve the first vacated slot now. Other slots may claim it too
         # until a worker obtains a lease, including after a worker restart.
-        schedule(engine.project, [e for e in engines if e.active_id], replacement=candidate.pk, slot=slot)
+        schedule(engine.project, [e for e in engines if e.active_id], slot=slot)
     schedule_comparisons(engine.project)
     return old or 0
 
@@ -397,7 +410,7 @@ def settle(pk, lease, data, *, activated=None):
     job.save(update_fields=["finished", "lease", "expires"])
     if second and job.finished:
         played = record_history(job, [previous, current])
-        update_ratings(engines)
+        update_ratings(engines, completed=(previous, current))
         RatingPoint.objects.bulk_create(
             [
                 RatingPoint(version_id=e.active_id, games=played[e.active_id].games, rating=e.rating)

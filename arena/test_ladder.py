@@ -408,7 +408,7 @@ class LadderTests(TestCase):
         self.assertEqual(settle(job.pk, str(second.lease), result), 409)
         a.refresh_from_db()
         b.refresh_from_db()
-        self.assertAlmostEqual(a.rating - b.rating, 190.848502, places=5)
+        self.assertAlmostEqual(a.rating - b.rating, 139.629598, places=5)
         self.assertAlmostEqual(a.rating + b.rating, 3000)
         self.assertEqual(a.active.rate, "75.0%")
         self.assertEqual(b.rate, "25.0%")

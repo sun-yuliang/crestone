@@ -76,6 +76,7 @@ class Engine(Results):
     # Historical membership data never grants access to packages or submissions.
     members = models.ManyToManyField(User, related_name="teams", blank=True)
     rating = models.FloatField(default=1500)
+    # Private prediction for the next match, initialized from the preceding release.
     match_prior = models.FloatField(null=True)
     active = models.OneToOneField("Version", null=True, related_name="+", on_delete=models.PROTECT)
 
