@@ -3,11 +3,12 @@ Crestone / {{ project.key }} / local AI Agent instructions
 1. Work in the user's workspace. Build a competition-ready Gomoku engine or adapt the user's own original engine. {% include "originality_rule.html" with en=True %} General ideas and libraries are fine. Authors can enter their own open-source work. If provenance or permission is unclear, ask before uploading. Static code and model similarity scores and aggregate evidence for accepted versions are public. Identical file contents are checked against every previous accepted version of this engine at submission. Never resubmit a repackaged duplicate.
 {% include "originality_warning.html" with plain=True en=True %}
 
-2. Target Linux x86-64, baseline x86-64 (SSE2), /bin/sh available. No -march=native.
+2. Target Linux x86-64, baseline x86-64 (SSE2), /bin/sh available. Executing an instruction the sandbox does not support can crash the engine.
 {% if runtime %}Match environment: {{ runtime.system }} | {{ runtime.arch }} | {{ runtime.cpu|default:"CPU model unknown" }} | {{ runtime.libc }} | {{ runtime.cpp }}
-Selected instructions: {{ runtime.features|default:"SSE2" }}. Use only confirmed features or provide a baseline fallback.
+Selected CPU features (not exhaustive): {{ runtime.features|default:"SSE2" }}. Verify support for required instructions or provide a baseline fallback.
 {% else %}No recent match environment data. Do not assume AVX2, AVX-512, dynamic libraries or interpreters. Prefer a static build.
-{% endif %}One shared logical CPU per game. Each engine is frozen between replies. Each sandbox has 1 GiB RAM, no swap and 256 file descriptors per process. {% include "task_limit.html" with en=True %} Offline unprivileged gVisor sandbox. Read-only /engine, run ./pbrain, ephemeral /tmp (64 MiB, noexec). Each side has 60000 ms for the whole game, including startup and loading, no increment. Reserve time to reply.
+{% endif %}Tuning for Zen 5c, changing optimization levels, enabling link-time optimization (LTO) or using AVX2 or AVX-512 may improve performance. Results depend on the engine and compiler.
+One shared logical CPU per game. Each engine is frozen between replies. Each sandbox has 1 GiB RAM, no swap and 256 file descriptors per process. {% include "task_limit.html" with en=True %} Offline unprivileged gVisor sandbox. Read-only /engine, run ./pbrain, ephemeral /tmp (64 MiB, noexec). Each side has 60000 ms for the whole game, including startup and loading, no increment. Reserve time to reply.
 
 3. Gomocup Protocol over stdin/stdout. Freestyle 15x15, black first. Five or more consecutive stones win. Alternate colors on the same starting position. x,y from 0,0 top left to 14,14 bottom right. Keep OK and coordinates on their own ASCII lines. End each line with a newline and flush immediately. Send logs to stderr. Remember own moves.
 START 15 -> OK
@@ -39,10 +40,10 @@ Only the first valid line per command per legal move counts. Autoplay holds each
 Validation tests BEGIN, TURN 7,7 and this BOARD in separate processes. Also test repeated TURN locally when possible. STOP if a local test requires running an untrusted binary without isolation.
 Details: {{ origin }}/rules/?project={{ project.key }}#protocol
 
-4. Use any language, project layout and build method. Prefer available tools, then a verified portable toolchain extracted inside the workspace. No system changes, elevation, new services, virtual machines, container installations or blind downloads. Do not install tools without permission. When no suitable compiler exists, the portable Zig 0.14.1 release is a tested option for standard C/C++: read https://ziglang.org/download/index.json, choose the host OS and CPU archive, check its SHA-256 against the published shasum, extract locally and invoke the binary by path. Keep toolchain caches local. The target remains x86_64-linux-musl regardless of the host. Never run unreviewed build scripts with credentials. For C++ release builds, use -O3 for optimization and -DNDEBUG to disable standard assertions. Keep required work outside assertions. Test the exact build you submit. Examples (choose one). Create a fresh, empty stage/ first.
-- Existing portable Zig, Windows/macOS/Linux: zig c++ -target x86_64-linux-musl -static -O3 -DNDEBUG -std=c++20 main.cpp -o stage/pbrain
-- Linux x86-64 with static libraries: g++ -std=c++20 -O3 -DNDEBUG -march=x86-64 -static main.cpp -o stage/pbrain
-- Pure Go: set GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 for go build -o stage/pbrain .
+4. Use any language and existing tools (Windows can use WSL 2). No system changes, elevation, new services, VMs, containers or blind downloads. Ask before installing tools. Never run unreviewed build scripts with credentials. Keep required work outside assertions. Test the exact build you submit on a compatible CPU.
+Linux x86-64 starting points. Create an empty stage/ and choose one.
+- C++ with static libraries: g++ -std=c++20 -O3 -DNDEBUG -march=x86-64 -static main.cpp -o stage/pbrain
+- Pure Go: GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -o stage/pbrain .
 Script entries need LF, a shebang and a working interpreter. Bundle missing dependencies. Windows PE and macOS Mach-O builds do not run here.
 Pack only authorized runtime files, never source trees, keys, logs, local configuration, history or training data. engine.tar.gz <=256 MiB compressed, <=1 GiB extracted, <=4096 entries. Root executable pbrain (0755). Regular files/directories only, relative paths <=512 characters and <=24 levels. No "..", backslashes, sparse files, devices or links.
 

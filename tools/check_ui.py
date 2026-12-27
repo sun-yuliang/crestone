@@ -572,9 +572,11 @@ class BrowserTests(StaticLiveServerTestCase):
         self.visit(page, "/studio/")
         self.assertIn("/login/", page.url)
         self.visit(page, "/guide/")
+        expect(page.locator("#runtime .terms + .build-tip > strong")).to_be_visible()
         for button in page.locator("button[data-copy]").all():
             button.click()
             self.assertTrue(page.evaluate("window.copied.includes('/agent.txt')"))
+            self.assertTrue(page.evaluate("window.copied.includes('沙箱指令集')"))
         page.evaluate("() => {navigator.clipboard.writeText = async () => {throw Error()}}")
         page.click("#copy-prompt")
         expect(page.locator(".copy-help").first).to_be_visible()
