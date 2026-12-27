@@ -10,19 +10,39 @@ from pefile import PEFormatError
 
 from worker.unpack import MAX_BYTES, MAX_ENTRIES, entries
 
-from .code import Code
+from .code import MAX_TEXT, Code
 from .native import RUNTIME
-from .weights import MAX_MODEL, Weights
+from .source import SUFFIXES
+from .stream import GzipInput
+from .weights import GZIP, MAX_MODEL, Weights
 
 PART = re.compile(r"^(.+?)(?:[._-]part[._-]?|[._-])([0-9]{1,5})(\.(?:bin|onnx|weights|gz|lz4))?$", re.IGNORECASE)
 
 
+def read_input(name, file, size):
+    if size > MAX_MODEL:
+        raise ValueError("Model budget exceeded")
+    if size >= 4 << 20 and not PART.fullmatch(name):
+        prefix = file.read(3)
+        if prefix == GZIP:
+            return GzipInput(prefix, file, size)
+        # Streaming tar members cannot seek backwards. Read the tail into one buffer.
+        data = bytearray(size)
+        data[:3] = prefix
+        for pos in range(3, size, 1 << 20):
+            n = min(1 << 20, size - pos)
+            block = file.read(n)
+            if len(block) != n:
+                raise ValueError("Truncated member")
+            data[pos : pos + n] = block
+        return data
+    return file.read()
+
+
 def members(source):
     for item, file in entries(source):
-        if item.size > MAX_MODEL:
-            raise ValueError("Model budget exceeded")
         if file is not None:
-            yield item.name, file.read()
+            yield item.name, read_input(item.name, file, item.size)
 
 
 def joined(files):
@@ -47,11 +67,18 @@ def joined(files):
 
 
 def extract(files):
-    code, weights = Code(), Weights()
+    code, libraries, weights = Code(), Code(), Weights()
+    skipped = library_count = 0
     failures = set()
     for name, data in joined(files):
         path = PurePosixPath(name.lower())
         if not data:
+            continue
+        if isinstance(data, GzipInput):
+            try:
+                weights.stream(data, path.name)
+            except (KeyError, AttributeError, ValueError, TypeError, RuntimeError, zlib.error, struct.error):
+                failures.add("weights")
             continue
         native = data.startswith((b"\x7fELF", b"MZ"))
         if not native and RUNTIME.match(path.name):
@@ -63,23 +90,36 @@ def extract(files):
             except (ELFError, PEFormatError, ValueError, IndexError, struct.error):
                 failures.add("code")
             else:
-                code.include(unit)
-                if not unit.parts and RUNTIME.match(path.name):
+                if not unit.parts:
+                    skipped += 1
                     continue
+                if unit.library:
+                    library_count += 1
+                    libraries.include(unit)
+                else:
+                    code.include(unit)
         elif (
-            data.startswith(b"#!")
-            or path.suffix in {".py", ".lua", ".js", ".sh"}
-            or path.name == "pbrain"
-            and b"\0" not in data[:4096]
+            data.startswith(b"#!") or path.suffix in SUFFIXES or path.name == "pbrain" and b"\0" not in data[:4096]
         ):
             if len(data) > 4 << 20:
                 raise ValueError("Script budget exceeded")
-            code.script(data)
+            code.script(data, path.suffix)
+        if code.size + libraries.size > MAX_TEXT:
+            raise OverflowError("Combined code budget exceeded")
         try:
             weights.inspect(data, path.name, native=native)
-        except (ValueError, TypeError, RuntimeError, zlib.error, struct.error):
+        except (KeyError, AttributeError, ValueError, TypeError, RuntimeError, zlib.error, struct.error):
             failures.add("weights")
-    result = {"code": code.finish(), "weights": weights.finish()}
+    # A shared runtime must not turn two different executable entry points
+    # into a whole-program match. Retain a library only for library-only engines.
+    program = code.finish()
+    if not program:
+        program = libraries.finish()
+    else:
+        skipped += library_count
+    if program and skipped:
+        program["omitted_libraries"] = skipped
+    result = {"code": program, "weights": weights.finish()}
     if failures and not any(result.values()):
         raise ValueError("Static analysis failed")
     if failures:

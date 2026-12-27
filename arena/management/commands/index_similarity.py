@@ -25,6 +25,8 @@ def import_reference(project, root, entry):
     if not paths or any(not p.is_relative_to(root) or not p.is_file() for p in paths):
         raise ValueError("Missing reference artifact or path outside reference root")
     source = source_key(paths)
+    if entry.get("source_sha256", source) != source:
+        raise ValueError("Reference content changed")
     existing = StaticProfile.objects.filter(
         project=project,
         reference=name,
@@ -38,6 +40,10 @@ def import_reference(project, root, entry):
     if existing:
         return complete(existing), False
     features = scan(files=paths)
+    if entry.get("models", 0) > features.get("weights", {}).get("models", 0):
+        raise ValueError("Expected network missing")
+    if entry.get("archive_sha256") and (not features.get("code") or features.get("failures")):
+        raise ValueError("Incomplete public reference")
     if not any(features.values()):
         raise ValueError("Insufficient evidence in reference")
     profile = persist(project=project, reference=name, label=label, features=features, author=author, source=source)
@@ -65,8 +71,14 @@ class Command(BaseCommand):
             if library:
                 try:
                     entries = json.loads(library.read_text(encoding="utf-8-sig"))
-                    for entry in entries:
-                        count, fresh = import_reference(project, root.resolve(), entry)
+                    labels = [(item["engine"], item["version"]) for item in entries]
+                    if len(set(labels)) != len(labels):
+                        raise ValueError("Duplicate reference release")
+                    for number, entry in enumerate(entries, 1):
+                        try:
+                            count, fresh = import_reference(project, root.resolve(), entry)
+                        except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as exc:
+                            raise CommandError(f"Reference #{number} failed ({type(exc).__name__})") from exc
                         written += count
                         added += fresh
                 except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as exc:

@@ -2,7 +2,7 @@
   {% if m.peer.version_id %}{{ m.peer.version.engine.name }} {{ m.peer.version.display_label }}{% else %}{{ m.peer.reference }} {{ m.peer.label }}{% endif %}
 </p>
 <div class="evidence-total{% if m.review %} flagged{% endif %}">
-  <span>{% t "综合相似度" "Overall similarity" %}{% if m.high %} · {% t "高度疑似" "High similarity" %}{% elif m.review %} · {% t "需复核" "Review" %}{% endif %}</span>
+  <span>{% if component == "code" %}{% t "按代码排序" "Ranked by code" %}{% elif component == "weights" %}{% t "按权重排序" "Ranked by weights" %}{% else %}{% t "综合相似度" "Overall similarity" %}{% endif %}{% if m.high %} · {% t "高度相似" "High similarity" %}{% elif m.review %} · {% t "需复核" "Review" %}{% endif %}</span>
   <strong>{{ m.score|floatformat:1 }}%</strong>
 </div>
 <section>
@@ -10,14 +10,24 @@
   {% if m.evidence.code.exact %}
     <p>{% t "有效代码段的完整指纹相同。" "Full fingerprints of the executable code match." %}</p>
   {% elif m.evidence.code.module %}
-    <p>{% t "至少一个有效代码模块的完整指纹相同。" "At least one substantial code module has an identical full fingerprint." %}</p>
+    <p>{% t "一侧的完整程序指纹与另一侧的独立模块一致。" "One full program matches a distinct module in the other release." %}</p>
   {% elif m.code != None %}
+    {% if m.evidence.code.trimmed %}<p>{% t "已排除可识别的静态运行库区域。" "Identified static runtime regions were excluded." %}</p>{% endif %}
+    {% if m.evidence.code.libraries %}<p>{% t "随程序分发的动态库未计入代码分。" "Bundled shared libraries were excluded." %}</p>{% endif %}
+    {% if m.evidence.code.guard.limited %}
+      <p>{% t "入口附近的匹配较少。共享运行库可能抬高整体重合度，已降低结构证据的分值。" "Few features near the entry point match. Shared runtime code may inflate overlap, so structural evidence was discounted." %}</p>
+    {% endif %}
     <dl>
-      <dt>{% t "整体相似度" "Overall code overlap" %}</dt><dd>{{ m.overall|floatformat:1 }}%</dd>
-      <dt>{% t "核心代码包含率" "Core containment" %}</dt><dd>{{ m.core|floatformat:1 }}%</dd>
+      {% if m.evidence.code.guard %}
+        <dt>{% t "入口附近的指令匹配" "Near-entry matches" %}</dt><dd>{{ m.evidence.code.guard.hits }} / {{ m.evidence.code.guard.samples }}</dd>
+      {% endif %}
+      {% if not m.evidence.code.byte_only and not m.evidence.code.guard.limited %}
+      <dt>{% t "双侧特征重合度" "Two-sided feature overlap" %}</dt><dd>{{ m.overall|floatformat:1 }}%</dd>
+      <dt>{% t "较小样本集的重合度" "Smaller-set overlap" %}</dt><dd>{{ m.core|floatformat:1 }}%</dd>
       {% if m.rebuild %}<dt>{% t "重编译相似度" "Rebuild similarity" %}</dt><dd>{{ m.rebuild|floatformat:1 }}%</dd>{% endif %}
+      {% endif %}
       {% if m.contextual %}<dt>{% t "常量引用相似度" "Literal context similarity" %}</dt><dd>{{ m.contextual|floatformat:1 }}%</dd>{% endif %}
-      {% if m.literal %}<dt>{% t "代码块复用分" "Chunk reuse" %}</dt><dd>{{ m.literal|floatformat:1 }}%</dd>{% endif %}
+      {% if m.literal and not m.evidence.code.guard.limited %}<dt>{% t "代码块复用分" "Chunk reuse" %}</dt><dd>{{ m.literal|floatformat:1 }}%</dd>{% endif %}
       {% for item in m.signals %}
         <dt>{% if en %}{{ item.en }}{% else %}{{ item.zh }}{% endif %}</dt>
         <dd>{{ item.hits }} / {{ item.samples }}</dd>
@@ -32,6 +42,7 @@
     <p>{% t "至少一份模型的完整权重指纹相同，已消除压缩方式的影响。" "At least one full model fingerprint matches after decompression." %}</p>
   {% elif m.weights != None %}
     {% with w=m.evidence.weights %}
+      <p>{% if w.basis == "numeric" %}{% t "权重分取自数值窗口匹配，允许小幅变化。" "The score comes from numerical matches allowing small changes." %}{% else %}{% t "权重分取自完全相同的内容块。" "The score comes from identical blocks of weight data." %}{% endif %}</p>
       <dl>
         <dt>{% t "相近数值窗口" "Similar numerical windows" %}</dt><dd>{{ w.hits }} / {{ w.samples }}</dd>
         {% if w.chunk.samples %}<dt>{% t "相同权重块" "Matching chunks" %}</dt><dd>{{ w.chunk.hits }} / {{ w.chunk.samples }}</dd>{% endif %}
@@ -41,4 +52,4 @@
   {% elif m.evidence.weights.failed %}<p>{% t "至少一侧的权重解析失败。" "Weight parsing failed on at least one side." %}</p>
   {% else %}<p>{% t "至少一侧未识别到足够的有效权重。" "At least one side lacks sufficient identifiable weights." %}</p>{% endif %}
 </section>
-<p class="evidence-note">{% t "综合分取可比较项中的较高分。各项计数为命中数与较小一侧的有效样本数，供人工复核。" "The higher available score is used. Counts show matches out of samples from the smaller side. Results require human review." %}</p>
+<p class="evidence-note">{% t "算法" "Algorithm" %} v{{ m.evidence.revision }} · {% t "各项显示命中数和有效样本数。共同依赖或公开上游也会产生匹配，请结合来源复核。" "Counts show hits out of eligible samples. Shared dependencies and upstream projects can also match. Review provenance." %}</p>
