@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{% t "棋谱复盘" "Replay" %} · {{ game.black.engine.name }} / {{ game.white.engine.name }}{% endblock %}
+{% block projects %}{% include "project_picker.html" with destination="/games/" %}{% endblock %}
+{% block content %}
+<div class="replay" data-reason="{{ game.reason }}">
+  <div class="replay-heading">
+    <a href="{{ back }}" id="back-to-games"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>{% t "返回" "Back" %}</a>
+    <h1>{% t "棋谱复盘" "Replay" %} <small>#{{ game.pk }}</small></h1>
+    {% if reports %}{% include "speech_switch.html" %}{% endif %}
+    <time data-year datetime="{{ game.ended_at|date:'c' }}">{{ game.ended_at|date:"Y-m-d H:i" }}</time>
+  </div>
+  <div class="replay-layout">
+    <section class="card replay-board">
+      <div class="turn-info">
+        <div role="status">
+          <b id="ply">{{ points|length }}</b> / {{ points|length }} {% t "手" "moves" %}
+          <strong id="coordinate">{% if points %}{{ points|last|point_name }}{% else %}—{% endif %}</strong>
+          <span id="move-cost"></span>
+        </div>
+        <button type="button" class="number-switch" aria-pressed="true" hidden>
+          {% t "手数" "Numbers" %}<span aria-hidden="true"></span>
+        </button>
+      </div>
+      {% if reports %}{% include "voices.html" %}{% endif %}
+      {% goban points replay=True %}
+      <div class="transport" hidden>
+        <input id="timeline" aria-label="{% t '复盘进度' 'Replay position' %}" type="range" min="0" max="{{ points|length }}" value="{{ points|length }}">
+        <div class="playback">
+          <button type="button" data-action="first" aria-label="{% t '首步' 'First move' %}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7z"/></svg></button>
+          <button type="button" data-action="prev" aria-label="{% t '上一步' 'Previous move' %}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button type="button" data-action="play" class="primary" aria-pressed="false" aria-label="{% t '自动播放' 'Play' %}">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4 20 12 6.5 20Z"/><path d="M8 5v14m8-14v14"/></svg>
+          </button>
+          <button type="button" data-action="next" aria-label="{% t '下一步' 'Next move' %}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button type="button" data-action="last" aria-label="{% t '末步' 'Last move' %}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l8 7-8 7z"/></svg></button>
+          <select id="speed" aria-label="{% t '播放速度' 'Playback speed' %}">
+            <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+            <option value="2">2×</option><option value="4">4×</option>
+          </select>
+        </div>
+      </div>
+      <noscript>{% t "启用 JavaScript 后可逐步复盘。" "Enable JavaScript for playback." %}</noscript>
+    </section>
+    <section class="card replay-score">
+      <h2>{% project_name project.key %}<small>{{ game.record.size }} × {{ game.record.size }}</small></h2>
+      {% seats game as players %}
+      {% for side in players %}
+        <div class="score-line">
+          <span class="stone {{ side.color }}" role="img" aria-label="{% if side.color == 'black' %}{% t '黑方' 'Black' %}{% else %}{% t '白方' 'White' %}{% endif %}"></span>
+          <div>
+            <a href="{% url 'games' %}?project={{ project.key }}&amp;engine={{ side.v.engine_id }}&amp;version={{ side.v.pk }}">{{ side.v.engine.name }}</a>
+            {% if not side.v.engine.is_official %}<small>{{ side.v.display_label }}</small>{% endif %}
+          </div>
+          <small class="step">{% include "step_time.html" with ms=side.step_ms labeled=True %}</small>
+          {% include "outcome.html" with outcome=side.outcome %}
+        </div>
+      {% endfor %}
+      <div class="finish">
+        <span>{% t "局时" "Duration" %} <b data-ms="{{ game.black_ms|add:game.white_ms }}">{{ game.black_ms|add:game.white_ms }} ms</b></span>
+        <span>{% ending game.reason %}{% if game.record.fault_ms %} · {% t "未落子用时" "Unplayed turn" %} <b data-ms="{{ game.record.fault_ms }}"></b>{% endif %}</span>
+      </div>
+    </section>
+    <section class="card move-log">
+      <div class="section-title">
+        <h2>{% t "落子记录" "Move list" %}</h2>
+        <button type="button" class="link" id="opening-jump" data-opening="{{ opening_length }}">{{ opening_length }} {% t "手开局" "opening moves" %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v12H5zM5 12h14M12 6v12"/></svg></button>
+      </div>
+      <div class="log-head">
+        <span><i class="stone black"></i>{% t "黑方" "Black" %}</span>
+        <span><i class="stone white"></i>{% t "白方" "White" %}</span>
+      </div>
+      <div class="move-grid">
+        {% for point,ms in moves %}
+          <button type="button" data-ply="{{ forloop.counter }}" data-point="{{ point|point_name }}">
+            <small>{{ forloop.counter }}</small><b>{{ point|point_name }}</b>
+            {% if ms == None %}<small>{% t "开局" "Book" %}</small>{% else %}<small data-ms="{{ ms }}">{{ ms }} ms</small>{% endif %}
+          </button>
+        {% endfor %}
+      </div>
+      <div class="replay-hint">{% t "方向键 ← → 逐手复盘，棋盘上滚前进，下滚后退" "Use ← → or scroll up to advance and down to rewind." %}</div>
+    </section>
+  </div>
+</div>
+<script src="/static/board.js?v=1" defer></script>
+{% if reports %}
+{{ reports|json_script:"move-reports" }}
+<script src="/static/voices.js?v=2" defer></script>
+{% endif %}
+<script src="/static/replay.js?v=14" defer></script>
+{% endblock %}

@@ -1,0 +1,11 @@
+<div class="comparison-version">
+  <a class="name truncate" href="{% url 'games' %}?project={{ project.key }}&amp;engine={{ v.engine_id }}&amp;version={{ v.pk }}" title="{{ v.engine.name }} {{ v.display_label }}">{{ v.engine.name }}</a>
+  {% if v.display_label or v.engine.active_id != v.pk %}
+    <span>{{ v.display_label }}{% if v.engine.active_id != v.pk %} <span class="past-release">{% t "历史" "Past" %}</span>{% endif %}</span>
+  {% endif %}
+  {% if v.engine.is_official %}
+    <small class="truncate">{% t "官方" "Official" %}</small>
+  {% else %}
+    <a href="{% url 'author' v.engine.owner_id %}" class="subtle truncate">{{ v.engine.owner|handle }}</a>
+  {% endif %}
+</div>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% t "授权设备" "Pair device" %}{% endblock %}
+{% block projects %}{% include "project_picker.html" with destination="/" %}{% endblock %}
+{% block content %}
+<section class="auth card panel">
+  {% if expired %}
+  <h1>{% t "授权链接已失效" "Pairing link expired" %}</h1>
+  <p>{% t "链接已用过或已超时。回到 AI Agent 查看进度，必要时让它重新提交。" "This link was used or timed out. Check your AI Agent and ask it to retry if needed." %}</p>
+  <a href="/profile/#devices">{% t "查看已授权设备" "View paired devices" %} →</a>
+  {% elif changed %}
+  <h1>{% t "账号或引擎已更改" "Account or engine changed" %}</h1>
+  <p>{% t "请重新打开授权链接，核对账号和引擎。" "Reopen the link and check your account and engine." %}</p>
+  {% else %}
+  <svg class="icon device-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="4" y="4" width="16" height="13" rx="2"/><path d="M2 20h20M9 10.5l2 2 4-4"/>
+  </svg>
+  <h1 dir="auto">{{ device.name }}</h1>
+  <p class="subtle">{% project_name project.key %} · <strong>{{ engine.name }}</strong>{% if engine.name != user.github.login %} · @{{ user|handle }}{% endif %}</p>
+  <p>{% t "以后提交无需确认，可随时在账号设置中撤销。" "Future submissions won’t need approval. Revoke access anytime in Account settings." %}</p>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="owner" value="{{ user.pk }}">
+    <input type="hidden" name="target" value="{{ engine.name }}">
+    <small>{% t "只允许你刚在这台设备上发起的请求。" "Only allow a request you just started on this device." %}</small>
+    <button class="primary" name="decision" value="approve">{% t "允许此设备自动提交" "Allow automatic submissions" %}</button>
+    <button class="link" name="decision" value="deny">{% t "拒绝" "Decline" %}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

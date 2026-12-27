@@ -1,0 +1,146 @@
+.replay.practice:has(.voices) {--voice-height: 63px}
+.play-display, .board-tools {display: flex; align-items: center}
+.play-display {margin-left: auto; gap: 20px}
+.practice .play-display button {
+  margin: 0; padding: 6px 0; border: none; background: none; gap: 7px;
+  color: var(--muted); font-size: var(--ui); font-weight: var(--medium)
+}
+.practice .play-display button:hover {color: var(--text)}
+.play-display button::after {
+  content: ""; width: 31px; height: 18px; border-radius: 12px;
+  background: radial-gradient(circle at 9px, white 6px, transparent 6.8px) var(--line)
+}
+.play-display button[aria-pressed=true]::after {
+  background: radial-gradient(circle at 22px, white 6px, transparent 6.8px) var(--accent)
+}
+.practice.no-rates :is(.rivals .estimates, .log-rate) {display: none}
+.board-tools {gap: 8px; flex: none}
+.board-tools button {padding: 5px 10px; font-size: var(--small); gap: 6px}
+.board-tools .icon {width: 16px; height: 16px}
+#edit-board {border-color: var(--line); color: var(--text)}
+.practice[data-state=editing] #play-status {color: var(--accent)}
+#undo {background: var(--highlight); border-color: var(--edge); color: var(--accent)}
+#undo:enabled:hover {border-color: var(--signal)}
+#undo:disabled {opacity: 1; color: var(--muted); background: var(--head)}
+#undo span {padding-inline: 5px; font-size: var(--caption); border-radius: 4px; background: var(--tint); color: var(--accent)}
+.practice:not(.no-numbers) .winning-line {stroke-dasharray: .33 .67; stroke-dashoffset: -.335}
+.practice .replay-heading h1 {margin: 0}
+.practice .replay-board {padding-bottom: 9px; min-width: 0}
+.practice .board {cursor: default; touch-action: manipulation; -webkit-tap-highlight-color: transparent}
+.practice .board:focus:not(:focus-visible) {outline: none}
+.practice .board .move-number {pointer-events: none; text-anchor: middle; font-weight: var(--medium)}
+.practice.no-numbers .move-number {display: none}
+.practice .voices {min-height: 62px}
+.practice.silent .voices {min-height: 36px}
+.practice .voices .rivals {display: flex; gap: 12px}
+.practice .rivals > div {flex: none}
+.practice .rivals .engine-side {flex: 1; min-width: 0}
+.practice .rivals .estimates {
+  display: inline-flex; align-items: center; flex: none; gap: 5px; padding: 2px 8px;
+  background: var(--head); color: var(--body); font-size: var(--small); border-radius: 6px
+}
+.practice .estimates span {order: -1}
+.practice .rivals .estimates strong {min-width: 0; background: none; color: var(--accent)}
+#play-status {display: flex; align-items: center; gap: 9px; line-height: var(--compact)}
+#play-status::before {content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--dot)}
+.practice[data-next] #play-status::before {width: 14px; height: 14px; border: 1px solid #787681; background: var(--stone-black)}
+.practice[data-next=white] #play-status::before {background: var(--stone-white); border-color: #96949c}
+.practice[data-state=human] #play-status, .practice.has-seat #seat-status {color: var(--positive)}
+.practice:is([data-state=human],[data-state=done],[data-state=finished],[data-state=paused]) #play-status::before {background: currentColor}
+.practice:is([data-state=done],[data-state=thinking],[data-state=finished],[data-state=paused]) #play-status {color: var(--accent)}
+#seat-status:not(:empty)::after {content: " · "; color: var(--muted)}
+.practice:is([data-state=thinking],[data-state=queued],[data-state=loading],[data-state=waiting]) #play-status::before {
+  width: 11px; height: 11px; background: transparent; border: 2px solid var(--line); border-top-color: var(--signal)
+}
+@media (prefers-reduced-motion: no-preference) {
+  .practice:is([data-state=thinking],[data-state=queued],[data-state=loading],[data-state=waiting]) #play-status::before {animation: spin-play .74s linear infinite}
+}
+@keyframes spin-play {to {transform: rotate(360deg)}}
+.play-foot:has(#last-move:empty):has(#analysis:empty), .play-leave:empty {display: none}
+.play-foot {display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; padding: 8px 1px 0; color: var(--muted); font-size: var(--small)}
+#last-move {white-space: nowrap; color: var(--body); font-weight: var(--medium)}
+#analysis {text-align: right; overflow-wrap: anywhere}
+.play-config {align-self: start; min-width: 0; padding-bottom: 19px}
+.play-config h2 {border: 0; padding-bottom: 12px}
+.play-config label {margin: 0; font: inherit; color: inherit}
+.play-config select {margin: 0; font-weight: var(--medium); text-overflow: ellipsis; padding-inline: 12px}
+.play-colors, .play-actions {display: flex; gap: 10px; margin-top: 13px}
+.play-colors button, .play-actions button {flex: 1}
+.play-colors button {font-weight: var(--medium); padding-inline: 8px; color: var(--body)}
+.play-colors button[aria-pressed=true] {background: var(--tint); border-color: var(--signal); color: var(--accent); font-weight: var(--strong)}
+.play-colors button span {font-size: var(--small); font-weight: var(--regular); color: var(--muted)}
+.play-colors button[aria-pressed=true] span {color: inherit}
+.play-config .play-actions button {padding: 8px; font-weight: var(--medium)}
+.play-config .play-actions .icon {width: 16px; height: 16px}
+.practice[data-state=setup] #restart .icon, .play-colors span:empty {display: none}
+.practice:is([data-state=setup],[data-state=done],[data-state=finished]) #restart {background: var(--action); color: var(--action-text); border-color: transparent}
+.practice:is([data-state=setup],[data-state=done],[data-state=finished]) #restart:enabled:hover {background: var(--action-hover)}
+.play-config :disabled {cursor: default}
+.play-config :is(.play-colors button,select):disabled {opacity: 1}
+#play-error {margin-top: 10px}
+#play-interruption {
+  display: flex; gap: 9px; align-items: start; background: var(--tint); color: var(--accent);
+  padding: 12px 14px; border-radius: var(--radius); margin-bottom: 14px; line-height: 1.5
+}
+#play-interruption .icon {margin-top: 2px}
+#play-interruption p {margin: 3px 0 0; color: var(--body); font-size: var(--small)}
+.practice.interrupted .play-leave {display: none}
+.play-leave {margin: 12px 0 0; font-size: var(--small); color: var(--muted); line-height: 1.55}
+@media (hover: none) {
+  #undo span {display: none}
+}
+#confirm-play {color: var(--text); max-width: min(350px, 90vw); padding: 24px}
+#confirm-play::backdrop {background: #10101685}
+#confirm-play h2 {font-size: var(--subhead); margin-bottom: 8px}
+#confirm-play p {font-size: var(--ui); color: var(--muted)}
+.practice .move-log {min-width: 0; position: relative}
+#empty-log {position: absolute; inset: 95px 12px 0; display: grid; place-items: center; text-align: center; font-size: var(--small); color: var(--muted)}
+.practice .move-grid > div {display: grid; grid-template-columns: 1.7em 1fr auto; align-items: center; padding: 10px 12px; gap: 3px; font-size: var(--ui); border-bottom: 1px solid var(--edge)}
+.practice .move-grid > div:nth-child(even) {border-left: 1px solid var(--edge)}
+.practice .log-say {margin-top: 3px}
+.practice .move-grid > div:nth-child(even) .log-rate {color: var(--white-ink)}
+@media (max-width: 940px) {
+  .practice {max-width: 630px}
+  .play-display {gap: 12px}
+  .practice .replay-score {grid-row: 1; padding: 13px 15px}
+  .practice .replay-board {grid-row: 2}
+  .practice .move-log {height: 250px}
+  .practice .replay-layout {gap: 12px}
+  .play-config h2 {padding-bottom: 8px; font-size: var(--body-size)}
+  .play-config form {display: grid; grid-template-columns: 1fr 1fr; gap: 10px}
+  .play-config select, #play-error, .play-leave {grid-column: 1 / -1}
+  .play-leave {margin: 0; font-size: var(--caption)}
+  .play-colors, .play-actions {gap: 7px; margin-top: 0}
+  .play-config :is(button, select) {padding: 8px 11px}
+  .play-config .play-colors span, .play-config .play-actions button .icon {display: none}
+  .play-config .play-actions button {padding-inline: 5px}
+}
+@media (max-width: 540px) {
+  .practice .replay-heading {gap: 6px 9px; margin-bottom: 8px}
+  .play-display {width: 100%; justify-content: space-between}
+  .practice .play-display button {font-size: var(--small); gap: 5px}
+  .board-tools {gap: 5px}
+  .board-tools button {padding: 6px 8px; gap: 4px}
+  .practice .replay-heading h1 {padding-left: 9px; font-size: var(--subhead)}
+  .practice .replay-heading small {margin: 0; font-size: var(--caption)}
+  .practice .replay-score {padding: 11px}
+  .play-config :is(button,select) {padding: 8px; font-size: var(--small)}
+  .play-colors .stone {width: 13px; height: 13px}
+  .practice .turn-info {margin-bottom: 5px}
+  .practice #play-status {font-size: var(--ui)}
+  .practice .move-grid > div {padding: 8px; font-size: var(--small)}
+  .play-foot {font-size: var(--caption)}
+  .practice .rivals .estimates {gap: 3px; font-size: var(--caption); padding: 1px 6px}
+  .practice .voices .rivals {gap: 8px}
+  .play-config :is(.play-actions, .play-colors) button {padding-inline: 3px; gap: 4px}
+  .play-config form {gap: 8px}
+}
+@media (max-width: 385px) {
+  .board-tools button {font-size: var(--caption); padding-inline: 6px}
+  .practice .replay-heading small {display: none}
+  .play-config :is(.play-actions, .play-colors) {gap: 4px}
+  .play-config :is(.play-actions, .play-colors) button {font-size: var(--caption)}
+  .play-config form:lang(en), .practice[data-state=editing] .play-config form {grid-template-columns: 1fr 1.25fr}
+  .practice:lang(en) .play-display {gap: 6px}
+  .practice .move-grid > div {padding-inline: 4px}
+}

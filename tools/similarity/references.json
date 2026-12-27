@@ -1,0 +1,91 @@
+[
+  {
+    "engine": "Rapfi",
+    "version": "25 · AVX2",
+    "files": [
+      "rapfi25/pbrain-rapfi_avx2.exe",
+      "rapfi25/mix9svqfreestyle_bsmix.bin.lz4"
+    ]
+  },
+  {
+    "engine": "Rapfi",
+    "version": "25 · AVX512",
+    "files": [
+      "rapfi25/pbrain-rapfi_avx512.exe",
+      "rapfi25/mix9svqstandard_bs15.bin.lz4"
+    ]
+  },
+  {
+    "engine": "Rapfi",
+    "version": "25 · VNNI",
+    "files": [
+      "rapfi25/pbrain-rapfi_avxvnni.exe",
+      "rapfi25/mix9svqrenju_bs15_black.bin.lz4",
+      "rapfi25/mix9svqrenju_bs15_white.bin.lz4"
+    ]
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · 15×15",
+    "files": [
+      "katagomo26/pbrain-katagomo_freestyle-15.exe",
+      "katagomo26/freestyle15x.onnx"
+    ]
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · 20×20",
+    "files": [
+      "katagomo26/pbrain-katagomo_freestyle-20.exe",
+      "katagomo26/freestyle20x.onnx"
+    ]
+  },
+  {
+    "engine": "KataGomo",
+    "version": "OpenCL",
+    "files": [
+      "katagomo/engine/gom15x_opencl.exe",
+      "katagomo/weights/tworule_20x_b18.bin.gz"
+    ]
+  },
+  {
+    "engine": "KataGomo",
+    "version": "TensorRT",
+    "files": [
+      "katagomo/engine/caro20x_trt.exe",
+      "katagomo/weights/caro_b10.bin.gz"
+    ]
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · caro",
+    "files": [
+      "katagomo26/pbrain-katagomo_caro-15.exe",
+      "katagomo26/caro15x.onnx"
+    ]
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · renju",
+    "files": [
+      "katagomo26/pbrain-katagomo_renju-15.exe",
+      "katagomo26/renju15x.onnx"
+    ]
+  },
+  {
+    "engine": "KataGomo",
+    "version": "26 · standard",
+    "files": [
+      "katagomo26/pbrain-katagomo_standard-15.exe",
+      "katagomo26/standard15x.onnx"
+    ]
+  },
+  {
+    "engine": "AlphaGomoku",
+    "version": "26",
+    "files": [
+      "alphagomoku26/pbrain-AlphaGomoku.exe",
+      "alphagomoku26/networks/freestyle_conv_8x128_15x15.bin"
+    ]
+  }
+]

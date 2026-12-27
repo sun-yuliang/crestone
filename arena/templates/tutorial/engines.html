@@ -1,0 +1,21 @@
+<section id="engines">
+  <h2>{{ titles.engines }}</h2>
+  <p><a href="https://gomocup.org/">Gomocup</a> {% t "是计算机五子棋比赛。其中，15 路自由组与本站规则最接近。" "is a computer Gomoku tournament. Its 15×15 freestyle league is the closest match to this site’s rules." %}</p>
+  <h3>{% t "引擎路线对照" "Engine comparison" %}</h3>
+  <p>{% t "以下开源项目按" "These open-source projects are ranked by the" %} <a href="https://gomocup.org/static/tournaments/tables/2026_f20_1.html">{% t "2026 年 20 路自由组成绩" "2026 freestyle 20×20 results" %}</a>{% t "排列。点项目名查看源码。" ". Select a project to read its code." %}</p>
+  <div class="card">
+    <table class="compare engine-atlas">
+      <thead><tr><th>{% t "项目" "Project" %}</th><th>{% t "路线" "Approach" %}</th><th>{% t "名次" "Rank" %}</th><th>Elo</th></tr></thead>
+      <tbody>
+        {% for name,method,rank,elo,url in engines %}
+          <tr><th scope="row"><a href="{{ url }}">{{ name }}</a></th><td>{{ method }}</td><td>{{ rank }}</td><td>{{ elo }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="scope-note">{% t "αβ 表示 Alpha-Beta，MCGS 是让不同走法共享同一局面的蒙特卡洛图搜索。公开源码可能与参赛版本不同。" "αβ denotes alpha-beta. Monte Carlo graph search (MCGS) shares positions reached by different move orders. Public code may differ from tournament builds." %}</p>
+  <div class="sources">
+    <a href="https://gomocup.org/results/">{% t "历届报告" "All reports" %} ↗</a>
+    <a href="https://gomocup.org/detail-information/">{% t "赛事规则" "Tournament rules" %} ↗</a>
+  </div>
+</section>

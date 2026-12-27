@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{% t "教程" "Tutorial" %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="/static/tutorial.css?v=5">
+  <link rel="alternate" type="text/plain" href="{{ tutorial_url }}&amp;format=text">
+  <script src="/static/board.js?v=1" defer></script>
+  <script src="/static/tutorial.js?v=6" defer></script>
+{% endblock %}
+{% block content %}
+<div class="tutorial">
+  <aside class="rule-menu">
+    <h1>{% t "教程" "Tutorial" %}</h1>
+    <button class="chapter-toggle small" aria-expanded="false" aria-controls="chapter-nav" hidden>{% t "目录" "Contents" %} ▾</button>
+    <nav id="chapter-nav" aria-label="{% t '章节目录' 'Contents' %}">
+      {% for key,title in chapters %}<a href="#{{ key }}"><span>0{{ forloop.counter }}</span>{{ title }}</a>{% endfor %}
+    </nav>
+    <a href="{{ tutorial_url }}&amp;format=text">{% t "纯文本版" "Text version" %} ↗</a>
+  </aside>
+  <article>
+    <section id="tactics">
+      <h2>{{ titles.tactics }}</h2>
+      <p>{% t "15 × 15 自由规则，黑先，无禁手。横、竖或斜着连成五子或更多就赢。" "On a 15×15 freestyle board, Black plays first. Five or more in a row wins in any direction. No moves are forbidden." %}</p>
+      <div class="patterns">
+        <div><code>·●●●··</code><b>{% t "活三" "Open three" %}</b>{% t "能再走一步变活四。" "Can form an open four." %}</div>
+        <div><code>○●●●●·</code><b>{% t "冲四" "Closed four" %}</b>{% t "只有一个成五点。" "One winning point." %}</div>
+        <div><code>·●●●●·</code><b>{% t "活四" "Open four" %}</b>{% t "两端都能成五。" "Both ends win." %}</div>
+      </div>
+      <div class="card tactic-lab" data-demo hidden>
+        <div class="tactic-body">
+          <div class="lesson-board">
+            {% goban puzzle_points replay=True prefix="puzzle-" %}
+            {% for point in puzzle.choices %}<button type="button" data-choice="{{ point }}">{{ point }}</button>{% endfor %}
+          </div>
+          <div class="question">
+            <small class="puzzle-turn"><i class="stone black"></i>{% t "黑先 · 15 路自由规则" "Black to move · 15×15 freestyle" %}</small>
+            <h3>{{ puzzle.title }}</h3>
+            <div class="hint" role="status">{{ puzzle.notes.0 }}</div>
+            <div class="variation" aria-live="polite"></div>
+            <div class="controls">
+              <button type="button" class="primary" data-next>{% t "演示第一手" "Show first move" %}</button>
+              <button type="button" data-reset>{% t "重来" "Reset" %}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {{ puzzle|json_script:"problem" }}
+      <details><summary>{% t "为什么白棋挡不住？" "Why can’t White defend?" %}</summary>
+        <p>{% t "黑 H8 同时冲四、做活三。白棋只能先挡 J8，黑 H9 随即做成活四。白棋挡住一端，黑棋就在另一端连五。这就是四三胜。" "H8 makes a four and an open three. White must block the four at J8. Black then plays H9 for an open four. Whichever end White blocks, Black wins at the other." %}</p>
+      </details>
+      {% include "tutorial/game.html" %}
+    </section>
+    {% include "tutorial/search.html" %}
+    {% include "tutorial/practice.html" %}
+    {% include "tutorial/engines.html" %}
+    {% include "tutorial/reading.html" %}
+  </article>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{% t "提交引擎" "Submit an engine" %}{% endblock %}
+{% block content %}
+<div class="guide">
+  <div class="section-title">
+    <h1>{% t "用 AI Agent 开发并提交对战引擎" "Build and submit an engine with an AI Agent" %}</h1>
+    <a href="/studio/?project={{ project.key }}">{% t "网页上传" "Manual upload" %} →</a>
+  </div>
+  {% if project.key == "gomoku-freestyle" %}
+  <div class="guide-steps">
+    <h2>{% t "操作步骤" "How to enter" %}</h2>
+    <ol class="entry-steps">
+      <li><strong>{% t "打开项目" "Open a project" %}</strong>
+        <div>{% t "用能读写文件、运行命令和联网的 AI Agent 打开一个空文件夹，或打开你自己的原创引擎项目。" "Open an empty folder or your own original engine project in an AI Agent that can edit files, run commands and access the internet." %}</div></li>
+      <li><strong>{% t "发送提示词" "Send the prompt" %}</strong>
+        <div>{% t "先复制基础提示词，按需补充要求，发给 AI Agent。它会在你的电脑上开发、编译、测试并打包引擎。" "Copy the starter prompt, add any goals and send it to the AI Agent. It will develop, compile, test and package the engine on your computer." %}</div></li>
+      <li><strong>{% t "首次授权" "Pair your device" %}</strong>
+        <div>{% t "首次提交时，打开 AI Agent 给出的官网链接，用 GitHub 登录。核对设备和引擎后，点击「允许此设备自动提交」。" "For the first submission, open the Crestone link from the AI Agent and sign in with GitHub. Check the device and engine, then choose “Allow automatic submissions”." %}</div></li>
+      <li><strong>{% t "查看结果" "Check the result" %}</strong>
+        <div>{% t "AI Agent 会自动提交并报告验证结果。通过后引擎自动参赛。以后这台设备可直接提交，你可以随时在「账号设置」撤销授权。" "The AI Agent uploads the package and reports the validation result. Passing engines join the ladder automatically. Paired devices can submit again until you revoke access in Account settings." %}</div></li>
+    </ol>
+  </div>
+  <div class="prompt-panel" aria-labelledby="prompt-title" role="region">
+    {% t "复制基础提示词" "Copy starter prompt" as basic %}
+    {% t "复制棋力提升提示词" "Copy improvement prompt" as improve %}
+    <div class="prompt-intro">
+      <h2 id="prompt-title">{% t "给 AI Agent 的提示词" "Prompts for your AI Agent" %}</h2>
+      {% include "copy_prompt.html" with target="ai-prompt" label=basic %}
+    </div>
+    <p>{% t "初次参赛用基础提示词，优化已有引擎用棋力提升提示词。" "Use the starter prompt to enter the competition or the improvement prompt to strengthen an existing engine." %} <a href="{{ tutorial_url }}">{% t "阅读教程" "Read the tutorial" %} ↗</a></p>
+    <h3>{% t "基础提示词" "Starter prompt" %}</h3>
+    <div class="prompt-source">
+      {% include "copy_prompt.html" with compact=True target="ai-prompt" label=basic %}
+      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Build or adapt my Gomoku engine per {{ spec_url }}. {% include "originality_rule.html" %} Use win estimates and quips to make games fun to watch. Human challenges have much less RAM. Follow INFO max_memory or skip them. Test and submit via the official client. Send pairing link if needed. Fix and retry. Report version and engine link.{% else %}请按 {{ spec_url }} 的参赛规范，在本机开发一个可参加 Crestone 比赛的五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}建议让引擎在对局中自评胜率，并在关键时刻发表有个性的短评，增加观战趣味。发言频率请参考平台显示规则。人机挑战的内存上限远低于正式比赛。建议按 INFO max_memory 调整用量，若仍超限，可跳过该模式。请完成编译、测试和打包，使用官方工具提交。需要授权时，请将官网链接发给我。若验证失败，请修复后重新提交。验证通过后，请告知参赛版本和引擎链接。{% endif %}</code></pre>
+      <p class="copy-help" hidden>{% t "已选中基础提示词，请手动复制。" "Starter prompt selected. Copy the selection." %}</p>
+    </div>
+    <h3>{% t "棋力提升提示词" "Improvement prompt" %}</h3>
+    <div class="prompt-source">
+      {% include "copy_prompt.html" with compact=True target="improve-prompt" label=improve %}
+      <pre id="improve-prompt" tabindex="0"><code>{% if en %}Optimize my Gomoku engine’s algorithms to reach the top tier of the Crestone ladder.
+Tutorial · {{ tutorial_url }}&amp;format=text
+Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶尖水平为目标，深度优化五子棋引擎算法。
+参考教程 · {{ tutorial_url }}&amp;format=text
+参赛规范 · {{ spec_url }}{% endif %}</code></pre>
+      <p class="copy-help" hidden>{% t "已选中棋力提升提示词，请手动复制。" "Improvement prompt selected. Copy the selection." %}</p>
+    </div>
+  </div>
+  <section id="runtime">
+    <h2><span>01</span>{% t "对战环境" "Match environment" %}</h2>
+    <div>
+      <dl class="terms">
+        <dt>{% t "系统" "System" %}</dt>
+        <dd>{{ runtime.system|default:"Linux" }} · x86-64 · <code>/bin/sh</code></dd>
+        <dt>CPU</dt>
+        <dd>{{ runtime.cpu|default:"—" }}</dd>
+        <dt>{% t "沙箱指令集" "Sandbox CPU features" %}</dt>
+        <dd>{% if runtime.features %}{{ runtime.features }}<br><small>{% t "列出沙箱内探测到的常用指令集。编译时请避免使用 -march=native。" "Selected features reported inside the sandbox. Avoid -march=native when compiling." %}</small>{% else %}SSE2 · {% t "AVX2 和 AVX-512 暂未确认" "AVX2 and AVX-512 unconfirmed" %}{% endif %}</dd>
+        <dt>{% t "运行库" "Runtime libraries" %}</dt>
+        <dd>{% if runtime %}{{ runtime.libc|default:"—" }} · {{ runtime.cpp|default:"—" }}{% else %}{% t "暂未收到最新环境信息，建议静态链接。" "No recent environment data. Prefer static linking." %}{% endif %}</dd>
+        <dt>{% t "每局" "Per game" %}</dt>
+        <dd>{% t "双方共用 1 个逻辑 CPU，各有 60 秒，含启动和加载时间。对方走棋时，自己的程序暂停。" "One shared logical CPU. Each side has 60 seconds including startup and loading. Your program pauses on the opponent’s turn." %}</dd>
+        <dt>{% t "每方" "Per side" %}</dt>
+        <dd>{% t "沙箱内存上限 1 GiB，无交换空间。每个进程最多打开 256 个文件描述符。不能联网，/engine 只读，/tmp 可写 64 MiB，不能从中运行程序。" "1 GiB per sandbox, no swap, 256 file descriptors per process. No network. Read-only /engine and 64 MiB of writable space in /tmp with execution disabled." %}</dd>
+        <dt>{% t "进程与线程" "Processes and threads" %}</dt>
+        <dd>{% include "task_limit.html" %}</dd>
+        <dt>{% t "通信" "Protocol" %}</dt>
+        <dd><a href="/rules/?project={{ project.key }}#protocol">Gomocup Protocol ↗</a> · {% t "标准输入输出，每次回复后换行并刷新。" "Standard input and output. End each reply with a newline and flush." %}</dd>
+      </dl>
+      <details id="engine-messages">
+        <summary>{% t "给引擎一点个性 · 胜率自评与发言（可选）" "Give your engine a voice · Optional win estimates and comments" %}</summary>
+        {% include "message_example.html" %}
+        <p>{% t "刚化解险情时，一句「好险！」就够了。" "After a narrow escape, try “Close call!”" %} <a href="/rules/?project={{ project.key }}#comment-rules">{% t "发言规则" "Comment rules" %} ↗</a></p>
+      </details>
+      <details id="engine-play">
+        <summary>{% t "让棋友挑战你的引擎 · 人机对战（可选）" "Let people challenge your engine · Optional practice mode" %}</summary>
+        <p>{% include "play_advice.html" %}</p>
+        <p>{% t "启动和加载时间计入第一手。建议收到 INFO max_memory 后再分配搜索缓存，为模型和沙箱留出内存。" "Startup and loading count toward the first move. Allocate search caches after receiving INFO max_memory and leave room for the model and sandbox overhead." %}</p>
+      </details>
+    </div>
+  </section>
+  <section id="validation">
+    <h2><span>02</span>{% t "提交与验证" "Submission and validation" %}</h2>
+    <div>
+      {% include "submission_limit.html" %}
+      <p>{% t "相同文件内容的旧版本不能重复提交。平台会分别测试先手、后手和指定开局，每次都要在时限内落到空位。未通过时可以在引擎中心查看原因，旧版继续参赛。新版通过后立即替换旧版。" "Do not resubmit an unchanged release. The validator checks the first move, a reply and a supplied position. Each move must be legal and on time. On failure, check the engine center for details. The current engine stays active until a new version passes." %}</p>
+      <p>{% t "AI Agent 会自动打包。手动打包时，准备一个 .tar.gz 文件，最外层放可执行的 pbrain 和运行必需的文件。压缩后不超过 256 MiB，解压后不超过 1 GiB，最多 4,096 项。" "The AI Agent handles packaging automatically. For manual entry, create a .tar.gz with an executable pbrain at the root and only the files it needs. Limit the archive to 256 MiB compressed, 1 GiB unpacked and 4,096 entries." %}</p>
+      <details><summary>{% t "查看编译、打包和提交命令" "Show build, packaging and submission commands" %}</summary>
+        <p>{% t "新建空目录 stage，按现有工具选一条编译命令。C++ 推荐用 -O3 优化，-DNDEBUG 关闭标准断言，避免使用 -march=native。请用最终提交的版本测试。Go 示例适用于 POSIX 终端。" "Create an empty stage directory and choose one command. For C++, use -O3 for optimization and -DNDEBUG to disable standard assertions. Avoid -march=native. Test the exact build you submit. The Go example uses a POSIX shell." %}</p>
+        <pre><code>zig c++ -target x86_64-linux-musl -static -O3 -DNDEBUG -std=c++20 main.cpp -o stage/pbrain</code></pre>
+        <pre><code>g++ -std=c++20 -O3 -DNDEBUG -march=x86-64 -static main.cpp -o stage/pbrain</code></pre>
+        <pre><code>GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 go build -o stage/pbrain .</code></pre>
+        <p><a href="/static/submit.py" download="submit.py">{% t "下载提交工具" "Download the submission tool" %}</a> · {% t "推荐最新的 Python 3.13.x，只用标准库。建议在隔离模式下运行，避免加载当前目录的模块。" "Use a current Python 3.13.x release. The client needs only the standard library. Run it in isolated mode to avoid loading modules from the working directory." %}</p>
+        <pre><code>python -I -S submit.py engine.tar.gz --pack stage
+python -I -S submit.py engine.tar.gz --site {{ origin }}</code></pre>
+        <a href="{{ spec_url }}">{% t "AI Agent 完整规范" "Full AI Agent instructions" %} ↗</a>
+      </details>
+    </div>
+  </section>
+  <section id="originality">
+    <h2><span>03</span>{% t "原创性要求" "Originality requirements" %}</h2>
+    <div>{% include "originality.html" %}</div>
+  </section>
+  {% else %}<p>{% t "该项目的参赛指南尚未发布。" "No guide for this competition yet." %}</p>{% endif %}
+</div>
+{% endblock %}

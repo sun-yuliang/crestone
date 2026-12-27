@@ -1,0 +1,100 @@
+<div class="trends">
+  {% if not selected.is_official %}
+  <section class="card">
+    <div class="chart-head">
+      <h2>{% t "历代版本 Elo" "Elo by release" %}</h2>
+      <small>{% if versions|length == 1 %}{% t "首个版本" "First release" %}{% else %}{% t "点击节点切换版本" "Select a point to switch" %}{% endif %}</small>
+    </div>
+    {{ trend|json_script:"release-points" }}
+    <div class="chart" data-series="release-points" aria-label="{% t '各版本最终 Elo，参赛中版本为当前 Elo' 'Final Elo by release, live Elo for the active release' %}"></div>
+  </section>
+  {% endif %}
+  <section class="card">
+    <div class="chart-head">
+      <h2>{% t "对局中的 Elo 变化" "Elo by game count" %}</h2>
+      {% if not selected.is_official %}
+      <form method="get" class="version-picker">
+        <input type="hidden" name="project" value="{{ project.key }}">
+        <input type="hidden" name="engine" value="{{ selected.pk }}">
+        <select name="version" aria-label="{% t '选择版本' 'Select release' %}">
+          {% for v in versions %}{% include "version_option.html" %}{% endfor %}
+        </select>
+        <noscript><button>{% t "切换" "Switch" %}</button></noscript>
+      </form>
+      {% endif %}
+    </div>
+    {{ curve|json_script:"game-points" }}
+    <div class="chart" data-series="game-points" aria-label="{% t '累计对局数与 Elo' 'Cumulative games and Elo' %}"></div>
+  </section>
+</div>
+<small class="scope-note">
+  {% t "参赛版本用当前 Elo，历史版本用最终 Elo。每组换色对局结算一次，其他选手的比赛和换版也会影响评分。" "Active releases show current Elo, past releases their final Elo. Ratings update after each pair and may shift as other players compete or upgrade." %}
+  {% if rebuilt %}{% t "早期评分按现行规则回算。" "Earlier scores were reconstructed under current rules." %}{% endif %}
+</small>
+<section class="game-record releases">
+  <div class="section-title">
+    <h2>{% if selected.is_official %}{% t "战绩概览" "Results overview" %}{% else %}{% t "版本对比" "Compare releases" %}{% endif %}</h2>
+    <small>{% t "统计全部已结算对局，和棋按 0.5 分计算。" "All settled games. Draws count as half a point." %}</small>
+  </div>
+  <div class="card scroll">
+    <table>
+      <thead><tr>
+        <th>{% if selected.is_official %}{% t "引擎" "Engine" %}{% else %}{% t "版本" "Release" %}{% endif %}</th>
+        <th class="right">Elo</th>
+        {% if not selected.is_official %}<th class="right">{% t "较上版" "Change" %}</th>{% endif %}
+        {% include "stats_head.html" %}
+      </tr></thead>
+      <tbody>
+        {% for v in versions %}
+          <tr{% if v.pk == version.pk %} class="target-row"{% endif %}>
+            <td>
+              <a class="name" {% if v.pk == version.pk %}aria-current="true" {% endif %}href="?project={{ project.key }}&amp;engine={{ selected.pk }}&amp;version={{ v.pk }}">{% if selected.is_official %}{{ selected.name }}{% else %}{{ v.display_label }}{% endif %}</a>
+              {% if v.pk == selected.active_id %}<small>{% t "参赛中" "Active" %}</small>{% elif selected.is_official %}<small>{% t "历史" "Past" %}</small>{% endif %}
+              {% if not selected.is_official %}<time data-year datetime="{{ v.created|date:'c' }}">{{ v.created|date:"Y-m-d H:i" }}</time>{% endif %}
+            </td>
+            <td class="right elo">{{ v.elo|floatformat:0|default:"—" }}</td>
+            {% if not selected.is_official %}<td class="right{% if v.delta > 0 %} win{% elif v.delta < 0 %} loss{% endif %}">{% if v.delta > 0 %}+{% endif %}{{ v.delta|default_if_none:"—" }}</td>{% endif %}
+            {% include "stats.html" %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="game-record nearby">
+  <div class="analysis-head">
+    <div>
+      <h2>{% if not selected.is_official %}{{ version.display_label }} · {% endif %}{% if current %}{% t "与相邻对手的战绩" "Nearby opponents" %}{% else %}{% t "历史交手战绩" "Head-to-head history" %}{% endif %}</h2>
+      <small>{% if current %}{% if en %}Rank #{{ rank }}. Rated games between current versions only, against up to {{ nearby_limit }} adjacent players.{% else %}当前排名第 {{ rank }}，仅统计双方当前版本的天梯对局，最多展示排名相邻的 {{ nearby_limit }} 位对手。{% endif %}{% else %}{% t "同一对手的所有版本合并统计，按交手局数排序。" "All releases of each opponent combined, sorted by games played." %}{% endif %}</small>
+    </div>
+    <a class="button" href="?project={{ project.key }}&amp;engine={{ selected.pk }}&amp;version={{ version.pk }}&amp;details=1#history">{% t "查看全部明细" "View all games" %} ↓</a>
+  </div>
+  <div class="card scroll">
+    <table>
+      <thead><tr>
+        {% if current %}<th class="rank">#</th>{% endif %}
+        <th>{% t "对手" "Opponent" %}</th>
+        {% if current %}<th class="right">Elo</th>{% endif %}
+        {% include "stats_head.html" %}
+      </tr></thead>
+      <tbody>
+        {% for row in opponents %}
+          <tr>
+            {% if current %}<td class="rank">{{ row.rank }}</td>{% endif %}
+            <td class="rival">
+              {% if current %}
+                {% include "engine_identity.html" with e=row.engine release=row.engine.active rival_row=True %}
+              {% else %}
+                {% include "engine_identity.html" with e=row.engine release=None rival_row=True %}
+              {% endif %}
+            </td>
+            {% if current %}<td class="right elo">{{ row.engine.rating|floatformat:0 }}</td>{% endif %}
+            {% include "stats.html" with v=row.record %}
+          </tr>
+        {% empty %}
+          <tr><td class="empty" colspan="{% if current %}9{% else %}7{% endif %}">{% t "暂无对手" "No opponents yet" %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

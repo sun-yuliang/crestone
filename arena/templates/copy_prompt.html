@@ -1,0 +1,5 @@
+<button type="button" class="{% if compact %}copy-inline{% else %}primary{% endif %}" {% if compact %}title="{{ label }}"{% else %}id="copy-prompt"{% endif %} data-copy aria-controls="{{ target }}" hidden>
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg>
+  {% if compact %}<svg class="icon copy-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>{% endif %}
+  <span aria-live="polite">{{ label }}</span>
+</button>

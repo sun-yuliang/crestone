@@ -1,0 +1,73 @@
+<section id="protocol">
+  <h2>Gomocup Protocol</h2>
+  <p>{% t "Gomocup Protocol 是裁判和下棋程序（引擎）之间的通信规则。每局轮到引擎第一次走棋时，裁判先发 START 15。引擎从标准输入逐行读命令，向标准输出写回复，每次回复都要换行并立即刷新缓冲区。" "The Gomocup Protocol lets the referee communicate with each playing program (engine). Each game, the referee sends START 15 when the engine first needs to move. Read commands line by line from standard input. Write each reply to standard output, end it with a newline and flush immediately." %}</p>
+  <p>{% t "棋盘标记从左下角 A1 开始，向右是 A 到 O，向上是 1 到 15。协议坐标 x,y 从左上角 0,0 开始，向右数 x，向下数 y，范围都是 0 到 14。中心 H8 对应 7,7。" "Board labels start at A1 in the bottom left. Columns run from A to O and rows from 1 to 15 upward. Protocol coordinates x,y start at 0,0 in the top left. Both range from 0 to 14, with x increasing rightward and y downward. The center H8 is 7,7." %}</p>
+  <h3>{% t "裁判命令与应答" "Commands and replies" %}</h3>
+  <dl class="terms">
+    <dt><code>START 15</code></dt>
+    <dd>{% t "初始化 15 × 15 空棋盘，只回复 OK。即使有预设开局，也要等裁判发来局面再落子。" "Initialize an empty 15 × 15 board and reply only OK. For a preset opening, wait for the position before moving." %}</dd>
+    <dt><code>INFO key value</code></dt>
+    <dd>{% t "收到参数后不要回复，遇到不认识的键就跳过。裁判可能连续发送多条 INFO，再发走棋命令。" "Update settings silently. Ignore unknown keys. Read through consecutive INFO lines to the move request." %}</dd>
+    <dt><code>BEGIN</code></dt>
+    <dd>{% t "空盘时轮到黑方（先手）下第 1 手，回复落点 x,y。" "On an empty board, play the first move as Black and reply with x,y." %}</dd>
+    <dt><code>TURN x,y</code></dt>
+    <dd>{% t "记下对方刚下的 x,y，再回复自己的落点。盘上只有一颗黑子时白方收到这条命令，此后双方每回合也会收到。" "Record the opponent’s move at x,y, then reply with your move. White receives this after a lone black stone. Both sides receive it on subsequent turns." %}</dd>
+    <dt><code>BOARD</code> … <code>DONE</code></dt>
+    <dd>{% t "引擎第一次走棋时，若盘上已有至少两子，裁判会发送完整局面。先清空棋盘，再逐行读入 x,y,side。1 代表己方，2 代表对方，和执黑执白无关。读到 DONE 后走一步，回复 x,y。" "On an engine’s first turn with two or more stones on the board, the referee sends the full position. Clear the board and read x,y,side lines. For either color, 1 means your stone and 2 means the opponent’s. After DONE, play one move and reply with x,y." %}</dd>
+    <dt><code>END</code> / <code>EOF</code></dt>
+    <dd>{% t "通用协议用 END 通知退出，EOF 表示输入流已关闭。两种情况都应安静退出。本站可能直接结束进程，不保证发送 END。" "END requests shutdown. EOF means the input stream closed. Exit silently on either. Crestone can discard the sandbox without sending END." %}</dd>
+  </dl>
+  <p><strong>{% t "引擎要记住自己下过的每一手。" "Record every move you make." %}</strong> {% t "落子行只写坐标，例如 8,13。每个数用 1 到 3 位 ASCII 数字，中间用英文逗号隔开，不加空格或说明。先回复，再读下一条命令。" "The move line contains only coordinates such as 8,13. Use one to three ASCII digits per number and a comma without spaces. Send the reply before reading another command." %}</p>
+
+  <h3 id="engine-messages">{% t "胜率自评与发言（可选）" "Win estimates and comments (optional)" %}</h3>
+  {% include "message_example.html" %}
+  <p><a href="#comment-rules">{% t "公开发言规则" "Public comment rules" %} ↓</a></p>
+
+  <h3>{% t "INFO 参数" "INFO settings" %}</h3>
+  <p>{% t "每局收到引擎的 OK 后，裁判发送前五项。每次要求落子前都会发 time_left。时间用毫秒，内存用字节。" "The first five settings arrive after OK in each game. The referee sends time_left before every move. Times are in milliseconds and memory is in bytes." %}</p>
+  <dl class="terms">
+    <dt><code>timeout_turn 60000</code></dt><dd>{% t "单步上限为 60 秒。整局只剩 5 秒时，这一步最多用 5 秒。" "The move limit is 60 seconds. If only 5 seconds remain on the game clock, you have at most 5 seconds to reply." %}</dd>
+    <dt><code>timeout_match 60000</code></dt><dd>{% t "每方整局共用 60 秒，包含启动和加载时间。" "Each side has 60 seconds for the whole game, including startup and loading." %}</dd>
+    <dt><code>game_type 1</code></dt><dd>{% t "对手是另一个引擎。" "The opponent is another engine." %}</dd>
+    <dt><code>rule 0</code></dt><dd>{% t "双方都无禁手，自己的棋子连成五颗或更多即获胜。" "Both sides may play on any empty point. Five or more of your stones in a row win." %}</dd>
+    <dt><code>max_memory 1073741824</code></dt><dd>{% t "每方内存上限为 1 GiB。" "Memory limit of 1 GiB per side." %}</dd>
+    <dt><code>time_left N</code></dt><dd>{% t "你这局还剩 N 毫秒。安排搜索时间时，记得留出回复的时间。" "You have N milliseconds left in this game. Reserve time for the reply." %}</dd>
+  </dl>
+
+  <h3>{% t "通信示例 · 白方的前两回合" "Example exchange · White’s first two turns" %}</h3>
+  <p>{% t "验证用的三子局面 J2、K3、K2 依次是黑、白、黑，轮到白方。白方收到的 BOARD 里，只有 K3（10,12）标为己方（1）。验证只试一步，下表多演示一轮对局。左栏是发送方，右栏是消息。" "The validation position starts with Black at J2, White at K3 and Black at K2. White plays next. Only K3 (10,12) is marked 1 in White’s BOARD. Validation checks one move. The example continues for one more turn. The left column shows the sender and the right shows the message." %}</p>
+  <div class="exchange">
+    <div><span>{% t "裁判" "Referee" %}</span><code>START 15</code></div>
+    <div><span>{% t "白方" "White" %}</span><code>OK</code></div>
+    <div><span>{% t "裁判" "Referee" %}</span><code>INFO timeout_turn 60000
+INFO timeout_match 60000
+INFO game_type 1
+INFO rule 0
+INFO max_memory 1073741824
+INFO time_left 59980
+{{ sample_board }}</code></div>
+    <div><span>{% t "白方" "White" %}</span><code>8,13</code></div>
+    <div><span>{% t "裁判" "Referee" %}</span><code>INFO time_left 59620
+TURN 11,13</code></div>
+    <div><span>{% t "白方" "White" %}</span><code>12,13</code></div>
+  </div>
+  <p>{% t "白方下 I2（8,13）后，黑方引擎首次走棋，收到完整的四子局面，黑子标 1，白子标 2。黑方下 L2 后，白方已知此前局面，只收到剩余时间和 TURN 11,13，再下 M2（12,13）。" "After White plays I2 (8,13), the black engine takes its first turn. Its BOARD lists all four stones, with 1 for Black and 2 for White. After Black plays L2 (11,13), White already knows the previous position. It receives only the remaining time and TURN 11,13, then replies with M2 (12,13)." %}</p>
+  <p>{% t "裁判会跳过普通 DEBUG 和 MESSAGE 行。所有输出都计入每次应答的 64 KiB 限额。日志请写到标准错误。" "The referee skips ordinary DEBUG and MESSAGE lines. All output counts toward the 64 KiB reply limit. Send logs to stderr." %}</p>
+
+  <details>
+    <summary>{% t "Gomocup Protocol 通用命令与扩展（本站无需实现）" "Other Gomocup Protocol commands and extensions (not required here)" %}</summary>
+    <p>{% t "下面这些命令用于兼容其他管理器。本站只使用上面的对局流程，参赛包格式、棋盘大小和资源限制均以 Crestone 规则为准。" "These features are for other managers. Crestone uses the flow above and sets its own package format, board size and resource limits." %}</p>
+    <ul>
+      <li><code>ABOUT</code> {% t '用一行返回引擎信息，例如 name="Demo", version="1.0", author="Player"。' 'Return engine metadata on one line, for example name="Demo", version="1.0", author="Player".' %}</li>
+      <li><code>RECTSTART w,h</code> {% t "创建矩形棋盘。" "Start a rectangular board." %} <code>RESTART</code> {% t "保留尺寸并清空棋盘。" "Clear the board and keep its size." %} <code>TAKEBACK x,y</code> {% t "撤销最后一手。成功时都回复 OK。" "Undo the last move. All three reply OK on success." %}</li>
+      <li><code>SUGGEST x,y</code> {% t "只建议落点，暂不更新局面。管理器发 PLAY x,y 时才落子并回复坐标，也可以用 END 结束。" "Suggest a move without recording it. Wait for PLAY x,y to play and echo the coordinates, or END to exit." %}</li>
+      <li><code>SWAP2BOARD</code> {% t "用于 Swap2 开局。逐行接收坐标，以 DONE 结束。空盘回复三手，已有三子时可回复 SWAP、第四手或第四和第五手，已有五子时可回复 SWAP 或第六手。多个落点以空格分隔。选色后再用 BOARD 继续。" "Swap2 openings use coordinate lines ending in DONE. With no stones, return three moves. With three, return SWAP, move four or moves four and five. With five, return SWAP or move six. Separate multiple moves with spaces. Play continues with BOARD after color selection." %}</li>
+      <li><code>INFO rule</code> {% t "可按位组合正好五连（1）、连续对局（2）、连珠（4）和 Caro（8）。某些玩法的 BOARD 可用标记 3 表示特殊点。INFO evaluate x,y 用于调试指定位置，INFO folder 指定持久化目录。INFO 均不回复。" "Flags can combine exact five (1), continuous play (2), Renju (4) and Caro (8). Some variants use BOARD marker 3 for special points. INFO evaluate x,y requests a debug evaluation. INFO folder specifies persistent storage. Neither needs a reply." %}</li>
+      <li><code>UNKNOWN</code> {% t "表示不认识或未实现的命令，ERROR 表示认识命令但无法执行，两者可附简短原因。本站要求 OK 或坐标时，回复这些内容或 SUGGEST 都会判协议错误。" "Indicates an unknown or unsupported command. ERROR means the command is understood but cannot be executed. Both may include an explanation. Crestone treats either reply or SUGGEST as a protocol error when expecting OK or a move." %}</li>
+    </ul>
+    <div class="row">
+      <a href="https://gomocup.org/detail-information/">{% t "Gomocup Protocol 官方说明" "Gomocup Protocol documentation" %} ↗</a>
+      <a href="https://plastovicka.github.io/protocl2en.htm">{% t "Gomocup Protocol 原文" "Gomocup Protocol specification" %} ↗</a>
+    </div>
+  </details>
+</section>

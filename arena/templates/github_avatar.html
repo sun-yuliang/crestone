@@ -1,0 +1,3 @@
+{% if person.github %}
+<img class="github-avatar" data-initial="{{ person|handle|first|upper }}" width="32" height="32" src="https://avatars.githubusercontent.com/u/{{ person.github.github_id }}?s=80" alt="" referrerpolicy="no-referrer">
+{% endif %}

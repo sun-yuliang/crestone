@@ -1,0 +1,9 @@
+<form method="post" action="{% url 'github_start' %}" class="github-login">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ target|default:request.get_full_path }}">
+  <button class="{% if compact %}small{% else %}primary{% endif %}" title="{% t '仅使用公开资料' 'Public profile only' %}" aria-label="{% t '用 GitHub 登录' 'Sign in with GitHub' %}">
+    {% include "github_icon.html" %}
+    <span class="full-login">{% t "用 GitHub 登录" "Sign in with GitHub" %}</span>
+    {% if compact %}<span class="short-login">{% t "登录" "Sign in" %}</span>{% endif %}
+  </button>
+</form>

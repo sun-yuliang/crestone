@@ -1,0 +1,183 @@
+.tutorial {
+  display: grid; grid-template-columns: 255px minmax(0, 1fr); gap: clamp(var(--space-7), 5vw, 72px);
+  align-items: start; max-width: 1120px; margin: auto; line-height: var(--reading);
+}
+.tutorial article {min-width: 0}
+.chapter-toggle {display: none}
+.tutorial .rule-menu {max-height: calc(100dvh - var(--bar-height) - 55px); overflow: auto}
+.tutorial nav a[aria-current] {color: var(--accent); background: var(--tint)}
+.tutorial nav a[aria-current] span {color: var(--action-text); background: var(--action)}
+.tutorial section + section {border-top: 1px solid var(--edge); padding-top: 34px; margin-top: var(--space-8)}
+.tutorial h2 {font-size: var(--title); margin-bottom: 14px}
+.tutorial h3 {margin: var(--space-6) 0 var(--space-3)}
+.tutorial li {color: var(--body)}
+.tutorial li + li {margin-top: var(--space-2)}
+.tutorial ul, .tutorial ol {padding-left: 21px}
+.tutorial a:hover {text-decoration: underline; text-underline-offset: 4px}
+.tutorial :is(.lab-title, .controls, .sources, .tree-summary, .scrub) {
+  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+}
+.tutorial :is(.lab-title, .tree-summary) {justify-content: space-between}
+.tutorial .lab-title h3 {margin: 0}
+.tutorial :is(.sources, .scope-note) {font-size: var(--small)}
+.tutorial .sources {gap: 6px 18px; margin-top: var(--space-3)}
+.tutorial .card {margin: var(--space-4) 0 var(--space-5)}
+.tutorial .switches {display: flex; background: var(--head); padding: 5px; gap: var(--space-1)}
+.tutorial .switches button {
+  flex: 1; padding: var(--space-2) var(--space-1); font-size: var(--ui); color: var(--muted); background: transparent;
+  border: 1px solid transparent; line-height: 1.35; white-space: normal;
+}
+.tutorial .switches button:hover {color: var(--text)}
+.tutorial .switches button[aria-pressed=true] {
+  background: var(--card); border-color: var(--edge); color: var(--accent); box-shadow: 0 1px 3px #0001;
+}
+.tutorial .tactic-lab {margin-bottom: var(--space-3)}
+.tactic-body {
+  display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); align-items: center;
+  gap: var(--space-6); padding: clamp(var(--space-4), 2vw, 26px);
+}
+.lesson-board {position: relative; container-type: inline-size}
+.lesson-board .suggestion {fill: #bb4012; stroke: #fff4d3; stroke-width: .045}
+.lesson-board button {
+  position: absolute; transform: translate(-50%, -50%); padding: 0; width: 6%; aspect-ratio: 1;
+  background: #fff1d7; color: #8e330d; border: 1px solid #bf4615; border-radius: 50%;
+  font-size: 3.4cqw; line-height: 1; font-weight: var(--bold);
+}
+.lesson-board button.tried {background: #ffdcaf; border-style: dashed}
+.lesson-board button:is(:hover,:focus-visible) {color: #fff; background: #a23c16}
+.game-lab .scrub output {min-width: 4em}
+.question .puzzle-turn {display: flex; gap: var(--space-2); align-items: center}
+.puzzle-turn i {position: static; margin: 0}
+.question h3 {margin: var(--space-3) 0; font-size: var(--title)}
+.question .hint {min-height: 3.5em; color: var(--body)}
+.variation {display: flex; flex-wrap: wrap; min-height: 29px; gap: 6px; margin: var(--space-3) 0}
+.variation button {font-size: var(--caption); padding: 3px var(--space-2); border-radius: var(--radius-sm)}
+.variation .dark-chip {color: var(--stone-white); background: var(--stone-black)}
+.variation .light-chip {color: var(--stone-black); background: var(--stone-white)}
+.patterns, .route-pair {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--space-3); margin-bottom: 18px}
+.patterns div {padding: 9px 14px var(--space-3); border-radius: var(--radius); background: var(--head); color: var(--muted); font-size: var(--small)}
+.patterns code {display: block; font: var(--medium) var(--heading)/var(--normal) var(--mono); letter-spacing: .18em; color: var(--text)}
+.patterns b {display: block; color: var(--text); font-size: var(--ui)}
+.tutorial details {background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); margin-top: 10px; font-size: var(--ui)}
+.tutorial summary {padding: 13px 18px}
+.tutorial details > :not(summary) {margin: 0 18px var(--space-4); overflow-wrap: anywhere}
+.tutorial details > a {display: block}
+.tutorial pre {overflow: auto; font: var(--small)/1.7 var(--mono); background: var(--head); padding: var(--space-3)}
+.route-pair {grid-template-columns: repeat(2,minmax(0,1fr))}
+.route-pair .card {padding: var(--space-4) var(--space-5); margin: 0}
+.route-pair svg {width: 100%; height: 104px; stroke: var(--signal); fill: var(--card); stroke-width: 2; stroke-linecap: round}
+.route-pair .faint {stroke: var(--line); stroke-dasharray: 3 4}
+.route-pair .cut {stroke: var(--error); stroke-width: 3}
+.route-pair h3 {margin: var(--space-3) 0 7px}
+.tutorial .card p {margin: 0; font-size: var(--ui)}
+.tutorial .compare {white-space: normal; table-layout: fixed; overflow-wrap: anywhere}
+.compare td, .compare th {padding: 11px 14px; line-height: 1.6}
+.compare tbody th {border-top: 1px solid var(--edge); color: var(--text)}
+#routes .compare tr > :first-child {width: 17%}
+.takeaway {background: var(--highlight); border-left: 3px solid var(--signal); border-radius: 0 8px 8px 0; padding: var(--space-3) 18px; margin-top: 18px}
+.tree-lab {padding: 0 22px 18px}
+.tree-lab .switches {margin: 0 -22px 18px}
+.tree-summary {font-size: var(--ui); color: var(--muted)}
+.tree-summary strong {color: var(--accent)}
+.search-tree {display: block; width: 100%; max-width: 600px; margin: var(--space-4) auto}
+.search-tree line {stroke: var(--line); stroke-width: 2}
+.search-tree rect {fill: var(--head); stroke: var(--edge)}
+.search-tree text {fill: var(--text); text-anchor: middle; font: var(--strong) 16px var(--sans)}
+.search-tree line.chosen {stroke: var(--signal); stroke-width: 3}
+.search-tree rect.chosen {fill: var(--tint); stroke: var(--signal)}
+.search-tree text.chosen {fill: var(--accent)}
+.search-tree .pruned {stroke-dasharray: 5 5}
+.search-tree text.pruned {fill: var(--error)}
+.search-tree .unseen {opacity: .5}
+.tutorial .scrub {flex-wrap: nowrap; margin: var(--space-3) 0; color: var(--muted); font-size: var(--ui)}
+.scrub input {min-width: 60px; margin: 0; padding: 0; flex: 1; width: auto; cursor: pointer}
+.scrub output {min-width: 3em; text-align: right; font-weight: var(--bold); color: var(--text)}
+.tutorial .flow {display: grid; grid-template-columns: repeat(4,1fr); gap: var(--space-6); padding: 0; list-style: none}
+.tutorial .flow li {position: relative; margin: 0; padding: var(--space-2) var(--space-1); text-align: center; font-size: var(--ui); font-weight: var(--strong); background: var(--tint); color: var(--accent); border-radius: var(--radius)}
+.flow li + li::before {content: "→"; position: absolute; left: -24px; width: 24px; color: var(--muted)}
+.mcts-lab, .cycle {padding: var(--space-5)}
+.tutorial math {font-size: 1.35em; margin: 0}
+.visits > div {display: grid; grid-template-columns: 28px 120px auto 115px 60px; gap: var(--space-3); padding: var(--space-2); font-size: var(--small); align-items: center}
+.visits div > b:last-child::before {content: "= "; color: var(--muted)}
+.visits .picked {background: var(--highlight); border-radius: var(--radius-sm)}
+.bar-track {height: 10px; border-radius: 4px; overflow: hidden; background: var(--edge); display: flex}
+.bar-track span {background: var(--body)}
+.bar-track span + span {background: var(--signal)}
+.tutorial .card p[role=status] {margin: var(--space-3) 0 0}
+.mcts-lab .primary {margin: 14px 10px 0 0}
+.mcts-lab small {display: inline-block; margin-top: 6px}
+.visits small {margin-top: 0}
+.cycle h3 {margin-top: 0}
+.tutorial .cycle ol {display: grid; grid-template-columns: repeat(2,1fr); gap: 30px; margin: 18px 0 0; list-style: none; padding: 0}
+.cycle li {position: relative; border-radius: var(--radius); padding: var(--space-3) 15px; background: var(--head); font-size: var(--ui)}
+.cycle li b {display: block; font-size: var(--body-size); color: var(--text)}
+.tutorial .cycle li + li {margin: 0}
+.cycle li:nth-child(3) {grid-column: 2; grid-row: 2}
+.cycle li::after {display: grid; place-items: center; position: absolute; width: 30px; height: 30px; color: var(--accent); font-size: 22px}
+.cycle li:first-child::after {content: "→"; top: calc(50% - 15px); right: -30px}
+.cycle li:nth-child(2)::after {content: "↓"; bottom: -30px; left: calc(50% - 15px)}
+.cycle li:nth-child(3)::after {content: "←"; top: calc(50% - 15px); left: -30px}
+.cycle li:last-child::after {content: "↑"; top: -30px; left: calc(50% - 15px)}
+.tutorial .road {list-style: none; padding-left: 15px; counter-reset: stage}
+.road li {counter-increment: stage; border-left: 1px solid var(--line); padding: var(--space-1) 0 22px 28px; position: relative}
+.road li:last-child {border-color: transparent; padding-bottom: 0}
+.road li::before {content: counter(stage); position: absolute; top: 0; left: -15px; background: var(--tint); color: var(--accent); font-weight: var(--bold); width: 29px; height: 29px; border-radius: 50%; text-align: center}
+.tutorial .road li + li, .road p {margin: 0}
+.road h3 {margin: 0 0 6px}
+.engine-atlas tr > :nth-child(-n+2) {width: 36%}
+.engine-atlas tr > :nth-child(n+3) {text-align: right}
+@media (max-width: 970px) {
+  .tutorial {max-width: 800px; display: block}
+  .tutorial .rule-menu {
+    position: sticky; top: var(--bar-height); z-index: 2; display: flex; gap: var(--space-3); align-items: center; margin: -18px 0 18px;
+    overflow: visible; max-height: none; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--edge);
+  }
+  .tutorial .rule-menu h1 {font-size: var(--heading); margin-right: auto}
+  .tutorial .rule-menu + article {isolation: isolate}
+  .tutorial .rule-menu > a {font-size: var(--caption)}
+  .tutorial .chapter-toggle {display: flex; padding: 5px 10px; font-size: var(--small)}
+  .tutorial .rule-menu nav {
+    position: absolute; top: 100%; left: 0; right: 0; grid-template-columns: repeat(2,minmax(0,1fr));
+    padding: 10px; margin: 0; max-height: 55dvh; overflow: auto; background: var(--card); z-index: 1;
+    border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 8px 24px #0002;
+  }
+  .tutorial .rule-menu nav a {gap: 6px; padding: 7px 3px; font-size: var(--small)}
+  .tutorial .chapter-toggle[aria-expanded=false] + nav {display: none}
+  html:has(.tutorial) {scroll-padding-top: calc(var(--bar-height) + 68px)}
+}
+@media (max-width: 680px) {
+  .tutorial {font-size: var(--ui)}
+  .tutorial h2, .question h3 {font-size: var(--heading)}
+  .tutorial section + section {margin-top: 26px; padding-top: 22px}
+  .tactic-body {display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 14px}
+  .lesson-board {margin: auto; width: min(100%, 340px)}
+  .question h3 {margin: 6px 0}
+  .question .hint {min-height: 0}
+  .variation:empty {display: none}
+  .question .controls {margin-top: var(--space-3)}
+  .patterns {gap: 6px}
+  .patterns div {padding: 7px; font-size: var(--caption)}
+  .patterns code {font-size: var(--ui); letter-spacing: .06em}
+  .tutorial .switches button {font-size: var(--caption); padding-inline: 2px}
+  .tutorial .scrub {font-size: var(--small); gap: var(--space-2)}
+  .tutorial .flow {gap: var(--space-4); grid-template-columns: repeat(4, minmax(0,1fr)); overflow-wrap: anywhere}
+  .tutorial .flow li {font-size: var(--caption)}
+  .flow li + li::before {width: 16px; left: -16px}
+  .tutorial .compare :is(th, td) {padding: 9px 7px; font-size: var(--small)}
+  #routes .compare tr > :first-child {width: 21%}
+  :lang(en) #routes .compare tr > :first-child {width: 26%}
+  .tutorial .engine-atlas {table-layout: auto}
+  .tutorial .engine-atlas tr > :nth-child(-n+2) {width: auto}
+  .tutorial .engine-atlas tr > :nth-child(n+3) {white-space: nowrap}
+  .tutorial .engine-atlas :is(th,td) {padding: 9px 5px; font-size: var(--caption)}
+  .tree-summary {font-size: var(--small); gap: var(--space-1)}
+  .mcts-lab, .cycle {padding: 14px}
+  .visits > div {grid-template-columns: 1fr 2fr auto auto; gap: 5px; font-size: var(--caption)}
+  .visits small {font-size: var(--caption)}
+  .bar-track {grid-row: 2; grid-column: 1/-1}
+  .route-pair {grid-template-columns: 1fr; gap: var(--space-2)}
+  .route-pair .card, .cycle li {padding: 10px}
+  .route-pair svg {height: 86px}
+  .tutorial .route-pair h3 {font-size: var(--ui)}
+  .tutorial .route-pair p, .cycle li {font-size: var(--small)}
+}

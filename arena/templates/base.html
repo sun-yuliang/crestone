@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="{% if en %}en{% else %}zh-CN{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{% t "对战平台" "Arena" %}{% endblock %} · Crestone</title>
+  <script src="/static/theme.js"></script>
+  <link rel="icon" href="/static/mark.svg?v=4" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/base.css?v=1">
+  <link rel="stylesheet" href="/static/site.css?v=83">
+  <script src="/static/site.js?v=31" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a href="/" class="brand" aria-label="Crestone"><img width="32" height="32" src="/static/mark.svg?v=4" alt=""><span>Crestone</span></a>
+    {% block projects %}{% include "project_picker.html" %}{% endblock %}
+    <nav class="primary-nav" aria-label="{% t '主导航' 'Main navigation' %}">
+      <a href="/?project={{ project.key }}" {% if request.path == '/' or request.resolver_match.url_name == 'author' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v5a6 6 0 1 1-12 0zm0 2H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 2v5m-4 1h8"/></svg>
+        {% t "天梯" "Ladder" %}
+      </a>
+      <a href="/games/?project={{ project.key }}" {% if request.path == '/games/' or request.resolver_match.url_name == 'replay' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 4 1 12 12-3 3L4 7zm11 16 5-5m-1 4 3 3M14 8l3-4 4-1-1 4-4 4M9 14l-4 4m-1-4 6 6m-4-2-3 3"/></svg>
+        {% t "战绩" "Results" %}
+      </a>
+      <a href="{% url 'play' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'play' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="5"/><path d="M12 3v3M8 12v2m8-2v2M1 12v3m22-3v3"/></svg>
+        {% t "人机" "Play" %}
+      </a>
+      <a href="/studio/?project={{ project.key }}" {% if request.path == '/studio/' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
+        {% t "引擎" "Engines" %}
+      </a>
+      <a href="/guide/?project={{ project.key }}" {% if request.path == '/guide/' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
+        {% t "提交" "Submit" %}
+      </a>
+      <a href="{% url 'similarity' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'similarity' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="15" rx="2"/><path d="M6 7h7M6 11h3"/><circle cx="15.5" cy="15.5" r="4.5" fill="var(--card)"/><path d="m19 19 3 3"/></svg>
+        {% t "查重" "Similarity" %}
+      </a>
+      <a href="/rules/?project={{ project.key }}" {% if request.path == '/rules/' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="var(--card)"/><path d="m8 13 3 3 5-6"/></svg>
+        {% t "规则" "Rules" %}
+      </a>
+      <a href="{% url 'tutorial' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'tutorial' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C9 3 5 3 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1v15M5 8l3 1-3 2m10 1h4"/></svg>
+        {% t "教程" "Tutorial" %}
+      </a>
+      {% if administrator %}
+        <a href="{% url 'openings' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'openings' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/>
+            <circle cx="9" cy="9" r="2.6" fill="currentColor"/><circle cx="15" cy="15" r="2.6" fill="var(--card)"/>
+          </svg>
+          {% t "开局" "Openings" %}
+        </a>
+      {% endif %}
+    </nav>
+    <div class="actions">
+      <button type="button" id="theme" class="link theme-toggle"
+              data-light="{% t '切换到亮色主题' 'Switch to light mode' %}" data-dark="{% t '切换到暗色主题' 'Switch to dark mode' %}">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M20.9 13.8A9 9 0 0 1 10.2 3.1a9 9 0 1 0 10.7 10.7Z"/>
+          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+        </svg>
+      </button>
+      <button class="link lang" id="language" type="button">{% t "EN" "中文" %}</button>
+      {% if user.is_authenticated %}
+        <a href="/profile/?project={{ project.key }}" class="identity account-link" aria-label="{% t '账号设置' 'Account settings' %}">
+          {% include "github_avatar.html" with person=user %}<span class="truncate">{{ user|handle }}</span>
+        </a>
+      {% elif request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'github_start' and request.resolver_match.url_name != 'github_callback' %}
+        {% include "github_button.html" with compact=True %}
+      {% endif %}
+    </div>
+  </div>
+</header>
+<main class="wrap">{% block content %}{% endblock %}</main>
+<footer>
+  <div class="wrap foot">
+    <span class="identity"><img width="22" height="22" src="/static/mark.svg?v=4" alt=""><b>Crestone</b> <span>{% t "AI 引擎竞技场" "AI Engine Arena" %}</span></span>
+    <div class="row">
+      <a href="/guide/?project={{ project.key }}">{% t "提交引擎" "Submit an engine" %}</a>
+      <a href="/rules/?project={{ project.key }}">{% t "比赛规则" "Rules" %}</a>
+    </div>
+  </div>
+</footer>
+</body></html>

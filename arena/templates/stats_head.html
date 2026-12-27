@@ -1,0 +1,6 @@
+<th class="right" aria-label="{% t '局数' 'Games' %}">{% if en %}<span class="long-stat">Games</span><span class="short-stat">G</span>{% else %}局数{% endif %}</th>
+<th class="right record" aria-label="{% t '胜' 'Wins' %}">{% if en %}<span class="long-stat">Wins</span><span class="short-stat">W</span>{% else %}胜{% endif %}</th>
+<th class="right record" aria-label="{% t '和' 'Draws' %}">{% if en %}<span class="long-stat">Draws</span><span class="short-stat">D</span>{% else %}和{% endif %}</th>
+<th class="right record" aria-label="{% t '负' 'Losses' %}">{% if en %}<span class="long-stat">Losses</span><span class="short-stat">L</span>{% else %}负{% endif %}</th>
+<th class="right">{% if selected %}{% t "得分率" "Score" %}{% else %}{% t "胜率" "Win %" %}{% endif %}</th>
+<th class="right step" title="{% t '引擎总用时除以实际落子数，开局子不计' 'Total engine time divided by moves played, excluding book stones' %}">{% if en %}Avg. <span>per move</span>{% else %}平均步时{% endif %}</th>

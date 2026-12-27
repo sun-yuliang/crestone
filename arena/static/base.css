@@ -1,0 +1,149 @@
+:root {
+  /* Use these type roles, spacing steps and row heights for every page. */
+  --sans: "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", "PingFang SC", "Microsoft YaHei UI",
+          "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", Roboto, sans-serif;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", "PingFang SC", "Microsoft YaHei UI", monospace;
+  --caption: 12px; --small: 13px; --ui: 14px; --body-size: 15px; --subhead: 17px;
+  --heading: 20px; --title: 24px; --display: clamp(28px, 2.7vw, 32px);
+  --regular: 400; --medium: 500; --strong: 600; --bold: 700;
+  --tight: 1.26; --compact: 1.4; --normal: 1.6; --reading: 1.78;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-7: 32px; --space-8: 40px; --space-10: 56px;
+  --radius-sm: 6px; --radius: 8px; --radius-lg: 12px;
+  --control-height: 42px; --compact-height: 34px;
+  --row-head: 38px; --row: 50px;
+  color-scheme: light;
+  --bg: #f4f4f6;
+  --card: #fdfdfe;
+  --head: #ebebef;
+  --edge: #dcdce1;
+  --line: #b6b6c0;
+  --text: #282730;
+  --body: #383740;
+  --muted: #5d5c67;
+  /* Small indicators and link text need different contrast on silver. */
+  --signal: #d7521e;
+  --accent: #973b19;
+  --hover: #70290f;
+  --action: #2d2b35;
+  --action-hover: #423f4b;
+  --action-text: #faf9fa;
+  --action-icon: #ff975f;
+  --tint: #fce8dc;
+  --highlight: #fff4ec;
+  --selection: #ffc29b;
+  --positive: #28654a;
+  --error: #a33950;
+  --warning: #835508;
+  --meter: #be582e;
+  --glow: #e1dfe4;
+  --dot: #aaa9b3;
+  --board-center: #f8d6bb;
+  --board-grid: #968a82;
+  --stone-black: #24232a;
+  --stone-white: #faf9f7;
+  --board-mark: #ce400f;
+  --board-win: #f55714;
+  --bar-height: 66px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16161a;
+  --card: #1f1f24;
+  --head: #29292f;
+  --edge: #37373f;
+  --line: #56565f;
+  --text: #e9e8eb;
+  --body: #d3d2d7;
+  --muted: #b1b0bb;
+  --signal: #ff8951;
+  --accent: #f6a77d;
+  --hover: #ffcaab;
+  --action: #f5996b;
+  --action-hover: #ffae86;
+  --action-text: #2b1b17;
+  --action-icon: var(--action-text);
+  --tint: #452f29;
+  --highlight: #342b2a;
+  --selection: #743f26;
+  --positive: #8acdab;
+  --error: #f39aaa;
+  --warning: #eac078;
+  --meter: #e58d66;
+  --glow: #413437;
+  --dot: #756364;
+  --board-center: #664535;
+  --board-grid: #918782;
+}
+
+* {box-sizing: border-box}
+[hidden] {display: none !important}
+html {scroll-padding-top: calc(var(--bar-height) + var(--space-4)); accent-color: var(--accent)}
+::selection {background: var(--selection); color: var(--text)}
+body {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+  font: var(--regular) var(--body-size)/var(--normal) var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.wrap {width: min(1200px, 100% - 72px); margin-inline: auto}
+main.wrap {flex: 1; padding-block: 36px var(--space-10)}
+a {text-decoration: none; color: var(--accent)}
+a:hover, .link:hover {color: var(--hover)}
+:focus-visible {outline: 2px solid var(--signal); outline-offset: 3px}
+h1, h2, h3, p {margin: 0; overflow-wrap: anywhere}
+h1, h2, h3 {line-height: var(--tight); letter-spacing: -.018em; font-weight: var(--strong); text-wrap: balance}
+h1 {font-size: var(--display); letter-spacing: -.03em}
+h2 {font-size: var(--heading)}
+h3 {font-size: var(--subhead)}
+p {color: var(--body); margin-bottom: var(--space-4)}
+small, time, .subtle, .by, .by a, footer, footer a, .duration {color: var(--muted)}
+small, .by, time {font-size: var(--small); font-weight: var(--regular)}
+i {color: var(--muted); font-style: normal; margin-inline: var(--space-2)}
+.truncate {white-space: nowrap; text-overflow: ellipsis; overflow: hidden}
+.icon {width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round}
+.bar, .actions, .brand, nav, .row, .section-title, .foot, .identity, .player, .inline, .pagination {
+  display: flex; align-items: center;
+}
+button, .button, input, select {
+  padding: 9px var(--space-4); border: 1px solid var(--line); background: var(--card); color: var(--text);
+  font: inherit; font-size: var(--ui); border-radius: var(--radius);
+}
+button, .button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  cursor: pointer; white-space: nowrap; font-weight: var(--strong);
+}
+button:where(:enabled):hover, .button:hover {border-color: var(--muted); color: var(--text); background: var(--head)}
+button:disabled, input:disabled, select:disabled {opacity: .55; cursor: not-allowed}
+button:active:enabled, .button:active {box-shadow: inset 0 0 0 1px currentColor}
+input:hover, select:hover {border-color: var(--muted)}
+input, select {display: block; width: 100%; margin: 6px 0 0; background: var(--card)}
+label {display: block; margin: 17px 0 6px; font-size: var(--ui); color: var(--body)}
+:where(button, input, select):focus-visible {outline-offset: 2px}
+.small {padding: 6px 15px; background: transparent}
+.link {padding: 0; background: none; border: 0; color: var(--muted); font-weight: var(--medium)}
+.link:hover {background: none}
+.primary {background: var(--action); border-color: transparent; color: var(--action-text); padding-inline: 21px}
+.primary .icon {color: var(--action-icon)}
+.primary:where(:not(:disabled)):hover {color: var(--action-text); background: var(--action-hover); border-color: transparent}
+.win {color: var(--positive)}
+.loss, [role=alert] {color: var(--error)}
+.waiting {color: var(--warning)}
+
+.card, pre {background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius-lg); overflow: hidden}
+.scroll {overflow: auto}
+table {width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap}
+th, td {font-size: var(--ui); padding: var(--space-1) var(--space-3); line-height: var(--compact)}
+th {height: var(--row-head); font-size: var(--small); font-weight: var(--medium); background: var(--head); color: var(--muted)}
+td {height: var(--row); border-top: 1px solid var(--edge)}
+th:last-child, td:last-child {padding-right: var(--space-5)}
+th:first-child, td:first-child {padding-left: var(--space-5)}
+tbody tr:is(:hover,:focus-within) {background: var(--highlight)}
+.right {text-align: right; width: 10%}
+.sort {width: 14px; height: 14px; margin-left: 3px; vertical-align: -2px; stroke-width: 2}
+th[aria-sort] {color: var(--text)}
+th[aria-sort] .sort {color: var(--signal)}
+
+@media (max-width: 760px) {
+  :root {--row: 46px; --row-head: 34px; --display: 26px; --heading: 19px; --title: 21px}
+}

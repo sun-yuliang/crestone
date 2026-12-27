@@ -1,0 +1,3 @@
+<p>{% t "请提交自己的原创引擎。可以学习公开思路、使用通用工具和库，也可以提交自己开源的作品。" "Submit your own original engine. You may study published ideas, use general tools and libraries, and enter your own open-source work." %} {% include "originality_rule.html" %}</p>
+<p>{% t "提交时先核对自己的历史版本，发布前再核对本项目所有已通过的版本。所有文件内容完全相同的包，即使重新打包也会被拒绝。发布后，平台会在后台静态比较代码和模型权重，结果公布在" "At submission, we check your past releases. Before publication, we check all accepted releases in this competition. Identical file contents are rejected even if repackaged. After release, we compare code and model weights statically in the background. See" %} <a href="{% url 'similarity' %}?project={{ project.key }}">{% t "引擎查重" "Engine similarity" %}</a>{% t "。" "." %}</p>
+<p>{% include "originality_warning.html" %}</p>
