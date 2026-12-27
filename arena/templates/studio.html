@@ -27,6 +27,7 @@
       </label>
       <small>{% t "只提交自己的原创作品。上传 Linux x86-64 参赛包，根目录下的 pbrain 要能执行。压缩包不超过 256 MiB，解压后不超过 1 GiB。" "Original work only. Linux x86-64 with executable pbrain in the archive root. Up to 256 MiB compressed and 1 GiB extracted." %}</small>
       <small>{% include "originality_rule.html" %} {% include "originality_warning.html" %}</small>
+      {% if project.key == "gomoku-freestyle" %}<small>{% t "可在落子前用 MESSAGE WINRATE 自评胜率，用 MESSAGE SAY 发英文、MESSAGE SAY_CN 发中文。" "Optionally send a win estimate with MESSAGE WINRATE or comment in English with MESSAGE SAY and in Chinese with MESSAGE SAY_CN before the move." %} <a href="/rules/?project={{ project.key }}#engine-messages">{% t "格式与示例" "Format and example" %} ↗</a></small>{% endif %}
       <div id="availability" class="waiting" role="status"></div>
       <div class="row">
         <button class="primary">{% t "提交引擎" "Submit engine" %}</button>

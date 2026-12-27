@@ -7,6 +7,12 @@ DEBUG = os.getenv("CRESTONE_DEV") == "1"
 SECRET_KEY = secrets.token_urlsafe(48) if DEBUG else os.environ["SECRET_KEY"]
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"] if DEBUG else os.environ["ALLOWED_HOSTS"].split(",")
 WORKER_TOKEN = os.getenv("WORKER_TOKEN", "")
+MUTED_ENGINES = {v.strip() for v in os.getenv("CRESTONE_MUTED_ENGINES", "").split(",") if v.strip()}
+BLOCKED_PHRASES = [
+    word
+    for value in os.getenv("CRESTONE_BLOCKED_PHRASES", "").split(",")
+    if (word := "".join(c for c in value.casefold() if c.isalnum()))
+]
 QUEUE_DRAIN_FILE = BASE / "var" / "queue-drain"
 ROOT_URLCONF = "arena.urls"
 INSTALLED_APPS = [

@@ -13,6 +13,10 @@
   const switching = () => Boolean(mine?.checked) !== showingMine;
   let timer, frame, request;
   let retryAt = 0, visible = true;
+  speechSwitch(root, () => {
+    for (const board of boards) board.voices.expire(Infinity);
+    schedule();
+  });
 
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -76,13 +80,7 @@
     board.ready = Infinity;
     card.dataset.id = game.id;
     view.reset(board.points);
-    card.querySelectorAll(".rivals b").forEach((name, index) => {
-      const side = index ? "white" : "black";
-      const version = game[side + "_version"] || "";
-      name.textContent = game[side];
-      name.nextElementSibling.textContent = version;
-      name.title = (game[side] + " " + version).trim();
-    });
+    board.voices.reset([[game.black, game.black_version || ""], [game.white, game.white_version || ""]], game.reports);
     show(board, game.opening.length, false);
   }
 
@@ -96,12 +94,17 @@
     frame = null;
     if (document.hidden || !visible) return;
     for (const board of boards) {
-      if (!board.visible || board.due > now) continue;
+      if (!board.visible) continue;
+      board.voices.expire(now);
+      if (board.due > now) continue;
       // A stalled renderer cannot show missed frames. Resume the sequence
       // from this frame instead of flashing overdue stones in quick succession.
       const late = now - board.due;
       if (late >= MIN_MOVE_MS / 2) board.started += late;
       board.step++;
+      if (board.step <= board.game.moves.length) {
+        board.voices.advance(board.game.opening.length + board.step, now);
+      }
       if (board.step === board.timeline.length) {
         finish(board);
       } else {
@@ -115,7 +118,7 @@
   function addBoard() {
     const card = template.content.firstElementChild.cloneNode(true);
     const view = new Board(card.querySelector(".board"), "slot-" + nextSlot++ + "-");
-    const board = {card, view, visible: true, inView: true};
+    const board = {card, view, voices: new EngineVoices(card), visible: true, inView: true};
     boards.push(board);
     list.append(card);
     observer.observe(card);
@@ -133,6 +136,7 @@
       board.started += delay;
       board.due += delay;
       board.ready += delay;
+      board.voices.delay(delay);
     }
   }
 
@@ -251,7 +255,7 @@
       if (!board.visible) continue;
       // Reuse a fresh download if a second hold expires between polls.
       if (board.ready <= now && pending.length && now < retryAt) start(board, now);
-      move = Math.min(move, board.due);
+      move = Math.min(move, board.due, board.voices.nextExpiry);
       refill = Math.min(refill, pending.length ? board.ready : Math.max(board.ready, retryAt));
     }
     if (!request && refill <= now) refresh();

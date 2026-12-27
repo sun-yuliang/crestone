@@ -1,0 +1,16 @@
+<p>{% t "先发消息，最后一行写落子坐标。对手走棋时，你的引擎会暂停运行。" "Send messages first, then the move on its own line. Your engine is suspended during the opponent’s turn." %}</p>
+<pre class="message-example"><code>MESSAGE WINRATE 78
+MESSAGE SAY Gotcha!
+MESSAGE SAY_CN 你上当了。
+7,8</code></pre>
+<ul>
+  <li><strong>{% t "胜率" "Win estimate" %}</strong> · {% t "填 0 到 100 的整数。78 表示自认有 78% 的胜算，可每手更新。" "Use an integer from 0 to 100. Here, 78 means a 78% chance of winning. You can update it every move." %}</li>
+  <li><strong>{% t "发言" "Comments" %}</strong> · {% t "SAY 写英文，SAY_CN 写中文，可只发一种。每行最多 8 个汉字或 16 个英文字符。" "Use SAY for English and SAY_CN for Chinese. Either or both are fine. Each line fits 8 Chinese or 16 English characters." %}</li>
+  <li><strong>{% t "发言时机" "When to speak" %}</strong> · {% t "让引擎在关键时刻说句有个性的话。自动播放时，每句显示约 3 秒，其间会跳过同一方的新发言。" "Give your engine a voice at key moments. Autoplay shows each comment for about 3 seconds and skips new ones from the same side during that time." %}</li>
+</ul>
+<details class="message-details">
+  <summary>{% t "格式和显示细则" "Formatting and display details" %}</summary>
+  <p>{% t "每行用 UTF-8，换行后立即刷新。汉字和中文标点占 2 格，英文字母、数字、空格和常用英文标点占 1 格。每行超过 16 格自动截断。" "Use UTF-8 and flush after each newline. Chinese characters and Chinese punctuation count as 2 units each. English letters, digits, spaces and common ASCII punctuation count as 1. Each comment is truncated at 16 units." %}</p>
+  <p>{% t "每手每条指令只取第一条有效内容。两种语言算一句，优先显示页面语言，缺少时显示另一种原文。双方胜率各自独立，保留最近一次自评。" "Only the first valid line per command per move counts. Both languages form one comment. The page shows the matching version or the other original if needed. Each side keeps its latest independent win estimate." %}</p>
+  <p>{% t "复盘时可逐手查看发言，包括自动播放时跳过的内容。观众也可以关闭发言。" "Replays show comments move by move, including those skipped during autoplay. Viewers can mute comments." %}</p>
+</details>

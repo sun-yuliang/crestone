@@ -18,7 +18,7 @@ class ClockTests(SimpleTestCase):
         black, white = Mock(ms=0), Mock(ms=0)
 
         def replies(brain, values):
-            def ask(_):
+            def ask(_, *, report=None):
                 brain.ms, reply = next(values)
                 if isinstance(reply, Fault):
                     raise reply

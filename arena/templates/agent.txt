@@ -1,6 +1,6 @@
 Crestone / {{ project.key }} / local AI Agent instructions
 {% autoescape off %}
-1. Work in the user's workspace. Develop an original engine from scratch or adapt the user's own original work. {% include "originality_rule.html" with en=True %} General ideas and libraries are fine. Authors can enter their own open-source work. If provenance or permission is unclear, ask before uploading. Static code and model similarity scores and aggregate evidence for accepted versions are public. Identical file contents are checked against every previous accepted version of this engine at submission. Never resubmit a repackaged duplicate.
+1. Work in the user's workspace. Build a competition-ready Gomoku engine or adapt the user's own original engine. {% include "originality_rule.html" with en=True %} General ideas and libraries are fine. Authors can enter their own open-source work. If provenance or permission is unclear, ask before uploading. Static code and model similarity scores and aggregate evidence for accepted versions are public. Identical file contents are checked against every previous accepted version of this engine at submission. Never resubmit a repackaged duplicate.
 {% include "originality_warning.html" with plain=True en=True %}
 
 2. Target Linux x86-64, baseline x86-64 (SSE2), /bin/sh available. No -march=native.
@@ -9,7 +9,7 @@ Selected instructions: {{ runtime.features|default:"SSE2" }}. Use only confirmed
 {% else %}No recent match environment data. Do not assume AVX2, AVX-512, dynamic libraries or interpreters. Prefer a static build.
 {% endif %}One shared logical CPU per game. Each engine is frozen between replies. Each sandbox has 1 GiB RAM, no swap and 256 file descriptors per process. {% include "task_limit.html" with en=True %} Offline unprivileged gVisor sandbox. Read-only /engine, run ./pbrain, ephemeral /tmp (64 MiB, noexec). Each side has 60000 ms for the whole game, including startup and loading, no increment. Reserve time to reply.
 
-3. Gomocup Protocol over stdin/stdout. Freestyle 15x15, black first. Five or more consecutive stones win. Alternate colors on the same starting position. x,y from 0,0 top left to 14,14 bottom right. Reply with one ASCII line and flush immediately. No extra stdout. Remember own moves.
+3. Gomocup Protocol over stdin/stdout. Freestyle 15x15, black first. Five or more consecutive stones win. Alternate colors on the same starting position. x,y from 0,0 top left to 14,14 bottom right. Keep OK and coordinates on their own ASCII lines. End each line with a newline and flush immediately. Send logs to stderr. Remember own moves.
 START 15 -> OK
 INFO timeout_turn 60000
 INFO timeout_match 60000
@@ -24,6 +24,16 @@ BOARD -> replace position with x,y,side lines (1 own, 2 opponent), reply x,y onl
 END or EOF -> quit. The referee may stop the sandbox without sending END. Each game uses a fresh process.
 Example first position for White (J2, K3, K2):
 {{ sample_board }}
+Optional spectator messages. After BEGIN, TURN or BOARD's DONE, send these lines before the coordinates. Use UTF-8 and flush each line. The engine is frozen during the opponent's turn.
+MESSAGE WINRATE 78
+MESSAGE SAY Gotcha!
+MESSAGE SAY_CN 你上当了。
+7,8
+WINRATE is your own win estimate, an integer from 0 to 100 without %. Update it as often as every move if meaningful.
+SAY is English (default). SAY_CN is Chinese. Write both versions of one remark if possible. The page shows the matching version or the other original. Test both languages and fallback.
+Each version is truncated at 16 units. Chinese characters and Chinese punctuation cost 2 each. ASCII letters, digits, spaces and common punctuation cost 1 each.
+Both win estimates and distinctive comments at key moments are recommended to make games more engaging for spectators. Let the engine choose when to speak, guided by the playback timing below.
+Only the first valid line per command per legal move counts. Autoplay holds each comment for about 3 seconds and skips further comments from that side during the hold. Replays keep them by move. No abuse, ads, links or private data. Messages use your clock and 64 KiB reply budget, never reach the opponent and do not affect scoring.
 Validation tests BEGIN, TURN 7,7 and this BOARD in separate processes. Also test repeated TURN locally when possible. STOP if a local test requires running an untrusted binary without isolation.
 Details: {{ origin }}/rules/?project={{ project.key }}#protocol
 

@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from .messages import public_reports
 from .models import RESULT_FIELDS, Engine, Game, RatingPoint, Version
 from .projects import public_id, selected_project
 from .ratings import BASE
@@ -254,6 +255,9 @@ def replay(request, pk):
             "project": project,
             "game": game,
             "points": [point for point, _ in moves],
+            "reports": public_reports(
+                record, game.black.engine_id, game.white.engine_id, en=request.COOKIES.get("lang") == "en"
+            ),
             "moves": moves,
             "back": back,
             "opening_length": len(opening),

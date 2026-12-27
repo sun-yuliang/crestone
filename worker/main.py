@@ -138,7 +138,11 @@ def execute(job, root, parent, pacer, signals=None):
             p1.readable = partial(signals.wait, job, engine=p1.recv)
             p2.readable = partial(signals.wait, job, engine=p2.recv)
         game = play(p1, p2, job["opening"])
-    return {"game": game, "black": black}
+    # Protocol 5 servers validate the game keys strictly but ignore extra envelope fields.
+    result = {"game": game, "black": black}
+    if game and "reports" in game:
+        result["reports"] = game.pop("reports")
+    return result
 
 
 def discard_stale(root, cached, current):

@@ -50,7 +50,13 @@ class BrowserTests(StaticLiveServerTestCase):
                 self.assertEqual(job.pk, current.pk)
                 game = sample_game(current.opening.moves, ("black", "white", "draw")[i % 3])
                 game["ended_ms"] += i * 1000
-                self.assertEqual(settle(job.pk, str(current.lease), {"black": black.pk, "game": game}), 200)
+                data = {"black": black.pk, "game": game}
+                if game["reason"] == "five":
+                    data["reports"] = {
+                        "4": {"winrate": 0, "say": "好险！"},
+                        "5": {"winrate": 78, "say": "My turn!"},
+                    }
+                self.assertEqual(settle(job.pk, str(current.lease), data), 200)
         self.replay = f"/games/{Game.objects.filter(reason='five').first().pk}/"
         self.draw = f"/games/{Game.objects.filter(reason='full').first().pk}/"
         release("cresto-hard", 10)
@@ -265,9 +271,19 @@ class BrowserTests(StaticLiveServerTestCase):
             expect(page.locator("#ply")).to_have_text("3")
             page.keyboard.press("ArrowRight")
             expect(page.locator("#ply")).to_have_text("4")
+            expect(page.locator(".estimates strong")).to_have_text(["—", "0%"])
+            expect(page.locator(".remarks span")).to_have_text(["", "好险！"])
+            page.click(".speech-switch")
+            expect(page.locator(".log-say").first).to_be_hidden()
+            expect(page.locator(".remarks")).to_be_hidden()
+            expect(page.locator(".estimates")).to_be_visible()
+            page.click(".speech-switch")
+            expect(page.locator(".remarks span").last).to_have_text("好险！")
             page.hover(".board")
             page.mouse.wheel(0, 80)
             expect(page.locator("#ply")).to_have_text("3")
+            expect(page.locator(".estimates strong")).to_have_text(["—", "—"])
+            expect(page.locator(".remarks span")).to_have_text(["", ""])
             page.locator("#timeline").press("End")
             expect(page.locator(".winning-line line")).to_have_count(1)
             page.click(".number-switch")

@@ -17,7 +17,11 @@
     <dt><code>END</code> / <code>EOF</code></dt>
     <dd>{% t "通用协议用 END 通知退出，EOF 表示输入流已关闭。两种情况都应安静退出。本站可能直接结束进程，不保证发送 END。" "END requests shutdown. EOF means the input stream closed. Exit silently on either. Crestone can discard the sandbox without sending END." %}</dd>
   </dl>
-  <p><strong>{% t "引擎要记住自己下过的每一手。" "Record every move you make." %}</strong> {% t "落子只回复坐标，例如 8,13。每个数用 1 到 3 位 ASCII 数字，中间用英文逗号隔开，不加空格或说明。先回复，再读下一条命令。" "For a move, reply only with coordinates such as 8,13. Use one to three ASCII digits per number and a comma without spaces. Send the reply before reading another command." %}</p>
+  <p><strong>{% t "引擎要记住自己下过的每一手。" "Record every move you make." %}</strong> {% t "落子行只写坐标，例如 8,13。每个数用 1 到 3 位 ASCII 数字，中间用英文逗号隔开，不加空格或说明。先回复，再读下一条命令。" "The move line contains only coordinates such as 8,13. Use one to three ASCII digits per number and a comma without spaces. Send the reply before reading another command." %}</p>
+
+  <h3 id="engine-messages">{% t "胜率自评与发言（可选）" "Win estimates and comments (optional)" %}</h3>
+  {% include "message_example.html" %}
+  <p><a href="#comment-rules">{% t "公开发言规则" "Public comment rules" %} ↓</a></p>
 
   <h3>{% t "INFO 参数" "INFO settings" %}</h3>
   <p>{% t "每局收到引擎的 OK 后，裁判发送前五项。每次要求落子前都会发 time_left。时间用毫秒，内存用字节。" "The first five settings arrive after OK in each game. The referee sends time_left before every move. Times are in milliseconds and memory is in bytes." %}</p>
@@ -48,7 +52,7 @@ TURN 11,13</code></div>
     <div><span>{% t "白方" "White" %}</span><code>12,13</code></div>
   </div>
   <p>{% t "白方下 I2（8,13）后，黑方引擎首次走棋，收到完整的四子局面，黑子标 1，白子标 2。黑方下 L2 后，白方已知此前局面，只收到剩余时间和 TURN 11,13，再下 M2（12,13）。" "After White plays I2 (8,13), the black engine takes its first turn. Its BOARD lists all four stones, with 1 for Black and 2 for White. After Black plays L2 (11,13), White already knows the previous position. It receives only the remaining time and TURN 11,13, then replies with M2 (12,13)." %}</p>
-  <p>{% t "裁判跳过以 DEBUG 或 MESSAGE 加一个空格开头的行。这些行也计入每次应答的 64 KiB 限额。日志建议写到标准错误，平台不保留日志。" "The referee skips lines beginning with DEBUG or MESSAGE followed by a space. These lines still count toward the 64 KiB limit per reply. Send logs to standard error, which Crestone discards." %}</p>
+  <p>{% t "裁判会跳过普通 DEBUG 和 MESSAGE 行。所有输出都计入每次应答的 64 KiB 限额。日志请写到标准错误。" "The referee skips ordinary DEBUG and MESSAGE lines. All output counts toward the 64 KiB reply limit. Send logs to stderr." %}</p>
 
   <details>
     <summary>{% t "Gomocup Protocol 通用命令与扩展（本站无需实现）" "Other Gomocup Protocol commands and extensions (not required here)" %}</summary>

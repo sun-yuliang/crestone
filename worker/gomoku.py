@@ -36,7 +36,7 @@ def board_command(board, color):
     return "\n".join(["BOARD", *stones, "DONE"])
 
 
-def move(brain, board, color, first):
+def move(brain, board, color, first, report=None):
     if first:
         if brain.ask(f"START {SIZE}") != "OK":
             raise Fault("protocol")
@@ -57,7 +57,8 @@ def move(brain, board, color, first):
     else:
         x, y = next(reversed(board))
         commands.append(f"TURN {x},{y}")
-    match = re.fullmatch(r"([0-9]{1,3}),([0-9]{1,3})", brain.ask("\n".join(commands)))
+    reply = brain.ask("\n".join(commands), report=report)
+    match = re.fullmatch(r"([0-9]{1,3}),([0-9]{1,3})", reply)
     if not match:
         raise Fault("protocol")
     return tuple(map(int, match.groups()))
@@ -87,6 +88,7 @@ def play(black, white, opening):
     board = opening_board(opening)
     started = time.time_ns() // 1_000_000
     moves = []
+    reports = {}
     players = [black, white]
     colors = ["black", "white"]
     result, reason = "draw", "full"
@@ -94,8 +96,11 @@ def play(black, white, opening):
         turn = n % 2
         before = players[turn].ms
         try:
-            point = move(players[turn], board, turn, n < len(opening) + 2)
+            report = {}
+            point = move(players[turn], board, turn, n < len(opening) + 2, report)
             won = place(board, point, turn)
+            if report:
+                reports[str(n + 1)] = report
             # Difference cumulative clocks to preserve exact sums after rounding.
             moves.append([*point, players[turn].ms - before])
             if won:
@@ -110,6 +115,7 @@ def play(black, white, opening):
         "black_ms": black.ms,
         "white_ms": white.ms,
         "moves": moves,
+        **({"reports": reports} if reports else {}),
         "started_ms": started,
         "ended_ms": time.time_ns() // 1_000_000,
     }

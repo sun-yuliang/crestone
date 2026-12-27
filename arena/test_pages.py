@@ -23,7 +23,17 @@ class CompetitionPagesTests(TestCase):
             body = page.content.decode()
             self.assertIn('id="copy-prompt" data-copy aria-controls="ai-prompt"', body)
             self.assertIn('data-copy aria-controls="improve-prompt"', body)
-            improve = re.search(r'<pre id="improve-prompt"[^>]*><code>(.*?)</code>', body)[1]
+            improve = re.search(r'<pre id="improve-prompt"[^>]*><code>(.*?)</code>', body, re.DOTALL)[1]
+            for example in (prompt, improve):
+                self.assertNotIn("MESSAGE SAY", example)
+                self.assertNotRegex(example, r"\d+ (?:句|手|comments|moves)")
+            self.assertIn("重新提交" if lang == "zh" else "retry", prompt)
+            self.assertIn("引擎链接" if lang == "zh" else "engine link", prompt)
+            self.assertIn("自评胜率" if lang == "zh" else "win estimates", prompt)
+            self.assertIn("观战趣味" if lang == "zh" else "fun to watch", prompt)
+            self.assertIn("与我共同确定" if lang == "zh" else "Work with me", improve)
+            self.assertIn("天梯顶尖水平" if lang == "zh" else "top tier", improve)
+            self.assertIn("提交新版本前请征得我的同意" if lang == "zh" else "ask before submitting", improve)
             self.assertIn(f"https://testserver/tutorial/?lang={lang}&amp;format=text", improve)
             self.assertIn(f"https://testserver/agent.txt?project={GOMOKU}", improve)
             self.assertNotIn("/tutorial/", prompt)
@@ -169,4 +179,6 @@ class CompetitionPagesTests(TestCase):
         self.assertFalse(place(board, (11, 13), 0))
         white.ms = 380
         self.assertFalse(place(board, move(white, board, 1, False), 1))
-        self.assertEqual(white.ask.call_args_list, [call(start), call(first), call(second)])
+        self.assertEqual(
+            white.ask.call_args_list, [call(start), call(first, report=None), call(second, report=None)]
+        )

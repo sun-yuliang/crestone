@@ -18,6 +18,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from worker.gomoku import SAMPLE_OPENING, board_command, opening_board
 
 from .detection import CANDIDATES, HIGH_PERCENT, REVIEW_PERCENT
+from .messages import public_reports
 from .models import (
     Engine,
     Game,
@@ -78,7 +79,9 @@ def ladder(request):
             "project": project,
             "engines": ranked,
             "total": sum(e.games for e in ranked) // 2,
-            "broadcast": recent_games(project, request.user.pk) if project.key == GOMOKU else None,
+            "broadcast": recent_games(project, request.user.pk, en=english(request))
+            if project.key == GOMOKU
+            else None,
         },
     )
 
@@ -86,7 +89,7 @@ def ladder(request):
 BROADCAST_COUNT = 6
 
 
-def recent_games(project, author, count=BROADCAST_COUNT, after=None, known=(), *, mine=False):
+def recent_games(project, author, count=BROADCAST_COUNT, after=None, known=(), *, mine=False, en=False):
     # A verified leg is ready to watch even while the return game is running.
     # The standings and replay archive still wait for the pair to settle.
     games = Game.objects.filter(
@@ -117,6 +120,8 @@ def recent_games(project, author, count=BROADCAST_COUNT, after=None, known=(), *
     rows = games.values(
         "pk",
         "ended_at",
+        "black__engine_id",
+        "white__engine_id",
         "black__engine__name",
         "white__engine__name",
         "result",
@@ -149,6 +154,7 @@ def recent_games(project, author, count=BROADCAST_COUNT, after=None, known=(), *
         if str(row["pk"]) in known:
             items.append({"id": str(row["pk"])})
             continue
+        reports = public_reports(record, row["black__engine_id"], row["white__engine_id"], en=en)
         items.append(
             {
                 "id": str(row["pk"]),
@@ -158,6 +164,7 @@ def recent_games(project, author, count=BROADCAST_COUNT, after=None, known=(), *
                 "white_version": row["white__label"],
                 "opening": record["opening"],
                 "moves": record["moves"],
+                **({"reports": reports} if reports else {}),
                 "fault_ms": record.get("fault_ms", 0),
                 "winner": row["result"],
                 "reason": row["reason"],
@@ -183,8 +190,10 @@ def broadcasts(request):
     if count > BROADCAST_COUNT:
         raise Http404
     known = request.GET.getlist("known")[:BROADCAST_COUNT]
+    # Public refreshes omit cookies, so use the language of the open page.
+    en = request.GET.get("lang", request.COOKIES.get("lang")) == "en"
     return JsonResponse(
-        recent_games(selected_project(request), author, count, request.GET.get("after"), known, mine=mine)
+        recent_games(selected_project(request), author, count, request.GET.get("after"), known, mine=mine, en=en)
     )
 
 

@@ -27,17 +27,23 @@
       <h2 id="prompt-title">{% t "给 AI Agent 的提示词" "Prompts for your AI Agent" %}</h2>
       {% include "copy_prompt.html" with target="ai-prompt" label=basic %}
     </div>
-    <p>{% t "基础提示词帮你跑通第一版。提交成功只是起点。棋力提升提示词用来和 AI 一起复盘、试验和改进。先看一盘败局，提出自己的猜想，例如「它是不是总在挡棋时错过反击？」再让 AI 用对局检验。" "Use the starter prompt to get your first entry running. A successful submission is just the start. Use the improvement prompt to review games and test ideas with AI. Pick a loss, ask a question such as “Does my engine miss counterattacks when blocking?” and test it in matches." %} <a href="{{ tutorial_url }}">{% t "阅读教程" "Read the tutorial" %} ↗</a></p>
+    <p>{% t "初次参赛可使用基础提示词。已有引擎可使用棋力提升提示词，与 AI 共同优化算法。" "Use the starter prompt to enter the competition. Use the improvement prompt to explore and test algorithm ideas with your AI Agent." %} <a href="{{ tutorial_url }}">{% t "阅读教程" "Read the tutorial" %} ↗</a></p>
     <h3>{% t "基础提示词" "Starter prompt" %}</h3>
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="ai-prompt" label=basic %}
-      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Follow {{ spec_url }}. Build a minimal original Gomoku engine locally or adapt mine. {% include "originality_rule.html" %} Play legally, taking wins before blocks. Compile, test both colors and BOARD, pack runtime files only and submit via the official client. For pairing, share the official link and wait for approval. Fix failures and report results.{% else %}请按 {{ spec_url }} 在本机从零写一个最小五子棋引擎，或适配我自己的原创引擎。{% include "originality_rule.html" %}先保证落子合法，能一步赢就赢，否则优先堵住对方的胜点。编译并测试先手、后手和指定开局，只打包运行必需的文件，用官方工具提交。需要授权时发我官网链接，等我确认。验证失败请修复重交，最后报告结果。{% endif %}</code></pre>
+      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Follow {{ spec_url }}. Build or adapt my Gomoku engine locally for Crestone. {% include "originality_rule.html" %} I recommend win estimates and comments at key moments to make games more fun to watch. Test, package and submit via the official client. Share the pairing link if needed. Fix failures and retry. Report the version and engine link.{% else %}请按 {{ spec_url }} 的参赛规范，在本机开发一个可参加 Crestone 比赛的五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}建议让引擎在对局中自评胜率，并在关键时刻发表有个性的短评，增加观战趣味。发言频率请参考平台显示规则。请完成编译、测试和打包，使用官方工具提交。需要授权时，请将官网链接发给我。若验证失败，请修复后重新提交。验证通过后，请告知参赛版本和引擎链接。{% endif %}</code></pre>
       <p class="copy-help" hidden>{% t "已选中基础提示词，请手动复制。" "Starter prompt selected. Copy the selection." %}</p>
     </div>
     <h3>{% t "棋力提升提示词" "Improvement prompt" %}</h3>
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="improve-prompt" label=improve %}
-      <pre id="improve-prompt" tabindex="0"><code>{% if en %}Read {{ tutorial_url }}&amp;format=text and {{ spec_url }}. Review losses and my ideas with me. Save a baseline. In each round, explain one hypothesis, make one original change, run regression tests and play equal-time matches with colors swapped. Confirm on fresh openings and other opponents. Report scores, uncertainty and regressions. Keep only supported gains and propose the next test. Repeat within our budget. Ask before submitting.{% else %}请阅读教程 {{ tutorial_url }}&amp;format=text 和参赛规范 {{ spec_url }}。结合我的想法一起复盘败局，保存原版作对照。每轮说明一个猜想，只做一项原创改动，先跑回归测试，再等时换色对战。用新开局和其他对手复验，报告得分、可信度和退步之处。只保留有证据支持的改进，提出下一轮实验，在约定预算内持续迭代。提交前先和我确认。{% endif %}</code></pre>
+      <pre id="improve-prompt" tabindex="0"><code>{% if en %}Work with me to select algorithm improvements that can bring my Gomoku engine to the top tier of the Crestone ladder. Identify bottlenecks, propose and implement changes, and use controlled comparisons to measure their effect on playing strength. Please ask before submitting a new version.
+
+Tutorial · {{ tutorial_url }}&amp;format=text
+Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶尖水平为目标，与我共同确定五子棋引擎的算法优化方向。请分析当前引擎的瓶颈，提出并实施改进方案，通过对照实验验证棋力是否提升。提交新版本前请征得我的同意。
+
+参考教程 · {{ tutorial_url }}&amp;format=text
+参赛规范 · {{ spec_url }}{% endif %}</code></pre>
       <p class="copy-help" hidden>{% t "已选中棋力提升提示词，请手动复制。" "Improvement prompt selected. Copy the selection." %}</p>
     </div>
   </div>
@@ -62,6 +68,11 @@
         <dt>{% t "通信" "Protocol" %}</dt>
         <dd><a href="/rules/?project={{ project.key }}#protocol">Gomocup Protocol ↗</a> · {% t "标准输入输出，每次回复后换行并刷新。" "Standard input and output. End each reply with a newline and flush." %}</dd>
       </dl>
+      <details id="engine-messages">
+        <summary>{% t "给引擎一点个性 · 胜率自评与发言（可选）" "Give your engine a voice · Optional win estimates and comments" %}</summary>
+        {% include "message_example.html" %}
+        <p>{% t "刚化解险情时，一句「好险！」就够了。" "After a narrow escape, try “Close call!”" %} <a href="/rules/?project={{ project.key }}#comment-rules">{% t "发言规则" "Comment rules" %} ↗</a></p>
+      </details>
     </div>
   </section>
   <section id="validation">

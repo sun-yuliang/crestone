@@ -7,10 +7,12 @@ import subprocess
 import tempfile
 import time
 import uuid
+from array import array
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from .gomoku import LIMIT, Fault
+from .messages import collect
 
 RUNSC = ["runsc", "--network=none", "--platform=systrap", "--ignore-cgroups", "--overlay2=none"]
 
@@ -81,7 +83,7 @@ class Brain:
     def ms(self):
         return min(LIMIT, round(self.used * 1000))
 
-    def line(self, deadline):
+    def line(self, deadline, report=None, stale=0):
         received = 0
         while True:
             remaining = deadline - time.monotonic()
@@ -101,17 +103,32 @@ class Brain:
             raw, self.pending = self.pending.split(b"\n", 1)
             if not raw.startswith((b"DEBUG ", b"MESSAGE ")):
                 return raw.strip().decode("ascii", "replace")
+            if stale > 0:
+                stale -= len(raw) + 1
+            elif report is not None and raw.startswith(b"MESSAGE "):
+                collect(report, raw.removesuffix(b"\r"))
 
-    def ask(self, text):
+    def queued_bytes(self):
+        # The Linux sandbox is frozen. Count late bytes in both buffers without
+        # discarding protocol replies or bypassing the existing 64 KiB limit.
+        import fcntl
+        import termios
+
+        queued = array("i", [0])
+        fcntl.ioctl(self.recv, termios.FIONREAD, queued)
+        return len(self.pending) + queued[0]
+
+    def ask(self, text, *, report=None):
         command = (("go\n" if self.first else "") + text + "\n").encode()
         self.first = False
+        stale = self.queued_bytes() if report is not None else 0
         freeze(self.group, False)
         start = time.monotonic()
         deadline = start + LIMIT / 1000 - self.used
         try:
             if os.write(self.send, command) != len(command):
                 raise Fault("protocol")
-            response = self.line(deadline)
+            response = self.line(deadline, report, stale)
             if time.monotonic() > deadline:
                 raise Fault("timeout")
             return response

@@ -48,6 +48,7 @@ def start(browser, *games):
     page.set_content(f"""
         <main id="broadcast" data-url="http://localhost/broadcasts/">
           <button id="broadcast-toggle" hidden><span></span></button>
+          <button class="speech-switch" hidden></button>
           <input type="checkbox" id="broadcast-mine">
           <div class="broadcasts"></div><div id="broadcast-status"></div>{CARD}
         </main>
@@ -71,6 +72,7 @@ def start(browser, *games):
     page.clock.install(time=epoch)
     page.clock.pause_at(epoch + timedelta(seconds=1))
     page.add_script_tag(path=ARENA / "static/board.js")
+    page.add_script_tag(path=ARENA / "static/voices.js")
     page.add_script_tag(path=ARENA / "static/broadcast.js")
     return page
 
@@ -85,6 +87,52 @@ def record(page, key):
     }""",
         str(key),
     )
+
+
+def check_messages(browser):
+    reports = {
+        "4": {"winrate": 0, "say": "First"},
+        "5": {"winrate": 87, "say": "你上当了。"},
+        "6": {"winrate": 63, "say": "Skipped"},
+        "7": {"winrate": 100, "say": "Skipped"},
+        "8": {"say": "Later"},
+    }
+    page = start(browser, dict(game(1, times=[50, 50, 50, 50, 3300, 50]), reports=reports))
+    bubbles = page.locator(".remarks span")
+    rates = page.locator(".estimates strong")
+
+    def positions():
+        return page.locator(".rivals, .rivals .stone, .estimates strong, .board").evaluate_all(
+            "nodes => nodes.map(node => node.getBoundingClientRect().top)"
+        )
+
+    initial = positions()
+    assert rates.all_text_contents() == ["—", "—"]
+    page.clock.run_for(90)
+    assert rates.all_text_contents() == ["—", "0%"]
+    page.clock.run_for(250)
+    assert rates.all_text_contents() == ["100%", "63%"]
+    assert bubbles.all_text_contents() == ["你上当了。", "First"]
+    assert positions() == initial
+    page.evaluate("hide(true)")
+    page.clock.run_for(5000)
+    page.evaluate("hide(false)")
+    page.clock.run_for(2600)
+    assert bubbles.all_text_contents() == ["你上当了。", "First"]
+    page.clock.run_for(300)
+    assert bubbles.all_text_contents() == ["", ""]
+    assert positions() == initial
+    page.clock.run_for(450)
+    assert bubbles.all_text_contents() == ["", "Later"]
+    page.locator(".speech-switch").evaluate("el => el.click()")
+    assert bubbles.all_text_contents() == ["", ""]
+    assert rates.all_text_contents() == ["100%", "63%"]
+    page.evaluate("data => { next = data }", {"games": [game(2)]})
+    page.clock.run_for(6000)
+    assert page.locator(".broadcast").get_attribute("data-id") == "2"
+    assert page.locator(".estimates").is_hidden()
+    assert rates.all_text_contents() == ["—", "—"]
+    page.close()
 
 
 def check_rotation(browser):
@@ -303,6 +351,7 @@ def check_empty_and_resume(browser):
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         chrome = playwright.chromium.launch(channel="chrome" if os.name == "nt" else None)
+        check_messages(chrome)
         check_rotation(chrome)
         check_board_geometry(chrome)
         check_staggered_results(chrome)

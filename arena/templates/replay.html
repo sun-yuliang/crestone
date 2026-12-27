@@ -6,6 +6,7 @@
   <div class="replay-heading">
     <a href="{{ back }}" id="back-to-games"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>{% t "返回" "Back" %}</a>
     <h1>{% t "棋谱复盘" "Replay" %} <small>#{{ game.pk }}</small></h1>
+    {% if reports %}{% include "speech_switch.html" %}{% endif %}
     <time data-year datetime="{{ game.ended_at|date:'c' }}">{{ game.ended_at|date:"Y-m-d H:i" }}</time>
   </div>
   <div class="replay-layout">
@@ -20,6 +21,7 @@
           {% t "手数" "Numbers" %}<span aria-hidden="true"></span>
         </button>
       </div>
+      {% if reports %}{% include "voices.html" %}{% endif %}
       {% goban points replay=True %}
       <div class="transport" hidden>
         <input id="timeline" aria-label="{% t '复盘进度' 'Replay position' %}" type="range" min="0" max="{{ points|length }}" value="{{ points|length }}">
@@ -80,5 +82,9 @@
   </div>
 </div>
 <script src="/static/board.js?v=1" defer></script>
-<script src="/static/replay.js?v=13" defer></script>
+{% if reports %}
+{{ reports|json_script:"move-reports" }}
+<script src="/static/voices.js?v=2" defer></script>
+{% endif %}
+<script src="/static/replay.js?v=14" defer></script>
 {% endblock %}

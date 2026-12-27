@@ -3,7 +3,7 @@
 {% block content %}
 {% if project.key == "gomoku-freestyle" %}
 <section id="broadcast" aria-labelledby="broadcast-title"
-         data-url="{% url 'broadcasts' %}?project={{ project.key }}{% if user.is_authenticated %}&amp;author={{ user.pk }}{% endif %}">
+         data-url="{% url 'broadcasts' %}?project={{ project.key }}{% if user.is_authenticated %}&amp;author={{ user.pk }}{% endif %}&amp;lang={{ en|yesno:'en,zh' }}">
   <div class="section-title">
     <div class="broadcast-heading">
       <h1 id="broadcast-title">{% t "天梯对局" "Ladder games" %}</h1>
@@ -15,6 +15,7 @@
       <button id="broadcast-toggle" type="button" aria-controls="broadcast-games" aria-expanded="false" hidden>
         <span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
+      {% include "speech_switch.html" %}
     </div>
     <a class="button primary" href="/guide/?project={{ project.key }}"><span>{% t "用 AI Agent 参赛" "Enter with an AI Agent" %}</span><span class="short-entry">{% t "参赛" "Enter" %}</span> ↗</a>
   </div>
@@ -22,10 +23,7 @@
   <div class="empty" role="status" id="broadcast-status" {% if broadcast.games %}hidden{% endif %}>{% t "首局通过复核后，将在这里自动回放。" "The first verified game will play here automatically." %}</div>
   <template id="broadcast-card">
     <article class="broadcast card">
-      <div class="rivals">
-        <div><span class="stone black"></span><b class="truncate"></b><small></small></div>
-        <div><b class="truncate"></b><small></small><span class="stone white"></span></div>
-      </div>
+      {% include "voices.html" %}
       {% goban replay=True broadcast=True %}
       <div class="broadcast-meta"><span class="identity"><span class="stone"></span><span class="turn-label"></span></span><span class="move-label"></span></div>
     </article>
@@ -33,7 +31,8 @@
 </section>
 {{ broadcast|json_script:"initial-broadcast" }}
 <script defer src="/static/board.js?v=1"></script>
-<script defer src="/static/broadcast.js?v=8"></script>
+<script defer src="/static/voices.js?v=2"></script>
+<script defer src="/static/broadcast.js?v=9"></script>
 {% else %}
 <div class="section-title">
   <h1>{% project_name project.key %}</h1>

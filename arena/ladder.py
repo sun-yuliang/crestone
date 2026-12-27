@@ -12,6 +12,7 @@ from django.utils import timezone
 from worker.gomoku import LIMIT, SIZE, Fault, opening_board, place
 
 from .matching import WAIT_ROUNDS, pair_weights
+from .messages import validated_reports
 from .models import (
     RESULT_FIELDS,
     Engine,
@@ -369,6 +370,8 @@ def settle(pk, lease, data, *, activated=None):
         record = validate_record(game, job.opening.moves)
         if record is None or type(black) is not int:
             return 400
+        if reports := validated_reports(data.get("reports"), record):
+            record["reports"] = reports
         previous = job.game_set.first()
         if black != (previous.white_id if previous else job.first_id):
             return 409

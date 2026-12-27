@@ -115,6 +115,7 @@ input::placeholder {opacity: 1; color: var(--muted)}
 #broadcast-toggle[aria-expanded=true] .icon {transform: rotate(180deg)}
 .broadcasts {display: grid; grid-template-columns: repeat(auto-fit, minmax(30%,1fr)); gap: var(--space-4)}
 .broadcast {
+  display: flex; flex-direction: column;
   position: relative; isolation: isolate; padding: 0 var(--space-3);
   background: radial-gradient(ellipse 70% 50% at 50% 60%, var(--glow), transparent), var(--card);
 }
@@ -123,11 +124,71 @@ input::placeholder {opacity: 1; color: var(--muted)}
   background: radial-gradient(var(--dot) .7px, transparent 1px) center / 12px 12px;
   mask-image: linear-gradient(transparent 11%, #000 46%, transparent 88%);
 }
-.rivals {display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 42px}
+:is(.voices, .move-log) {
+  --black-ink: #874724; --black-tint: #f9ede3;
+  --white-ink: #2a625f; --white-tint: #e5f1ef;
+}
+:root[data-theme="dark"] :is(.voices, .move-log) {
+  --black-ink: #efbb97; --black-tint: #40312b;
+  --white-ink: #a0d1cb; --white-tint: #253938;
+}
+.voices {container-type: inline-size}
+.rivals {display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); height: 36px}
 .rivals > div, .broadcast-meta {display: flex; align-items: center; gap: var(--space-2); min-width: 0}
 .rivals b {font-weight: var(--strong)}
-.rivals small {flex: none; margin-left: -3px; font-size: var(--small)}
+.rivals small {flex: none; margin-left: -3px; font-size: var(--caption)}
 .rivals small:empty {display: none}
+.rivals:has(.estimates:not([hidden])) {display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 6px}
+.rivals > div:last-child {justify-content: flex-end}
+.rivals .estimates {gap: 7px; color: var(--muted); cursor: help}
+.estimates .icon {width: 17px; height: 17px}
+.estimates strong {
+  font: var(--bold) var(--ui)/21px var(--sans); text-align: center; min-width: 3.1em;
+  color: var(--black-ink); background: var(--black-tint); border-radius: 6px;
+}
+.estimates strong:last-child {color: var(--white-ink); background: var(--white-tint)}
+/* Only the text fades in. Both rows keep their tracks throughout playback. */
+@media (prefers-reduced-motion: no-preference) {
+  .remarks span:not(:empty) {animation: show-remark .14s ease-out}
+}
+@keyframes show-remark {from {opacity: 0} to {opacity: 1}}
+.remarks {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  align-items: center; grid-template-rows: 20px; padding-bottom: 6px;
+}
+.remarks span {
+  justify-self: start; padding-inline: 9px; min-height: 22px; display: grid; align-items: center;
+  background: var(--black-tint); color: var(--black-ink); border-radius: 3px 10px 10px;
+  font: var(--medium) var(--small)/14px var(--sans); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.remarks span:last-child {
+  grid-column: 2; justify-self: end; border-radius: 10px 3px 10px 10px;
+  background: var(--white-tint); color: var(--white-ink);
+}
+.remarks span:empty {display: none}
+.silent :is(.remarks, .log-say) {display: none}
+.speech-switch {gap: 5px; font-size: var(--small); padding-block: 5px}
+.speech-switch[aria-pressed=true] {color: var(--accent)}
+.speech-switch[aria-pressed=true] path:last-child,
+.speech-switch[aria-pressed=false] path:nth-child(2) {display: none}
+@container (max-width: 345px) {
+  .rivals .estimates {gap: 4px}
+  .estimates strong {font-size: var(--small)}
+  .remarks span {font-size: var(--caption); padding-inline: 6px}
+}
+@container (max-width: 290px) {
+  .rivals .estimates .icon {display: none}
+  .rivals .estimates strong {font-size: var(--caption); min-width: 2.9em}
+  .rivals > div:not(.estimates) {gap: 5px}
+  .rivals small {font-size: 11px; margin-left: -1px}
+  .remarks span {word-break: break-all; padding-inline: 4px}
+}
+@container (max-width: 235px) {
+  .rivals:has(.estimates:not([hidden])) {gap: 3px; font-size: var(--small)}
+  .rivals > div:not(.estimates) {gap: 3px}
+  .rivals .stone {width: 11px; height: 11px}
+  .rivals small {margin-left: 0}
+}
 .broadcast[data-winner]:not([data-winner=""]) {border-color: var(--signal)}
 .broadcast[data-winner="black"] .rivals > :first-child,
 .broadcast[data-winner="white"] .rivals > :last-child,
@@ -135,7 +196,8 @@ input::placeholder {opacity: 1; color: var(--muted)}
 .broadcast[data-winner="black"] .rivals > :first-child .stone,
 .broadcast[data-winner="white"] .rivals > :last-child .stone {outline: 2px solid var(--signal); outline-offset: 2px}
 .broadcast .stone {flex: none; position: static; box-shadow: 0 1px 2px #0002}
-.broadcast .board {max-width: 372px; margin: auto}
+.broadcast .voices {margin-bottom: auto}
+.broadcast .board {max-width: 372px; margin-inline: auto}
 .board {
   display: block; width: 100%; aspect-ratio: 1;
   --ink-light: #646570; --ink-mid: #23232b; --ink-edge: #0e0d10;
@@ -178,7 +240,9 @@ input::placeholder {opacity: 1; color: var(--muted)}
   #broadcast .button {grid-area: 1 / 3}
   #broadcast .button:has(.short-entry) span:first-child {display: none}
   #broadcast .short-entry {display: inline}
-  #broadcast-toggle {grid-column: 2 / -1; justify-self: start}
+  #broadcast-toggle {grid-column: 2; justify-self: start; min-width: 0; padding-right: 0}
+  #broadcast-toggle:lang(en) {min-width: 0}
+  #broadcast .speech-switch {grid-area: 2 / 3; justify-self: end}
 }
 @media (max-width: 375px) {
   .rivals {font-size: var(--small)}
@@ -541,7 +605,9 @@ meter::-moz-meter-bar {background: var(--meter)}
 .replay-link:focus-visible::after {box-shadow: inset 0 0 0 2px var(--signal)}
 
 /* Replay */
-.replay {max-width: 1110px; margin: -10px auto 0}
+.replay {--voice-height: 0px; max-width: 1110px; margin: -10px auto 0}
+.replay:has(.voices) {--voice-height: 37px}
+.replay:not(.silent):has(.remarks:not([hidden])) {--voice-height: 63px}
 .replay-heading, #back-to-games, .replay-score h2, .turn-info, .playback, .finish, .log-head span {
   display: flex; align-items: center; gap: var(--space-3);
 }
@@ -559,6 +625,11 @@ meter::-moz-meter-bar {background: var(--meter)}
 .turn-info b {color: var(--text); font-size: var(--subhead)}
 .turn-info strong {margin: 0 6px 0 10px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--accent)}
 .turn-info .number-switch {margin-left: 0; gap: 7px}
+.replay .voices {border-top: 1px solid var(--edge)}
+.replay .voices .stone {width: 14px; height: 14px}
+.replay .voices .rivals {font-size: var(--ui)}
+.replay .speech-switch {margin-left: auto}
+.replay .speech-switch:not([hidden]) + time {margin-left: 0}
 #timeline {margin: 10px 0; padding: 0; height: 20px; cursor: pointer; accent-color: var(--signal); border: none}
 .playback {justify-content: center; gap: clamp(5px,1.5vw,18px); position: relative}
 .playback button {padding: 0; width: 40px; height: 40px; border: none}
@@ -603,22 +674,30 @@ meter::-moz-meter-bar {background: var(--meter)}
 .move-grid button:focus-visible {outline-offset: -3px}
 .move-grid small {font-size: var(--caption)}
 .move-grid b {font-weight: var(--strong)}
+.log-rate {display: inline-block; margin-left: 6px; color: var(--black-ink); font-size: var(--caption)}
+.move-grid button:nth-child(even) .log-rate {color: var(--white-ink)}
+.log-say {
+  grid-column: 1 / -1; font-size: var(--small); line-height: var(--compact); white-space: pre-wrap;
+  overflow-wrap: anywhere; color: var(--body); font-weight: var(--regular);
+}
+.move-grid:has(.log-rate) b {white-space: normal; line-height: var(--tight)}
+.move-grid:has(.log-rate) button {padding-inline: clamp(4px, 1.5vw, 10px); gap: 4px}
 .replay-hint {padding: 11px var(--space-3); font-size: var(--caption); color: var(--muted); border-top: 1px solid var(--edge); text-align: center}
 @media (min-width: 941px) {
-  .replay {max-width: clamp(910px, calc((100svh - 305px) * 1.74 + 88px), 1140px)}
+  .replay {max-width: clamp(910px, calc((100svh - 305px - var(--voice-height)) * 1.74 + 88px), 1140px)}
 }
 @media (min-width: 941px) and (max-height: 810px) {
-  .replay {margin-top: -23px; max-width: clamp(880px, calc((100svh - 268px) * 1.74 + 88px), 1140px)}
+  .replay {margin-top: -23px; max-width: clamp(880px, calc((100svh - 268px - var(--voice-height)) * 1.74 + 88px), 1140px)}
   .replay-heading {margin-bottom: 10px}
   .replay-board {padding-block: 9px}
   .turn-info {margin-bottom: 6px}
   #timeline {margin-block: var(--space-1)}
 }
 @media (min-width: 941px) and (max-width: 1100px) {
-  .replay {max-width: clamp(850px, calc((100svh - 307px) * 1.74 + 88px), 100%)}
+  .replay {max-width: clamp(850px, calc((100svh - 307px - var(--voice-height)) * 1.74 + 88px), 100%)}
 }
 @media (max-width: 940px) {
-  .replay {max-width: clamp(430px, calc(100svh - 290px), 640px)}
+  .replay {max-width: clamp(430px, calc(100svh - 290px - var(--voice-height)), 640px)}
   .replay-layout {grid-template-columns: 100%; grid-template-rows: auto; gap: 14px}
   .move-log {height: 410px}
   .replay-score {padding-block: 13px}
@@ -751,6 +830,7 @@ progress {width: 100%; accent-color: var(--accent); margin-top: var(--space-3)}
 .guide li + li, .rulebook li + li {margin-top: 7px}
 .guide li::marker, .rulebook li::marker {color: var(--accent)}
 pre {overflow: auto; padding: 15px 18px; font: var(--ui)/var(--reading) var(--mono); background: var(--head); color: var(--text)}
+.message-example {border-left: 3px solid var(--signal); background: var(--highlight); white-space: pre-wrap}
 
 /* Competition prompt for coding agents */
 .prompt-panel {
@@ -845,7 +925,9 @@ strong.originality-warning {color: var(--error); font-weight: var(--bold)}
 :is(.rulebook, .guide, .tutorial) summary {color: var(--body); font-weight: var(--strong); cursor: pointer}
 :is(.rulebook, .guide, .tutorial) summary::marker {color: var(--signal)}
 :is(.rulebook, .guide, .tutorial) summary:hover {color: var(--accent)}
-:is(.rulebook, .guide) details[open] summary {margin-bottom: var(--space-3)}
+.message-example + ul {padding-left: 1.35em}
+:is(.rulebook, .guide) details.message-details {margin-bottom: 10px; padding: 8px 12px}
+:is(.rulebook, .guide) details[open] > summary {margin-bottom: var(--space-3)}
 #validation details {margin: var(--space-3) 0 var(--space-4)}
 #validation details pre {margin: var(--space-3) 0}
 .formula {background: var(--highlight); padding: var(--space-3) 18px; border-radius: var(--radius-lg); margin-bottom: var(--space-4); font-weight: var(--medium); line-height: var(--reading)}

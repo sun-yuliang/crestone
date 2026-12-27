@@ -11,6 +11,44 @@ function setupReplay() {
   const opening = root.querySelector("#opening-jump");
   let position = moves.length;
   let timer = null;
+  const data = document.querySelector("#move-reports");
+  const voices = data && new EngineVoices(root);
+  let expiry;
+  if (voices) {
+    const reports = JSON.parse(data.textContent);
+    const players = [...root.querySelectorAll(".score-line a")].map(link =>
+      [link.textContent, link.nextElementSibling?.textContent || ""]);
+    voices.reset(players, reports);
+    speechSwitch(root, () => {
+      if (timer === null) voices.seek(position);
+      else voices.expire(Infinity);
+      revealMove();
+    }, Object.values(reports).some(item => item.say));
+    for (const [ply, report] of Object.entries(reports)) {
+      const button = moves[ply - 1];
+      if (report.winrate != null) {
+        const rate = document.createElement("span");
+        rate.className = "log-rate";
+        rate.textContent = report.winrate + "%";
+        rate.title = en ? "Engine’s win estimate" : "引擎自评胜率";
+        button.querySelector("b").append(rate);
+      }
+      if (report.say) {
+        const text = document.createElement("span");
+        text.className = "log-say";
+        text.textContent = report.say;
+        button.append(text);
+      }
+    }
+  }
+
+  function expireSpeech() {
+    clearTimeout(expiry);
+    const now = performance.now();
+    voices.expire(now);
+    const next = voices.nextExpiry;
+    if (next < Infinity) expiry = setTimeout(expireSpeech, Math.ceil(next - now));
+  }
 
   function stop() {
     clearInterval(timer);
@@ -40,7 +78,16 @@ function setupReplay() {
     const point = move?.dataset.point || "—";
     root.querySelector("#ply").textContent = next;
     root.querySelector("#coordinate").textContent = point;
-    root.querySelector("#move-cost").textContent = move?.lastElementChild.textContent || "";
+    root.querySelector("#move-cost").textContent = move?.querySelector("small:last-of-type").textContent || "";
+    if (voices && timer !== null) {
+      const now = performance.now();
+      voices.expire(now);
+      voices.advance(next, now);
+      expireSpeech();
+    } else if (voices) {
+      clearTimeout(expiry);
+      voices.seek(next);
+    }
     const status = next + " / " + moves.length + " · " + point;
     timeline.setAttribute("aria-valuetext", status);
     view.show(next, next === moves.length && root.dataset.reason === "five", status);
@@ -62,6 +109,10 @@ function setupReplay() {
 
   function play() {
     if (position === moves.length) show(0);
+    if (voices) {
+      voices.startPlayback(performance.now());
+      expireSpeech();
+    }
     controls.play.title = en ? "Pause" : "暂停";
     controls.play.setAttribute("aria-pressed", "true");
     controls.play.setAttribute("aria-label", controls.play.title);
@@ -72,7 +123,7 @@ function setupReplay() {
   controls.prev.onclick = () => seek(position - 1);
   controls.next.onclick = () => seek(position + 1);
   controls.last.onclick = () => seek(moves.length);
-  controls.play.onclick = () => timer === null ? play() : stop();
+  controls.play.onclick = () => timer === null ? play() : seek(position);
   timeline.oninput = () => seek(Number(timeline.value));
   opening.onclick = () => seek(Number(opening.dataset.opening));
   speed.onchange = () => {
