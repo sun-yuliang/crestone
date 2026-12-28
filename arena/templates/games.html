@@ -81,18 +81,20 @@
           </div>
         </div>
     {% endif %}
-    <div class="card">
-      {% if not games and opponent or not games and result %}
-        <div class="empty">{% t "没有符合条件的交手记录，请调整筛选条件。" "No games found. Try changing the filters." %}</div>
-      {% elif query and not selected and not games %}
-        <div class="empty">{% t "没有找到匹配的对局，请换一个引擎名试试。" "No matching games. Try another engine name." %}</div>
-      {% else %}
-        {% include "matches.html" %}
-      {% endif %}
+    <div class="game-list">
+      <div class="card">
+        {% if not games and opponent or not games and result %}
+          <div class="empty">{% t "没有符合条件的交手记录，请调整筛选条件。" "No games found. Try changing the filters." %}</div>
+        {% elif query and not selected and not games %}
+          <div class="empty">{% t "没有找到匹配的对局，请换一个引擎名试试。" "No matching games. Try another engine name." %}</div>
+        {% else %}
+          {% include "matches.html" %}
+        {% endif %}
+      </div>
+      {% include "pages.html" with pages=games %}
     </div>
-    {% include "pages.html" with pages=games %}
     {% if selected %}</details>{% endif %}
   {% endif %}
 </div>
-<script src="/static/results.js?v=4" defer></script>
+<script src="/static/results.js?v=5" defer></script>
 {% endblock %}

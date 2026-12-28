@@ -46,7 +46,7 @@
       </tr></thead>
       <tbody>
         {% for v in versions %}
-          <tr{% if v.pk == version.pk %} class="target-row"{% endif %}>
+          <tr data-row="{{ v.pk }}"{% if v.pk == version.pk %} class="target-row"{% endif %}>
             <td>
               <a class="name" {% if v.pk == version.pk %}aria-current="true" {% endif %}href="?project={{ project.key }}&amp;engine={{ selected.pk }}&amp;version={{ v.pk }}">{% if selected.is_official %}{{ selected.name }}{% else %}{{ v.display_label }}{% endif %}</a>
               {% if v.pk == selected.active_id %}<small>{% t "参赛中" "Active" %}</small>{% elif selected.is_official %}<small>{% t "历史" "Past" %}</small>{% endif %}
@@ -79,7 +79,7 @@
       </tr></thead>
       <tbody>
         {% for row in opponents %}
-          <tr>
+          <tr data-row="{{ row.engine.pk }}">
             {% if current %}<td class="rank">{{ row.rank }}</td>{% endif %}
             <td class="rival">
               {% if current %}
