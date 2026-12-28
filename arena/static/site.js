@@ -97,6 +97,43 @@ for (const img of document.querySelectorAll(".github-avatar")) {
   if (img.complete && !img.naturalWidth) avatarFallback(img);
 }
 
+// Reuse rows across rank changes so avatars, focus and table scroll survive a poll.
+function refreshTable(table, next) {
+  if (!table.tHead.isEqualNode(next.tHead)) {
+    table.replaceWith(next);
+    return;
+  }
+  const body = table.tBodies[0];
+  const rows = new Map([...body.rows].map(row => [row.dataset.row, row]));
+  for (const [index, fresh] of [...next.tBodies[0].rows].entries()) {
+    const row = rows.get(fresh.dataset.row);
+    const before = body.rows[index] ?? null;
+    if (!row) {
+      body.insertBefore(fresh, before);
+      continue;
+    }
+    rows.delete(fresh.dataset.row);
+    if (row !== before) {
+      if (body.moveBefore) body.moveBefore(row, before);
+      else body.insertBefore(row, before);
+    }
+    if (row.className !== fresh.className) row.className = fresh.className;
+    // A relative timestamp can change without any change to the player.
+    const time = row.querySelector("time[data-relative]");
+    const stamp = fresh.querySelector("time[data-relative]");
+    if (time && stamp && time.dateTime === stamp.dateTime && time.textContent !== stamp.textContent) {
+      time.textContent = stamp.textContent;
+    }
+    const image = fresh.querySelector(".github-avatar");
+    if (image && row.querySelector(".avatar")) avatarFallback(image);
+    for (const [column, cell] of [...fresh.cells].entries()) {
+      const current = row.cells[column];
+      if (!current.isEqualNode(cell)) current.replaceWith(cell);
+    }
+  }
+  for (const row of rows.values()) row.remove();
+}
+
 // Filter the fully loaded ladder without renumbering the standings.
 const search = document.querySelector("#ladder-search");
 if (search) {
@@ -129,12 +166,15 @@ if (search) {
       });
       if (!response.ok) return;
       const doc = new DOMParser().parseFromString(await response.text(), "text/html");
-      if (!doc.querySelector("#ranking")) return;
-      const scrollLeft = results.querySelector(".scroll").scrollLeft;
+      const ranking = doc.querySelector("#ranking");
+      if (!ranking || document.hidden) return;
       localize(doc);
-      results.replaceChildren(...doc.body.children);
+      if (Boolean(results.querySelector("#no-results")) !== Boolean(doc.querySelector("#no-results"))) {
+        results.replaceChildren(...doc.body.children);
+      } else {
+        refreshTable(results.querySelector("#ranking"), ranking);
+      }
       filterLadder();
-      results.querySelector(".scroll").scrollLeft = scrollLeft;
     } catch {
       // Keep the last successful snapshot until the next poll.
     } finally {

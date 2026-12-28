@@ -1,6 +1,8 @@
 """Run explicitly with manage.py test tools.check_ui. All data and browser state are temporary."""
 
 import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,6 +11,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import uuid4
 
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.db import connections
 from django.test import override_settings
 from playwright.sync_api import expect, sync_playwright
 
@@ -612,6 +615,86 @@ class BrowserTests(StaticLiveServerTestCase):
         page.locator(".mcts-lab input").press("Home")
         page.click("[data-restart]")
         expect(page.locator(".visits .picked b").first).to_have_text("B")
+        self.assertFalse(self.errors)
+
+    def test_live_results(self):
+        def open_page(path, width):
+            page = self.session(width)
+            now = datetime.now(UTC)
+            page.clock.install(time=now)
+            page.clock.pause_at(now + timedelta(seconds=2))
+            self.visit(page, path)
+            return page
+
+        ladder = open_page("/", 1440)
+        ladder.fill("#ladder-search", "@stone-player")
+        row = ladder.locator("#ranking tbody tr:visible")
+        avatar = row.locator(".avatar").element_handle()
+        games = open_page(self.active + "&page=2#history", 390)
+        expect(games.locator(".matches tbody tr")).to_have_count(2)
+        games.fill("[name=opponent]", "Vel")
+        position = games.evaluate("scrollY")
+        url = games.url
+        chart = games.locator('[data-series="release-points"]')
+        curve = games.locator('[data-series="game-points"]')
+        expect(curve.locator("output")).to_contain_text("32 局")
+
+        def settle_pair(index):
+            try:
+                opening = Opening.objects.order_by("id")[index]
+                job = Job.objects.create(first=self.player, second=self.other, opening=opening)
+                for black, result in [(self.player, "white"), (self.other, "black")]:
+                    current = claim(1)
+                    data = {"black": black.pk, "game": sample_game(opening.moves, result)}
+                    self.assertEqual(settle(job.pk, str(current.lease), data), 200)
+                self.player.engine.refresh_from_db()
+                return str(round(self.player.engine.rating))
+            finally:
+                connections.close_all()
+
+        # Keep synchronous database work off Playwright's event loop.
+        pool = self.enterContext(ThreadPoolExecutor(max_workers=1))
+        rating = pool.submit(settle_pair, 16).result()
+        self.assertNotEqual(row.locator(".elo").inner_text(), rating)
+        for page in (ladder, games):
+            page.clock.fast_forward(29999)
+        expect(games.locator(".matches tbody tr")).to_have_count(2)
+        self.assertNotEqual(row.locator(".elo").inner_text(), rating)
+        for page in (ladder, games):
+            page.clock.fast_forward(1)
+
+        expect(row.locator(".elo")).to_have_text(rating)
+        expect(row.locator(".rank")).to_have_text("4")
+        self.assertTrue(avatar.evaluate("node => node.isConnected"))
+        expect(ladder.locator("#ladder-search")).to_be_focused()
+        expect(chart.locator("output")).to_contain_text(rating)
+        expect(curve.locator("output")).to_have_text(f"34 局 · {rating}")
+        expect(games.locator(".target-row .elo")).to_have_text(rating)
+        expect(games.locator(".nearby tbody .rank").first).to_have_text("1")
+        expect(games.locator("#history summary")).to_contain_text("34")
+        expect(games.locator(".matches tbody tr:visible")).to_have_count(4)
+        expect(games.locator("[name=opponent]")).to_be_focused()
+        expect(games.locator("[name=opponent]")).to_have_value("Vel")
+        self.assertEqual(games.evaluate("scrollY"), position)
+        self.assertEqual(games.url, url)
+
+        curve.press("Home")
+        svg = curve.locator("svg").element_handle()
+        with games.expect_response(url.split("#")[0]):
+            games.clock.fast_forward(30000)
+        games.wait_for_function("!pending", polling=10)
+        self.assertTrue(svg.evaluate("node => node.isConnected"))
+        rating = pool.submit(settle_pair, 17).result()
+        games.route("**/games/?**", lambda route: route.abort(), times=1)
+        with games.expect_event("requestfailed", predicate=lambda request: request.url == url.split("#")[0]):
+            games.clock.fast_forward(30000)
+        games.wait_for_function("!pending", polling=10)
+        expect(games.locator(".game-filter-error")).to_be_empty()
+        self.assertTrue(svg.evaluate("node => node.isConnected"))
+        games.clock.fast_forward(30000)
+        expect(games.locator(".target-row .elo")).to_have_text(rating)
+        expect(curve).to_be_focused()
+        expect(curve).to_have_attribute("aria-valuenow", "0")
         self.assertFalse(self.errors)
 
     def test_results_and_replay(self):

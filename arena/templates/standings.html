@@ -8,7 +8,7 @@
   </tr></thead>
   <tbody>
   {% for e in engines %}
-    <tr>
+    <tr data-row="{{ e.pk }}">
       {% if ranked %}<td class="rank"><span>{{ forloop.counter }}</span></td>{% endif %}
       <td>{% include "engine_identity.html" with release=e.active %}</td>
       <td class="right elo">{{ e.rating|floatformat:0 }}</td>

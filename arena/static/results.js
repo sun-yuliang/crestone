@@ -1,6 +1,6 @@
 const results = document.querySelector(".page.games");
 
-function drawChart(container) {
+function drawChart(container, inspected) {
   const key = container.dataset.series;
   const series = JSON.parse(document.getElementById(key).textContent);
   const releases = key === "release-points";
@@ -95,7 +95,7 @@ function drawChart(container) {
     event.preventDefault();
     show(Math.min(last, Math.max(0, index + steps[event.key])));
   };
-  show(selected);
+  show(Math.min(inspected ?? selected, last));
 }
 
 const charts = new ResizeObserver(entries => {
@@ -136,11 +136,40 @@ function restorePosition() {
   window.scrollTo(0, state.y);
 }
 
-async function updateResults(url, restoring = false) {
+function refreshResults(next) {
+  // Keep the search forms, open details and scroll containers in place.
+  for (const selector of [
+    "#players", ".game-summary", ".game-list", "#history summary", "#history input[name=version]",
+    ".version-picker select", ".chart-head small", ".scope-note", ".analysis-head"
+  ]) {
+    const current = results.querySelector(selector);
+    const replacement = next.querySelector(selector);
+    if (!current || !replacement || current.isEqualNode(replacement)) continue;
+    if (current.matches("select, summary")) current.replaceChildren(...replacement.childNodes);
+    else current.replaceWith(replacement);
+  }
+  for (const selector of [".releases table", ".nearby table"]) {
+    const table = results.querySelector(selector);
+    if (table) refreshTable(table, next.querySelector(selector));
+  }
+  for (const chart of results.querySelectorAll(".chart")) {
+    const data = document.getElementById(chart.dataset.series);
+    const series = next.querySelector("#" + data.id);
+    if (data.textContent !== series.textContent) {
+      data.textContent = series.textContent;
+      const inspecting = chart.matches(":hover, :focus");
+      drawChart(chart, inspecting ? Number(chart.getAttribute("aria-valuenow")) : undefined);
+    }
+  }
+}
+
+async function updateResults(url, {restoring = false, refresh = false} = {}) {
   pending?.abort();
   const request = pending = new AbortController();
-  results.setAttribute("aria-busy", "true");
-  error.textContent = "";
+  if (!refresh) {
+    results.setAttribute("aria-busy", "true");
+    error.textContent = "";
+  }
   try {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15000)]);
     const response = await fetch(url, {signal, mode: "same-origin"});
@@ -152,6 +181,16 @@ async function updateResults(url, restoring = false) {
     localize(next);
     const same = results.querySelector("#history input[name=engine]")?.value ===
       next.querySelector("#history input[name=engine]")?.value;
+    if (refresh) {
+      if (document.hidden) return;
+      if (same) return refreshResults(next);
+      // A first approved release can turn the empty page into a player view.
+      next.querySelector("[name=q]").value = results.querySelector("[name=q]").value;
+      document.title = doc.title;
+      results.replaceChildren(...next.childNodes);
+      setupResults();
+      return;
+    }
     const y = document.activeElement.closest("#history") ? 0 : scrollY;
     const focus = document.activeElement;
     const selector = focus.matches("select,input") ? "[name=" + focus.name + "]:not([type=hidden])" :
@@ -176,7 +215,7 @@ async function updateResults(url, restoring = false) {
     }
     savePosition();
   } catch {
-    if (request.signal.aborted) return;
+    if (request.signal.aborted || refresh) return;
     for (const select of results.querySelectorAll("select")) {
       const selected = select.querySelector("[selected]");
       if (selected) select.value = selected.value;
@@ -225,8 +264,12 @@ results.addEventListener("click", event => {
   updateResults(new URL(link.href));
 });
 window.addEventListener("popstate", () => {
-  if (location.href !== displayed) updateResults(new URL(location.href), true);
+  if (location.href !== displayed) updateResults(new URL(location.href), {restoring: true});
   else pending?.abort();
 });
 window.addEventListener("pagehide", () => pending?.abort());
 window.addEventListener("pageshow", restorePosition);
+
+setInterval(() => {
+  if (!document.hidden && !pending) updateResults(new URL(displayed), {refresh: true});
+}, 30000);
