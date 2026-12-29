@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from worker.gomoku import LIMIT, SIZE, Fault, opening_board, place
 
-from .matching import WAIT_ROUNDS, choose_pair, estimate, forecasts
+from .matching import choose_pair, estimate, forecasts
 from .messages import checked_practice, validated_reports
 from .models import (
     RESULT_FIELDS,
@@ -57,8 +57,7 @@ def schedule(project, engines, *, slot=None):
             pending[a, b] = running
         if reserved >= len(openings):
             full.add((a, b))
-    recent = list(matches.order_by("-pk").values_list("first_id", "second_id")[: WAIT_ROUNDS * len(engines)])
-    pair = choose_pair(ratings, priors, played, pending, full, recent)
+    pair = choose_pair(ratings, priors, played, pending, full)
     if pair is None:
         return
     a, b = pair
