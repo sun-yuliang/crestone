@@ -40,7 +40,8 @@ def main():
     for size in (16, 64, 256):
         args, scores = snapshot(size)
         for name, scheduler, solver in (("main", baseline, baseline), ("adaptive", matching, ratings)):
-            dispatch = milliseconds(scheduler.choose_pair, *args, draw=Random(42).choices)
+            inputs = args if scheduler is baseline else args[:-1]
+            dispatch = milliseconds(scheduler.choose_pair, *inputs, draw=Random(42).choices)
             fit = milliseconds(solver.fit_ratings, scores)
             print(size, len(scores), name, f"{dispatch:.3f}", f"{fit:.3f}", flush=True)
 

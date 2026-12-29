@@ -18,12 +18,26 @@ LIMIT = 50
 HORIZON = 3600
 CHECKS = (2, 6, 12, 24)
 GAME_CAP = 40
-POLICIES = ("main", "fit", "public", "adaptive")
-SCENARIOS = ("burst", "solo", "stress", "compact")
+POLICIES = ("main", "fit", "public", "linear", "adaptive")
+FULL_HISTORY = ("exhausted", "refill")
+SCENARIOS = ("burst", "solo", "stress", "compact", *FULL_HISTORY)
+
+
+def linear_weights(strength, assigned):
+    """Previous two-draw policy: add up to 30 without changing the opponent draw."""
+    return {v: matching.base_weight(mu) + max(0, 30 - assigned.get(v, 0)) for v, mu in strength.items()}
 
 
 def roster(seed, scenario):
     rng = Random(seed)
+    if scenario in FULL_HISTORY:
+        # All old pairs have exhausted the book. Only entrants open new edges.
+        levels = (800, 1050, 1150, 1400, 1600, 1750, 1950, 2100)
+        regulars = {v: s + rng.uniform(-25, 25) for v, s in enumerate(levels)}
+        incoming = (2050,) if scenario == "exhausted" else (2050, 1950, 1850, 1250)
+        targets = {v: s + rng.uniform(-25, 25) for v, s in enumerate(incoming, 20)}
+        previous = {20: targets[20] + rng.uniform(-60, 60)}
+        return regulars, targets, previous, {v: "update" if v in previous else "new" for v in targets}
     regulars = {i: 1000 + 1000 * i / 11 + rng.uniform(-25, 25) for i in range(12)}
     kinds = ["new", "new", "update", "jump"]
     if scenario == "solo":
@@ -60,20 +74,21 @@ def sample(seed, pair, opening, gap, stress):
     return score, duration
 
 
-def history(seed, skills, stress):
+def history(seed, skills, stress, openings=4):
     rng = Random(f"history/{seed}")
     series = []
     for a, b in combinations(skills, 2):
         if stress and abs(skills[a] - skills[b]) > 300 and rng.random() < 0.75:
             continue
-        for k in range(4):
+        for k in range(openings):
             series.append(((a, b), k))
     rng.shuffle(series)
     recorded = defaultdict(float)
     for pair, k in series:
         a, b = pair
         recorded[pair] += sample(seed, pair, k, skills[a] - skills[b], stress)[0]
-    return {pair: [points, 8 - points] for pair, points in recorded.items()}, [pair for pair, _ in series]
+    scores = {pair: [points, 2 * openings - points] for pair, points in recorded.items()}
+    return scores, [pair for pair, _ in series]
 
 
 def stable(errors, band=75):
@@ -84,6 +99,23 @@ def stable(errors, band=75):
         if streak == 3:
             return at, 2 * game
     return float("inf"), float("inf")
+
+
+def record_gap(metrics, pair, estimates, full):
+    """Classify the whole field just before reservation, independent of draw order."""
+    a, b = pair
+    gap = abs(estimates[a] - estimates[b])
+    far = gap >= 400
+    mixed = any(
+        (i, j) not in full and (abs(estimates[i] - estimates[j]) >= 400) != far
+        for i, j in combinations(sorted(estimates), 2)
+    )
+    metrics["estimated_gap"].append(gap)
+    metrics["distant"].append(100 * far)
+    metrics["distant_only"].append(100 * (far and not mixed))
+    if mixed:
+        metrics["distant_mixed"].append(100 * far)
+    return gap
 
 
 def trial(params):
@@ -99,18 +131,23 @@ def trial(params):
     center = mean(field.values()) - ratings.BASE
     truth = {v: r - center for v, r in field.items()}
     # Give predecessors distinct IDs so new versions cannot replay their old outcomes.
-    scores, series = history(seed, regulars | {v + 100: s for v, s in prior.items()}, stress)
+    openings = LIMIT if scenario in FULL_HISTORY else 4
+    scores, series = history(seed, regulars | {v + 100: s for v, s in prior.items()}, stress, openings)
     old = fit(scores)
     forecasts = {v: old.get(v + 100) if policy != "public" else None for v in field}
     scores = {pair: data for pair, data in scores.items() if pair[1] in regulars}
-    played = Counter(dict.fromkeys(scores, 4))
-    recent = [pair for pair in reversed(series) if pair in scores][: scheduler.WAIT_ROUNDS * len(field)]
+    played = Counter(dict.fromkeys(scores, openings))
+    window = getattr(scheduler, "WAIT_ROUNDS", 0) * len(field)
+    recent = [pair for pair in reversed(series) if pair in scores][:window] if window else []
+    history_args = (recent,) if window else ()
+    draw_options = {"weigh": linear_weights} if policy == "linear" else {}
     public = dict.fromkeys(field, ratings.BASE) | fit(scores)
     counts = Counter()
     for a, b in scores:
-        counts[a] += 8
-        counts[b] += 8
-    pending, full, queue = Counter(), set(), []
+        counts[a] += 2 * openings
+        counts[b] += 2 * openings
+    pending, queue = Counter(), []
+    full = set(scores) if openings == LIMIT else set()
     traces = {v: [] for v in entrants}
     assignments = {v: [] for v in field}
     gaps = []
@@ -121,17 +158,25 @@ def trial(params):
         return public[v], forecasts.get(v), counts[v]
 
     def dispatch(now, existing=None):
-        pair = existing or scheduler.choose_pair(public, forecasts, played, pending, full, recent, draw=rng.choices)
+        pair = existing or scheduler.choose_pair(
+            public, forecasts, played, pending, full, *history_args, draw=rng.choices, **draw_options
+        )
         if not pair:
             return
         a, b = pair
         k = played[pair] + pending[pair]
         assert k < LIMIT
+        if not existing and now <= HORIZON:
+            estimates = {v: scheduler.estimate(*state(v)) for v in field}
+            predicted = record_gap(metrics, pair, estimates, full)
+            if any(v in entrants and counts[v] < 100 for v in pair):
+                metrics["distant_early"].append(100 * (predicted >= 400))
         if k + 1 == LIMIT:
             full.add(pair)
         pending[pair] += 1
-        recent.insert(0, pair)
-        del recent[scheduler.WAIT_ROUNDS * len(field) :]
+        if window:
+            recent.insert(0, pair)
+            del recent[window:]
         gap = truth[a] - truth[b]
         points, duration = sample(seed, pair, k, gap, stress)
         if existing:
@@ -149,6 +194,8 @@ def trial(params):
                 assignments[v].append(now)
 
     def snapshot(at):
+        if at == 600:
+            metrics["games600"].extend(counts[v] for v in entrants)
         metrics[f"error{at}"].extend(abs(public[v] - truth[v]) for v in entrants)
         metrics[f"field{at}"].append(mean(abs(public[v] - truth[v]) for v in field))
         ordered = sorted(field, key=lambda v: (-public[v], v))
@@ -174,7 +221,7 @@ def trial(params):
             del pending[pair]
         played[pair] += 1
         a, b = pair
-        if policy == "adaptive":
+        if policy in ("linear", "adaptive"):
             forecasts[a], forecasts[b] = matching.forecasts(state(a), state(b), points)
         totals = scores.setdefault(pair, [0, 0])
         totals[0] += points
@@ -200,6 +247,7 @@ def trial(params):
         metrics["visible"].append(ceil(min(at, HORIZON) / 30) / 2)
         metrics["strict"].append(min(stable(trace, 50)[0], HORIZON) / 60)
         metrics["first"].append(trace[0][0] / 60)
+        metrics["time12"].append(trace[5][0] / 60)
         metrics["first_wait"].append((assignments[v] or [HORIZON])[0])
         for n in CHECKS:
             _, error, hidden = trace[n // 2 - 1]
@@ -213,6 +261,7 @@ def trial(params):
         if v in entrants:
             continue
         tier = "low" if truth[v] < 1300 else "high" if truth[v] > 1700 else "mid"
+        metrics["no_jobs600"].append(100 * (not times or times[0] > 600))
         metrics[f"{tier}.jobs"].append(len(times))
         # Count both truncated boundary waits, including a whole window for a starved player.
         waits = [b - a for a, b in zip([30, *times], [*times, HORIZON], strict=True)]
@@ -236,9 +285,21 @@ def report(results, policies):
         print(policy)
         for metric, values in sorted(combined.items()):
             print(f"  {metric:18} n={len(values):5} mean={mean(values):7.2f} p90={percentile(values, 0.9):7.2f}")
-        if policy != "main" and "main" in policies and len(trials) > 1:
-            for metric in ("all.min", "all.games", "error600", "order3600", "gap", "worst", "strict"):
-                diffs = [mean(b[metric]) - mean(a[metric]) for a, b in zip(results["main"], trials, strict=True)]
+        reference = "linear" if policy == "adaptive" and "linear" in policies else "main"
+        if policy != reference and reference in policies and len(trials) > 1:
+            print(f"  paired changes vs {reference}")
+            for metric in (
+                "all.min",
+                "all.games",
+                "games600",
+                "time12",
+                "error600",
+                "order3600",
+                "gap",
+                "worst",
+                "strict",
+            ):
+                diffs = [mean(b[metric]) - mean(a[metric]) for a, b in zip(results[reference], trials, strict=True)]
                 margin = 1.96 * stdev(diffs) / sqrt(len(diffs))
                 print(f"  delta {metric:14} {mean(diffs):+7.2f} +/- {margin:.2f}")
 
