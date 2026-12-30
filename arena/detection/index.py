@@ -27,6 +27,8 @@ def terms(features):
             ("literal", "l", 48),
             ("co_ref", "r", 48),
             ("wide", "w", 16),
+            ("root", "m", 32),
+            ("root_ref", "a", 24),
         ):
             for value in code.get(key, [])[:size]:
                 yield "code", f"{tag}{value & 0xFFFFFFFFFFFF:x}"
@@ -90,7 +92,12 @@ def candidates(profile, limit=None):
             support = (
                 Q(term__startswith="n")
                 if kind == "weights"
-                else (Q(term__startswith="r") | Q(term__startswith="p"))
+                else (
+                    Q(term__startswith="r")
+                    | Q(term__startswith="p")
+                    | Q(term__startswith="m")
+                    | Q(term__startswith="a")
+                )
             )
             ranked = ranked.annotate(support=Count("id", filter=support))
             if kind == "code":
@@ -114,6 +121,8 @@ def valid_pairs(project):
             second__complete=True,
             first__revision=REVISION,
             second__revision=REVISION,
+            first__state="ready",
+            second__state="ready",
         )
         .filter(
             Q(first__version=None)
@@ -161,7 +170,14 @@ def refresh_flags(project, profiles):
 
 @transaction.atomic
 def persist(*, project, author, source, features, version=None, reference="", label=""):
-    state = "failed" if features is None else "ready" if any(features.values()) else "empty"
+    def component_state(key):
+        if features is None or key in features.get("failures", ()):
+            return "failed"
+        return "ready" if features.get(key) else "empty"
+
+    code_state, weights_state = component_state("code"), component_state("weights")
+    states = {code_state, weights_state}
+    state = "ready" if "ready" in states else "failed" if "failed" in states else "empty"
     payload = encode(features)
     existing = StaticProfile.objects.filter(project=project, version=version)
     if version is None:
@@ -183,6 +199,8 @@ def persist(*, project, author, source, features, version=None, reference="", la
         source=source,
         features=payload,
         state=state,
+        code_state=code_state,
+        weights_state=weights_state,
     )
     if version:
         Version.objects.filter(pk=version.pk).update(similarity_ready=False, similar=False)
@@ -236,7 +254,7 @@ def complete(profile):
 def repair(project, *, references_only=False):
     """Re-query the index after a late library import or a manual cache repair."""
     gallery = StaticProfile.objects.filter(project=project, revision=REVISION, complete=True, state="ready")
-    releases = gallery.filter(version__status="passed").defer("features")
+    releases = gallery.filter(version__status="passed", source=F("version__fingerprint")).defer("features")
     references = set(gallery.filter(version=None).values_list("pk", flat=True)) if references_only else None
     written = 0
     for profile in releases.iterator(chunk_size=64):

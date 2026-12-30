@@ -131,7 +131,7 @@ class Weights:
                 prefix.extend(block)
             self.model(prefix, name)
 
-    def inspect(self, data, name, *, native=False):
+    def inspect(self, data, name, *, native=False, raw_tables=True):
         if not native:
             if data.startswith((LZ4, GZIP)):
                 data = self.inflate(memoryview(data))
@@ -161,7 +161,7 @@ class Weights:
                     self.model(view, "", embedded_onnx=True)
                 except (ValueError, TypeError):
                     continue
-        if native:
+        if native and raw_tables:
             for start, end in float_spans(data):
                 self.model(data[start:end], "", embedded_raw=True)
 
@@ -285,11 +285,16 @@ def compare_weights(a, b):
     raw = overlap(a["chunk"], b["chunk"])
     shapes = overlap(a["shape"], b["shape"])
     hits, n = near_windows(a["number"], b["number"])
-    if n < 24 and raw["samples"] < 16:
+    # Tiny intersections can occur after aligning sketches from very different
+    # model sizes. Avoid extrapolating them to the entire model.
+    if n < 64 and raw["samples"] < 32:
         return None, {}
-    # Shape agreement alone is never evidence of copied parameters.
-    numeric = hits / n if n >= 24 else 0
-    coverage = raw["contain"] if raw["samples"] >= 16 else 0
+    numeric = hits / n if n >= 64 else 0
+    coverage = raw["contain"] if raw["samples"] >= 32 else 0
+    # A shared constant table is not sufficient when the available numerical
+    # windows contradict a block match.
+    if coverage > 0.5 and n >= 64 and numeric < 0.1:
+        return None, {"conflicting": True}
     return min(0.999, max(coverage, numeric)), {
         "hits": hits,
         "samples": n,

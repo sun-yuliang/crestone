@@ -214,6 +214,8 @@ class StaticProfile(models.Model):
     source = models.CharField(max_length=64)
     features = models.BinaryField()
     state = models.CharField(max_length=12)
+    code_state = models.CharField(max_length=12, db_default="empty")
+    weights_state = models.CharField(max_length=12, db_default="empty")
     complete = models.BooleanField(default=False)
 
     class Meta:

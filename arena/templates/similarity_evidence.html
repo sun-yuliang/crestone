@@ -13,18 +13,26 @@
     <p>{% t "一侧的完整程序指纹与另一侧的独立模块一致。" "One full program matches a distinct module in the other release." %}</p>
   {% elif m.code != None %}
     {% if m.evidence.code.trimmed %}<p>{% t "已排除可识别的静态运行库区域。" "Identified static runtime regions were excluded." %}</p>{% endif %}
+    {% if m.evidence.code.context_led %}
+      <p>{% t "代码分主要来自程序引用的常量。多个项目采用同一上游实现时也会出现这种匹配，请结合双侧重合度核实。" "Referenced constants drive the code score. Check the two-sided overlap and whether the engines share an upstream implementation." %}</p>
+    {% endif %}
     {% if m.evidence.code.libraries %}<p>{% t "随程序分发的动态库未计入代码分。" "Bundled shared libraries were excluded." %}</p>{% endif %}
     {% if m.evidence.code.guard.limited %}
-      <p>{% t "入口附近的匹配较少。共享运行库可能抬高整体重合度，已降低结构证据的分值。" "Few features near the entry point match. Shared runtime code may inflate overlap, so structural evidence was discounted." %}</p>
+      <p>{% t "程序入口或主函数附近的匹配较少。共享依赖可能抬高整体重合度，已降低结构证据的分值。" "Few features near startup or the main function match. Shared dependencies may inflate overlap, so structural evidence was discounted." %}</p>
     {% endif %}
     <dl>
       {% if m.evidence.code.guard %}
-        <dt>{% t "入口附近的指令匹配" "Near-entry matches" %}</dt><dd>{{ m.evidence.code.guard.hits }} / {{ m.evidence.code.guard.samples }}</dd>
+        <dt>{% t "入口区域指令匹配" "Entry region matches" %}</dt><dd>{{ m.evidence.code.guard.hits }} / {{ m.evidence.code.guard.samples }}</dd>
       {% endif %}
-      {% if not m.evidence.code.byte_only and not m.evidence.code.guard.limited %}
+      {% if m.evidence.code.root.samples %}
+        <dt>{% t "主函数指令匹配" "Main function matches" %}</dt><dd>{{ m.evidence.code.root.hits }} / {{ m.evidence.code.root.samples }}</dd>
+      {% endif %}
+      {% if not m.evidence.code.byte_only %}
       <dt>{% t "双侧特征重合度" "Two-sided feature overlap" %}</dt><dd>{{ m.overall|floatformat:1 }}%</dd>
+      {% if not m.evidence.code.guard.limited %}
       <dt>{% t "较小样本集的重合度" "Smaller-set overlap" %}</dt><dd>{{ m.core|floatformat:1 }}%</dd>
       {% if m.rebuild %}<dt>{% t "重编译相似度" "Rebuild similarity" %}</dt><dd>{{ m.rebuild|floatformat:1 }}%</dd>{% endif %}
+      {% endif %}
       {% endif %}
       {% if m.contextual %}<dt>{% t "常量引用相似度" "Literal context similarity" %}</dt><dd>{{ m.contextual|floatformat:1 }}%</dd>{% endif %}
       {% if m.literal and not m.evidence.code.guard.limited %}<dt>{% t "代码块复用分" "Chunk reuse" %}</dt><dd>{{ m.literal|floatformat:1 }}%</dd>{% endif %}
@@ -34,6 +42,7 @@
       {% endfor %}
     </dl>
   {% elif m.evidence.code.failed %}<p>{% t "至少一侧的代码解析失败。" "Code parsing failed on at least one side." %}</p>
+  {% elif m.evidence.code.unconfirmed %}<p>{% t "整体匹配缺少主函数或附近代码的支持，无法排除公共依赖的影响，代码项不计分。" "The main function and nearby code do not corroborate the apparent overlap. Shared dependencies cannot be ruled out. No code score was assigned." %}</p>
   {% else %}<p>{% t "至少一侧缺少可比的代码特征。" "At least one side lacks comparable code features." %}</p>{% endif %}
 </section>
 <section>
@@ -50,6 +59,7 @@
       </dl>
     {% endwith %}
   {% elif m.evidence.weights.failed %}<p>{% t "至少一侧的权重解析失败。" "Weight parsing failed on at least one side." %}</p>
+  {% elif m.evidence.weights.conflicting %}<p>{% t "内容块与数值证据不一致，权重项不计分。" "Block and numerical evidence disagree. No weight score was assigned." %}</p>
   {% else %}<p>{% t "至少一侧未识别到足够的有效权重。" "At least one side lacks sufficient identifiable weights." %}</p>{% endif %}
 </section>
 <p class="evidence-note">{% t "算法" "Algorithm" %} v{{ m.evidence.revision }} · {% t "各项显示命中数和有效样本数。共同依赖或公开上游也会产生匹配，请结合来源复核。" "Counts show hits out of eligible samples. Shared dependencies and upstream projects can also match. Review provenance." %}</p>

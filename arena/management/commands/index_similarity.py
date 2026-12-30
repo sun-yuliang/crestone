@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import Q
 
 from arena.detection import REVISION
 from arena.detection.index import complete, persist, repair, source_key
@@ -42,7 +43,7 @@ def import_reference(project, root, entry):
     features = scan(files=paths)
     if entry.get("models", 0) > features.get("weights", {}).get("models", 0):
         raise ValueError("Expected network missing")
-    if entry.get("archive_sha256") and (not features.get("code") or features.get("failures")):
+    if features.get("failures") or (entry.get("archive_sha256") and not features.get("code")):
         raise ValueError("Incomplete public reference")
     if not any(features.values()):
         raise ValueError("Insufficient evidence in reference")
@@ -87,11 +88,14 @@ class Command(BaseCommand):
                 written += repair(project, references_only=not repair_cache)
             written += backfill(project, retry=retry_failed)
             profiles = StaticProfile.objects.filter(project=project, revision=REVISION)
+            partial_count = profiles.filter(
+                Q(code_state="failed") | Q(weights_state="failed"), state="ready"
+            ).count()
             stale = StaticProfile.objects.filter(project=project, version=None).exclude(revision=REVISION).count()
             if stale:
                 self.stderr.write(f"{stale} old references skipped. Reimport their manifests.")
             self.stdout.write(
                 f"Revision {REVISION}, references added {added}, profiles {profiles.count()}, "
                 f"pairs written {written}, failed {profiles.filter(state='failed').count()}, "
-                f"insufficient {profiles.filter(state='empty').count()}"
+                f"partial {partial_count}, insufficient {profiles.filter(state='empty').count()}"
             )
