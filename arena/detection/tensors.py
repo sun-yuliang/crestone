@@ -11,7 +11,20 @@ import numpy as np
 RAPFI = b"\x6a\xcc\xd8\xac"
 MIX9 = 0x84E275F6
 MIX9_SIZE = 12_409_180
-ONNX_TYPES = {1: "<f4", 2: "u1", 3: "i1", 4: "<u2", 5: "<i2", 10: "<f2", 11: "<f8"}
+ONNX_TYPES = {
+    1: "<f4",
+    2: "u1",
+    3: "i1",
+    4: "<u2",
+    5: "<i2",
+    6: "<i4",
+    7: "<i8",
+    9: "?",
+    10: "<f2",
+    11: "<f8",
+    12: "<u4",
+    13: "<u8",
+}
 
 
 def varint(data, pos):
@@ -81,8 +94,9 @@ def onnx(blob):
                 raw = val
             if len(dims) > 32:
                 raise ValueError("Excessive rank")
-        if dtype and raw and math.prod(dims) * np.dtype(dtype).itemsize == len(raw):
-            yield tuple(dims), np.frombuffer(raw, dtype=dtype)
+        if not dtype or raw is None or math.prod(dims) * np.dtype(dtype).itemsize != len(raw):
+            raise ValueError("Unsupported or incomplete ONNX initializer")
+        yield tuple(dims), np.frombuffer(raw, dtype=dtype)
 
 
 def mix9(data):

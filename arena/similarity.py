@@ -52,7 +52,7 @@ def pending_versions(project, retry=False):
         | Q(profile__complete=False)
     )
     if retry:
-        due |= Q(profile__state="failed")
+        due |= Q(profile__state="failed") | Q(profile__code_state="failed") | Q(profile__weights_state="failed")
     return Version.objects.filter(due, engine__project=project, status="passed")
 
 
@@ -72,7 +72,7 @@ def backfill(project, *, retry=False):
             old
             and old.revision == REVISION
             and old.source == v.fingerprint
-            and not (retry and old.state == "failed")
+            and not (retry and "failed" in (old.state, old.code_state, old.weights_state))
         ):
             if not old.complete:
                 written += complete(old)
@@ -164,7 +164,8 @@ def results(project, query, page=None, component="score"):
     key = project.key
     if component not in ("score", "code", "weights"):
         component = "score"
-    saved = valid_pairs(key).filter(**{f"{component}__isnull": False})
+    valid = valid_pairs(key)
+    saved = valid.filter(**{f"{component}__isnull": False})
 
     def highest(side):
         top = saved.filter(**{side: OuterRef("profile__pk")}).order_by(f"-{component}").values(component)[:1]
@@ -199,8 +200,10 @@ def results(project, query, page=None, component="score"):
         )
         v.pending = not ready
         v.scan_state = profile.state if ready else "pending"
+        if ready and component != "score":
+            v.scan_state = getattr(profile, f"{component}_state")
         v.matches = []
-        if ready and profile.state == "ready":
+        if ready and v.scan_state == "ready":
             selected[profile.pk] = v
 
     seen = set()
@@ -222,6 +225,15 @@ def results(project, query, page=None, component="score"):
                 continue
             seen.add((subject.pk, engine))
             v.matches.append(match(peer, pair, component))
+
+    # An abstention is different from a profile with no candidate in the index.
+    missing = {pk for pk, v in selected.items() if not v.matches}
+    if missing:
+        unscored = valid.filter(Q(first_id__in=missing) | Q(second_id__in=missing))
+        for left, right in unscored.values_list("first_id", "second_id").iterator():
+            for pk in (left, right):
+                if pk in missing:
+                    selected[pk].scan_state = "empty"
 
     checking = pending_versions(key).exists()
     if checking:

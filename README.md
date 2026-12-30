@@ -65,7 +65,7 @@ python -I -S arena/static/submit.py engine.tar.gz --site $Site
 - [验证](worker/main.py)分别测试先手、后手和指定开局。入队前按文件内容核对自己所有已通过的版本。发布时再核对同项目所有已通过版本，拒绝重复提交。
 - 禁止直接搬运、简单修改或大量复用其他引擎的核心代码和算法。**相似度过高可能被认定为抄袭。经核实违反原创性要求的引擎，平台有权将其移除或取消参赛资格。**
 - [引擎查重](tools/similarity/README.md)在通过验证后异步执行，只静态读取文件。当前版本与同项目其他作者的历代版本和开源参考比较。可以按综合、代码、权重独立排序，每个对方引擎只显示该项得分最高的版本，最多展示 3 个引擎。点击分数查看证据。
-- 第 4 版查重降低静态运行库和附带依赖造成的误报，加入公开发行包清单及大模型流式读取。升级前保留原件，按[导入流程](tools/similarity/README.md)迁移、重新导入参考库并补算历史版本。详见[技术调研](tools/similarity/research.md)和[实测结果](tools/similarity/evaluation.md)。
+- 第 5 版查重会单独核对主函数和周边代码，避免公共运行库主导打分。升级时先保留原件，再按[导入流程](tools/similarity/README.md)执行迁移、重新导入参考库并补算历史版本。详见[检测方法](tools/similarity/research.md)和[实测结果](tools/similarity/evaluation-v5.md)。
 
 ## 比赛与计分
 
