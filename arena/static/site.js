@@ -365,3 +365,49 @@ if (form) {
     req.send(data);
   };
 }
+
+function setupSiteBanner() {
+  const banner = document.getElementById("site-banner");
+  if (!banner) return;
+  const content = banner.querySelector("[data-banner-text]");
+  let pending = false;
+  async function refresh() {
+    if (pending || document.hidden) return;
+    pending = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(banner.dataset.source, {cache: "no-store", credentials: "omit", signal: controller.signal});
+      if (!response.ok) return;
+      const {text} = await response.json();
+      if (typeof text !== "string") return;
+      if (content.textContent !== text) content.textContent = text;
+      banner.hidden = !text;
+    } catch {
+      // Keep the last confirmed state on a transient network failure.
+    } finally {
+      clearTimeout(timeout);
+      pending = false;
+    }
+  }
+  setInterval(refresh, 20000);
+  document.addEventListener("visibilitychange", refresh);
+  window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
+
+  const editor = document.getElementById("banner-editor");
+  if (!editor) return;
+  const input = editor.elements.text;
+  const preview = editor.querySelector(".banner-preview");
+  const publish = editor.querySelector('[value="publish"]');
+  const count = document.getElementById("banner-count");
+  function updatePreview() {
+    const text = input.value.trim();
+    count.textContent = String(input.value.length);
+    preview.querySelector("[data-banner-text]").textContent = text;
+    preview.hidden = !text;
+    publish.disabled = !text;
+  }
+  input.addEventListener("input", updatePreview);
+  updatePreview();
+}
+setupSiteBanner();

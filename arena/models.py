@@ -19,6 +19,26 @@ class GitHubAccount(models.Model):
     login = models.CharField(max_length=39)
 
 
+class SiteBanner(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    text = models.CharField(max_length=200, blank=True)
+    published = models.BooleanField(default=False)
+    revision = models.PositiveBigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.CheckConstraint(condition=models.Q(id=1), name="single_site_banner"),
+            models.CheckConstraint(
+                condition=models.Q(published=False) | ~models.Q(text=""), name="published_banner_has_text"
+            ),
+        ]
+
+    @classmethod
+    def visible_text(cls):
+        return cls.objects.filter(pk=1, published=True).values_list("text", flat=True).first() or ""
+
+
 class AccessWindow(models.Model):
     """Shared device enrollment counters keyed without plaintext addresses."""
 

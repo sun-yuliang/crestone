@@ -8,114 +8,53 @@ from itertools import pairwise
 
 import numpy as np
 
+from .onnx import bfloat
+from .onnx import onnx as onnx
+
 RAPFI = b"\x6a\xcc\xd8\xac"
 MIX9 = 0x84E275F6
 MIX9_SIZE = 12_409_180
-ONNX_TYPES = {
-    1: "<f4",
-    2: "u1",
-    3: "i1",
-    4: "<u2",
-    5: "<i2",
-    6: "<i4",
-    7: "<i8",
-    9: "?",
-    10: "<f2",
-    11: "<f8",
-    12: "<u4",
-    13: "<u8",
-}
+PACKED = 10 << 20
+UNPACKED = 16 << 20
+EXPANDED_SIZE = MIX9_SIZE - PACKED + UNPACKED
 
 
-def varint(data, pos):
-    value = 0
-    for shift in range(0, 64, 7):
-        if pos >= len(data):
-            break
-        byte = data[pos]
-        pos += 1
-        value |= (byte & 127) << shift
-        if byte < 128:
-            return value, pos
-    raise ValueError("Bad varint")
+def expanded_mix9(data):
+    if len(data) != EXPANDED_SIZE:
+        return False
+    probe = np.frombuffer(data, "<i2", UNPACKED // 2)[::1021]
+    return probe.min() >= -512 and probe.max() <= 511 and np.unique(probe).size >= 64
 
 
-def fields(data):
-    """Walk length-delimited protobuf fields. Never follow external tensor paths."""
-    pos = 0
-    for _ in range(200_000):
-        if pos == len(data):
-            return
-        key, pos = varint(data, pos)
-        field, wire = divmod(key, 8)
-        if not field or wire not in (0, 1, 2, 5):
-            raise ValueError("Bad field")
-        if wire == 0:
-            value, pos = varint(data, pos)
+def mix9(data, *, expanded=False, canonical=None):
+    """Compare the same signed codes and lookup table in either layout."""
+    for index in range(32):
+        if expanded:
+            codes = np.frombuffer(data, "<i2", 1 << 18, index * (1 << 19))
         else:
-            if wire == 2:
-                size, pos = varint(data, pos)
-            else:
-                size = 4 if wire == 5 else 8
-            if pos + size > len(data):
-                raise ValueError("Truncated message")
-            value = data[pos : pos + size]
-            pos += size
-        yield field, value
-    raise ValueError("Too many fields")
+            words = np.frombuffer(data, "u1", 5 << 16, index * (5 << 16)).reshape(-1, 5).astype(np.int16)
+            bits = (words[:, :4] | (words[:, 1:] << 8)) >> np.array([0, 2, 4, 6], dtype=np.int16)
+            codes = (((bits & 1023) ^ 512) - 512).ravel()
+        if canonical is not None:
+            canonical.update(codes.astype("<i2", copy=False))
+        yield (4096, 64), codes
+    offset = UNPACKED if expanded else PACKED
+    if canonical is not None:
+        # Include every trailing parameter, not just the sampled lookup table.
+        canonical.update(data[offset:])
+    yield (2, 442503), np.frombuffer(data, "<u2", 2 * 442503, offset)
 
 
-def onnx(blob):
-    graph = next((v for k, v in fields(memoryview(blob)) if k == 7), None)
-    if not isinstance(graph, memoryview):
-        raise TypeError("Missing graph")
-    for field, tensor in fields(graph):
-        if field != 5 or not isinstance(tensor, memoryview):
-            continue
-        dims, dtype, raw = [], None, None
-        for key, val in fields(tensor):
-            if key == 1:
-                if isinstance(val, int):
-                    dims.append(val)
-                else:
-                    pos = 0
-                    while pos < len(val):
-                        if len(dims) >= 32:
-                            raise ValueError("Excessive rank")
-                        dim, pos = varint(val, pos)
-                        dims.append(dim)
-            elif key == 2 and isinstance(val, int):
-                dtype = ONNX_TYPES.get(val)
-            elif key == 13 or (key == 14 and val == 1):
-                # An identical external-data descriptor says nothing about the
-                # referenced weights. Never resolve it or certify a partial match.
-                raise ValueError("External tensor data")
-            elif key in (4, 9) and isinstance(val, memoryview):
-                raw = val
-            if len(dims) > 32:
-                raise ValueError("Excessive rank")
-        if not dtype or raw is None or math.prod(dims) * np.dtype(dtype).itemsize != len(raw):
-            raise ValueError("Unsupported or incomplete ONNX initializer")
-        yield tuple(dims), np.frombuffer(raw, dtype=dtype)
-
-
-def mix9(data):
-    """Decode the two little-endian signed 10-bit codebooks in bounded batches."""
-    for start in range(0, 10 << 20, 5 << 16):
-        words = np.frombuffer(data, "u1", 5 << 16, start).reshape(-1, 5).astype(np.int16)
-        codes = (words[:, :4] | (words[:, 1:] << 8)) >> np.array([0, 2, 4, 6], dtype=np.int16)
-        yield (2, 65536, 64), (((codes & 1023) ^ 512) - 512).ravel()
-    yield (2, 442503), np.frombuffer(data, "<u2", 2 * 442503, 10 << 20)
-
-
-def rapfi(blob):
+def rapfi(blob, canonical=None):
     _, arch, _, _, description = struct.unpack_from("<5I", blob)
     offset = 20 + description
     if description > 1 << 20 or offset >= len(blob):
         raise ValueError("Invalid model header")
     data = memoryview(blob)[offset:]
-    if arch == MIX9 and len(data) >= MIX9_SIZE:
-        yield from mix9(data)
+    if arch == MIX9:
+        if len(data) != MIX9_SIZE:
+            raise ValueError("Unexpected Mix9 model size")
+        yield from mix9(data, canonical=canonical)
     else:
         yield (arch, len(data)), np.frombuffer(data, "i1")
 
@@ -159,7 +98,23 @@ def raw_type(blob):
     return None
 
 
-DTYPES = {"FLOAT32": "<f4", "FLOAT16": "<f2", "F32": "<f4", "F16": "<f2", "I8": "i1", "U8": "u1", "I16": "<i2"}
+DTYPES = {
+    "FLOAT32": "<f4",
+    "FLOAT16": "<f2",
+    "F32": "<f4",
+    "F16": "<f2",
+    "BF16": "<u2",
+    "F64": "<f8",
+    "I8": "i1",
+    "U8": "u1",
+    "I16": "<i2",
+    "U16": "<u2",
+    "I32": "<i4",
+    "U32": "<u4",
+    "I64": "<i8",
+    "U64": "<u8",
+    "BOOL": "?",
+}
 
 
 def indexed(blob, *, alpha=False):
@@ -198,4 +153,5 @@ def indexed(blob, *, alpha=False):
         if offset < previous or start + stop > len(view) or (end is not None and end != stop):
             raise ValueError("Invalid tensor span")
         previous = stop
-        yield shape, np.frombuffer(view, dtype, count, start + offset)
+        values = np.frombuffer(view, dtype, count, start + offset)
+        yield shape, bfloat(values) if param["dtype"] == "BF16" else values

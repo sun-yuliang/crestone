@@ -54,7 +54,9 @@ def inputs(root, builds, temp):
     yield "embedded-lz4", [write("embedded", wrapper + rapfi + b"\0" * 128)]
     yield "embedded-raw", [write("embedded-raw", wrapper + raw + b"\0" * 128)]
     data = (root / needed[2]).read_bytes()
-    values = np.concatenate([x for _, x in onnx(data)])
+    # Keep the original float initializer fixture. Shape constants can promote
+    # concatenated float32 weights to float64 and corrupt the perturbation test.
+    values = np.concatenate([x for _, x in onnx(data, include_constants=False)])
     yield "embedded-onnx", [write("onnx-data", wrapper + data)]
     yield "fp16", [write("parameters", values.astype("<f2").tobytes())]
     rng = np.random.default_rng(725)

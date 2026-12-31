@@ -120,6 +120,61 @@ class BrowserTests(StaticLiveServerTestCase):
         if OUTPUT:
             page.screenshot(path=Path(OUTPUT) / f"{name}.png", full_page=True, animations="disabled")
 
+    def test_site_banner(self):
+        guest = self.session(360, theme="dark")
+        self.visit(guest, "/rules/")
+        notice = guest.locator("#site-banner")
+        expect(notice).to_be_hidden()
+        editor = self.session(1440, user=self.owner)
+        self.visit(editor, "/openings/")
+        editor.locator('.primary-nav a[href^="/admin/"]').click()
+        text = editor.locator("#banner-text")
+        publish = editor.locator('button[value="publish"]')
+        expect(publish).to_be_disabled()
+        label = "Updates <b>&</b> " + "A" * 140
+        text.fill(label)
+        expect(editor.locator(".banner-preview [data-banner-text]")).to_have_text(label)
+        self.capture(editor, "banner-preview")
+        publish.click()
+        expect(editor.locator("#site-banner [data-banner-text]")).to_have_text(label)
+        guest.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+        expect(notice).to_have_text("公告 " + label, use_inner_text=True)
+        self.assertEqual(notice.locator("b").count(), 0)
+        self.assertTrue(guest.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.capture(guest, "banner-guest")
+        text.fill("Updated event")
+        publish.click()
+        expect(editor.locator("#site-banner")).to_contain_text("Updated event")
+        self.visit(guest, "/games/?all=1")
+        expect(notice).to_contain_text("Updated event")
+        text.clear()
+        editor.locator('button[value="withdraw"]').click()
+        expect(editor.locator("#site-banner")).to_be_hidden()
+        expect(text).to_have_value("Updated event")
+        guest.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+        expect(notice).to_be_hidden()
+        expect(notice.locator("[data-banner-text]")).to_have_text("")
+        self.assertFalse(self.errors)
+
+    def test_administrator_navigation_breakpoints(self):
+        issues = []
+        for lang in ("zh", "en"):
+            page = self.session(1440, lang=lang, user=self.owner)
+            self.visit(page, "/admin/")
+            for width in (320, 360, 480, 481, 640, 641, 760, 791, 970, 1100, 1101, 1171, 1280, 1440):
+                page.set_viewport_size({"width": width, "height": 850})
+                overflow = page.evaluate(
+                    """() => {
+                        const nav = document.querySelector(".primary-nav");
+                        return Math.max(nav.scrollWidth - nav.clientWidth, nav.scrollHeight - nav.clientHeight,
+                                        document.documentElement.scrollWidth - innerWidth);
+                    }"""
+                )
+                if overflow > 1:
+                    issues.append((lang, width, overflow))
+            page.context.close()
+        self.assertEqual(issues, [])
+
     def test_pages(self):
         pages = {
             "ladder": "/",
@@ -134,7 +189,13 @@ class BrowserTests(StaticLiveServerTestCase):
             "rules": "/rules/",
             "similarity": "/similarity/",
         }
-        private = {"profile": "/profile/", "studio": "/studio/", "approve": self.approval, "book": "/openings/"}
+        private = {
+            "profile": "/profile/",
+            "studio": "/studio/",
+            "approve": self.approval,
+            "book": "/openings/",
+            "admin": "/admin/",
+        }
         issues = []
         for width, lang, theme, signed_in in product((360, 1440), ("zh", "en"), ("light", "dark"), (False, True)):
             prefix = f"{width}-{lang}-{theme}-" + ("admin" if signed_in else "guest")

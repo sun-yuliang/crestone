@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{% t "管理" "Admin" %}{% endblock %}
+{% block content %}
+<div class="banner-admin">
+  <div class="section-title">
+    <h1>{% t "全站横幅" "Site banner" %}</h1>
+    <span class="banner-state{% if banner.published %} live{% endif %}">
+      {% if banner.published %}{% t "展示中" "Live" %}{% else %}{% t "未展示" "Offline" %}{% endif %}
+    </span>
+  </div>
+  <p>{% t "发布后，所有人都能在页面顶部看到这条公告。撤下后，只有管理员能看到保留的文案。" "Publishing shows this notice at the top of every page. Once withdrawn, the text stays available only to administrators." %}</p>
+  <div class="card banner-panel">
+    <form method="post" id="banner-editor">
+      {% csrf_token %}
+      <input type="hidden" name="revision" value="{{ banner.revision }}">
+      <div class="banner-field">
+        <label for="banner-text">{% t "公告内容" "Notice text" %}</label>
+        <small><span id="banner-count">{{ draft|length }}</span> / {{ limit }}</small>
+      </div>
+      <input id="banner-text" type="text" name="text" required maxlength="{{ limit }}" autocomplete="off"
+             value="{{ draft }}" placeholder="{% t '输入一行公告' 'Enter a one-line notice' %}"
+             {% if error %}aria-invalid="true" aria-describedby="banner-error"{% endif %}>
+      {% if error %}<p role="alert" id="banner-error">{{ error }}</p>{% endif %}
+      <div class="banner-preview" hidden>
+        <h2>{% t "发布预览" "Preview" %}</h2>
+        <div class="site-banner">{% include "banner.html" with text=draft %}</div>
+      </div>
+      <div class="banner-actions">
+        <button class="primary" name="action" value="publish">
+          {% if banner.published %}{% t "更新横幅" "Update banner" %}{% else %}{% t "挂上横幅" "Publish banner" %}{% endif %}
+        </button>
+        {% if banner.published %}
+          <button name="action" value="withdraw" formnovalidate>{% t "撤下横幅" "Withdraw banner" %}</button>
+        {% endif %}
+      </div>
+    </form>
+    {% if not error %}
+      {% if request.GET.saved == "publish" and banner.published %}
+        <p class="win" role="status">{% t "横幅已发布。" "Banner published." %}</p>
+      {% elif request.GET.saved == "withdraw" and not banner.published %}
+        <p class="win" role="status">{% t "横幅已撤下。" "Banner withdrawn." %}</p>
+      {% endif %}
+    {% endif %}
+  </div>
+  <small class="banner-hint">{% t "支持单行纯文本。已打开的页面会在 20 秒内自动检查更新。" "Use one line of plain text. Open pages check for updates within 20 seconds." %}</small>
+</div>
+{% endblock %}

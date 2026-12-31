@@ -389,5 +389,104 @@
     "archive_sha256": "aa1ef70d07274d95d94fd1ec8c7f64f095ea5d74e72e5ec2c4a15cf1f46c628d",
     "models": 0,
     "source_sha256": "1d249dff98a49d34e0e7e4ceba533f039513f708dd13d36433435f1343aab466"
+  },
+  {
+    "engine": "AlphaGomoku",
+    "version": "24 · caro5",
+    "files": [
+      "ALPHAGOMOKU.MK24/pbrain-AlphaGomoku.exe",
+      "ALPHAGOMOKU.MK24/networks/caro5_conv_8x128.bin"
+    ],
+    "archive_sha256": "5a0e29c8ac2cf588f81249622ad8d2e93eab072e0b74b8c4a13ebbe6714921ee",
+    "models": 1,
+    "source_sha256": "cd2487e6062629e67504579676e5b3a297428b4374afb729dc0b4ad1a96f0d97"
+  },
+  {
+    "engine": "AlphaGomoku",
+    "version": "24 · freestyle",
+    "files": [
+      "ALPHAGOMOKU.MK24/pbrain-AlphaGomoku.exe",
+      "ALPHAGOMOKU.MK24/networks/freestyle_conv_8x128.bin"
+    ],
+    "archive_sha256": "5a0e29c8ac2cf588f81249622ad8d2e93eab072e0b74b8c4a13ebbe6714921ee",
+    "models": 1,
+    "source_sha256": "f54895f12dd18d3f32b33eb62d7d6a9996eb01e5b0cc104e8a538c9f4b92e055"
+  },
+  {
+    "engine": "AlphaGomoku",
+    "version": "24 · renju",
+    "files": [
+      "ALPHAGOMOKU.MK24/pbrain-AlphaGomoku.exe",
+      "ALPHAGOMOKU.MK24/networks/renju_conv_8x128.bin"
+    ],
+    "archive_sha256": "5a0e29c8ac2cf588f81249622ad8d2e93eab072e0b74b8c4a13ebbe6714921ee",
+    "models": 1,
+    "source_sha256": "7330004f834f0499b1b04d71e8a2d9ced7d834edd06b3ffaf8e5a35ed49cb6fc"
+  },
+  {
+    "engine": "AlphaGomoku",
+    "version": "24 · standard",
+    "files": [
+      "ALPHAGOMOKU.MK24/pbrain-AlphaGomoku.exe",
+      "ALPHAGOMOKU.MK24/networks/standard_conv_8x128.bin"
+    ],
+    "archive_sha256": "5a0e29c8ac2cf588f81249622ad8d2e93eab072e0b74b8c4a13ebbe6714921ee",
+    "models": 1,
+    "source_sha256": "fe8cb176619d165065b11eecb580afe36db98ee109e4d003d7bd7af55e4529ed"
+  },
+  {
+    "engine": "Jax",
+    "version": "24 · Freestyle",
+    "files": [
+      "JAX24/pbrain-Jax.exe",
+      "JAX24/Freestyle/dbt-192-2-1111122244-hardswish-se-1566067800-610593200.onnx"
+    ],
+    "archive_sha256": "e567b743baa21e3eaa7f4f9b1ff6f65332a5fb2ab93c05eb5a0fe1a55d663ea9",
+    "models": 1,
+    "source_sha256": "03906bab0f11fc6addeeffdcacd0e793affd68adfbfd9641e02f2ca10bed4a93"
+  },
+  {
+    "engine": "Jax",
+    "version": "24 · Freestyle Large",
+    "files": [
+      "JAX24/pbrain-Jax.exe",
+      "JAX24/Freestyle_Large/dbt-128-2-111224-hardswish-se-240017200-240017200.onnx"
+    ],
+    "archive_sha256": "e567b743baa21e3eaa7f4f9b1ff6f65332a5fb2ab93c05eb5a0fe1a55d663ea9",
+    "models": 1,
+    "source_sha256": "c725d8480426d56d01ddad4e025fad33907391d1c7505c8bbc5a2cafbd76358b"
+  },
+  {
+    "engine": "Jax",
+    "version": "24 · Renju",
+    "files": [
+      "JAX24/pbrain-Jax.exe",
+      "JAX24/Renju/dbt-192-2-1111122244-hardswish-se-1376489800-254172200.onnx"
+    ],
+    "archive_sha256": "e567b743baa21e3eaa7f4f9b1ff6f65332a5fb2ab93c05eb5a0fe1a55d663ea9",
+    "models": 1,
+    "source_sha256": "71bb97f1c30832cb24cd46f761830396aab254cfd79d5ed38e3868040c19735e"
+  },
+  {
+    "engine": "Jax",
+    "version": "24 · Standard",
+    "files": [
+      "JAX24/pbrain-Jax.exe",
+      "JAX24/Standard/dbt-192-2-1111122244-hardswish-se-924408800-691957400.onnx"
+    ],
+    "archive_sha256": "e567b743baa21e3eaa7f4f9b1ff6f65332a5fb2ab93c05eb5a0fe1a55d663ea9",
+    "models": 1,
+    "source_sha256": "1b95ede5c8a176e7b73f651995453c24186c26b313744399ea222cf11afdd93d"
+  },
+  {
+    "engine": "Jax",
+    "version": "24 · StandardCaro",
+    "files": [
+      "JAX24/pbrain-Jax.exe",
+      "JAX24/StandardCaro/dbt-128-2-111224-hardswish-se-329463400-329463400.onnx"
+    ],
+    "archive_sha256": "e567b743baa21e3eaa7f4f9b1ff6f65332a5fb2ab93c05eb5a0fe1a55d663ea9",
+    "models": 1,
+    "source_sha256": "703f8fea1693641e9a8036322b5ec1489d86033c772a2eef9b12bca9ccdd8e81"
   }
 ]

@@ -10,6 +10,7 @@ from worker.fairness import content_digest
 
 from . import CANDIDATES, REVIEW_PERCENT, REVISION
 from .codec import decode, encode
+from .layers import anchors
 
 
 def terms(features):
@@ -40,6 +41,9 @@ def terms(features):
             yield "exact_weight", digest
         for value in weights["chunk"][:64]:
             yield "weights", f"b{value:x}"
+        for name, tag in (("layer", "t"), ("channel", "u"), ("coarse", "q")):
+            for value in anchors(weights.get(name, []), name, weights.get(name + "_groups", ())):
+                yield "weights", f"{tag}{value:x}"
         # Disjoint projections give slightly perturbed numbers a second chance.
         for shift in (0, 32):
             values = {(n >> shift) & 0xFFFFFFFF for n in weights["number"]}
@@ -90,7 +94,12 @@ def candidates(profile, limit=None):
             # Keep corroborated matches even if one prolific family fills the
             # weak-candidate budget. A lone shape/constant cannot nominate a model.
             support = (
-                Q(term__startswith="n")
+                (
+                    Q(term__startswith="n")
+                    | Q(term__startswith="t")
+                    | Q(term__startswith="u")
+                    | Q(term__startswith="q")
+                )
                 if kind == "weights"
                 else (
                     Q(term__startswith="r")
@@ -102,12 +111,17 @@ def candidates(profile, limit=None):
             ranked = ranked.annotate(support=Count("id", filter=support))
             if kind == "code":
                 ranked = ranked.filter(hits__gte=2)
-            for rank, (pk, hits, anchors) in enumerate(
+            else:
+                # A single short channel projection is too common in a same-shape gallery.
+                ranked = ranked.annotate(non_channel=Count("id", filter=~Q(term__startswith="u"))).filter(
+                    Q(hits__gte=2) | Q(non_channel__gte=1)
+                )
+            for rank, (pk, hits, supporting_hits) in enumerate(
                 ranked.values_list("profile_id", "hits", "support").iterator(chunk_size=128)
             ):
                 if rank >= CANDIDATES and hits < 8:
                     break
-                if rank < CANDIDATES or anchors >= 8:
+                if rank < CANDIDATES or supporting_hits >= 8:
                     found.add(pk)
     return found
 
