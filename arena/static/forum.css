@@ -1,0 +1,110 @@
+.forum {max-width: 960px; margin-inline: auto; --gutter: clamp(16px, 3vw, 28px)}
+.forum .section-title {margin-bottom: var(--space-5)}
+.forum-tools, .post-actions, .editor-tools, .forum-login {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3);
+}
+.forum-tools {margin-bottom: var(--space-4)}
+.forum-filters {gap: 4px; flex-wrap: wrap; font-size: var(--ui)}
+.forum-filters a {color: var(--muted); padding: 7px 12px; border-radius: var(--radius)}
+.forum-filters a:hover {background: var(--head); color: var(--text)}
+.forum-filters [aria-current] {background: var(--tint); color: var(--accent); font-weight: var(--strong)}
+.forum-search {display: flex; position: relative; min-width: 220px}
+.forum-search input {margin: 0; padding: 7px 40px 7px 12px}
+.forum-search button {position: absolute; inset: 1px 1px 1px auto; padding-inline: 10px; border: 0; color: var(--muted)}
+.forum-empty {padding-block: clamp(50px, 10vh, 110px)}
+.forum-empty .icon {width: 48px; height: 48px; color: var(--accent)}
+.forum-empty h2 {margin: 12px 0 8px; color: var(--text)}
+.thread-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 80px 102px; align-items: center;
+  gap: 12px; padding: 18px var(--gutter); font-size: var(--ui);
+}
+.thread-list:has(.thread-mod) .thread-row {grid-template-columns: minmax(0, 1fr) 80px 102px 70px}
+.thread-row > :not(:first-child) {text-align: center}
+.thread-head {background: var(--head); padding-block: 9px; color: var(--muted); font-size: var(--small)}
+.thread-row + .thread-row, .forum-post + .forum-post {border-top: 1px solid var(--edge)}
+.thread-summary {display: flex; align-items: center; gap: 14px; min-width: 0}
+.thread-summary > div {min-width: 0; overflow-wrap: anywhere}
+.thread-summary h2 {font-size: var(--subhead); line-height: 1.5; text-wrap: wrap}
+.thread-summary h2 a {color: var(--text)}
+.thread-summary a:hover, .thread-time:hover time, .post-links a:hover, .post-info a:hover {color: var(--accent)}
+.thread-summary .by {font-size: var(--small)}
+.thread-count {color: var(--body); font-weight: var(--strong)}
+.thread-count span {display: none}
+.thread-time {white-space: nowrap}
+.pinned {background: var(--highlight)}
+.pin-tag, .lock-tag, .op {
+  display: inline-block; vertical-align: 2px; font-size: var(--caption); font-weight: var(--strong);
+  padding: 2px 7px; border-radius: var(--radius-sm); background: var(--tint); color: var(--accent);
+}
+.lock-tag {background: var(--head); color: var(--muted)}
+.thread-summary :is(.pin-tag,.lock-tag) {margin-right: 8px}
+.thread-mod {display: flex; justify-content: center; gap: 18px}
+.thread-mod .link, .post-links a {font-size: var(--small); line-height: 2}
+.thread-mod button[value=unpin] {color: var(--accent)}
+.thread-title {padding: var(--gutter) var(--gutter) 0}
+.thread-title .row {gap: 12px; margin-bottom: var(--space-3)}
+.thread-title h1 {font-size: var(--title)}
+.forum-post {padding: var(--gutter); scroll-margin-top: 12px}
+.forum-post:target {box-shadow: inset 3px 0 var(--signal)}
+.thread-start .forum-post {padding-top: 16px}
+.post-info, .post-links, .reactions, .emoji-palette {display: flex; align-items: center; flex-wrap: wrap; gap: 10px}
+.post-info .identity {overflow-wrap: anywhere; color: var(--text); font-size: var(--ui); font-weight: var(--strong)}
+.post-body {white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--reading); margin-block: 18px}
+.post-body a {text-decoration: underline; text-underline-offset: 3px}
+.post-links {gap: 16px; margin-left: auto}
+.post-links a {color: var(--muted)}
+.post-links .reply-link {color: var(--accent); font-weight: var(--strong)}
+.quote {
+  display: block; margin: 16px 0; padding: 10px 14px; overflow-wrap: anywhere; background: var(--bg);
+  border-left: 3px solid var(--line); color: var(--muted); font-size: var(--ui);
+}
+.reactions {gap: 5px}
+.reactions button, .emoji-palette button {font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--sans)}
+.reactions button {
+  border-color: var(--edge); font-weight: var(--regular); padding: 3px 7px; gap: 5px;
+  min-width: 34px; min-height: 31px; border-radius: 16px;
+}
+.reactions button:disabled {opacity: 1; cursor: default}
+.reactions button[aria-pressed=true] {background: var(--tint); border-color: var(--signal); color: var(--accent)}
+.reactions button span {font-size: var(--small); font-weight: var(--strong)}
+#replies {margin: 28px 0 14px; font-size: var(--subhead)}
+.reply-list {margin-bottom: var(--space-5)}
+.forum-login, .forum-editor {padding: var(--gutter)}
+.forum-editor {scroll-margin-top: 14px}
+.forum-editor label {font-weight: var(--strong)}
+.topic-fields {display: grid; grid-template-columns: 185px minmax(0,1fr); gap: 14px}
+.topic-fields label {margin: 0; min-width: 0}
+.topic-fields :is(input,select) {height: 44px; padding: 6px 12px}
+.forum-editor textarea {
+  display: block; resize: vertical; width: 100%; min-height: 120px;
+  padding: 14px; border: 1px solid var(--line); border-radius: var(--radius);
+  font: inherit; line-height: var(--reading); background: var(--card); color: var(--text);
+}
+.forum-editor .pin-new {margin: 0; display: flex; align-items: center; gap: 8px}
+.pin-new input {width: 16px; height: 16px; margin: 0}
+.editor-tools {margin: 8px 0 20px}
+.editor-tools small {margin-left: auto}
+.emoji-palette {gap: 2px}
+.emoji-palette button {font-size: 17px; height: 34px; width: 34px}
+.emoji-palette button:hover {background: var(--head)}
+@media (max-width: 820px) {
+  .forum-search {width: 100%}
+  .forum-filters a {padding: 6px 9px}
+}
+@media (max-width: 640px) {
+  .thread-head, .thread-summary > :is(img,.avatar) {display: none}
+  .thread-list article.thread-row, .thread-list:has(.thread-mod) article.thread-row {
+    grid-template-columns: auto 1fr auto; gap: 6px 14px; padding-block: 14px;
+  }
+  .thread-summary {grid-column: 1/-1}
+  .thread-summary h2 {font-size: var(--body-size)}
+  .thread-count, .thread-time {font-size: var(--small); justify-self: start; font-weight: var(--regular)}
+  .thread-count span {display: inline}
+  .topic-fields {grid-template-columns: 1fr}
+  .forum-filters {font-size: var(--small); gap: 2px}
+  .forum-filters a {padding-inline: 7px}
+  .forum-login {justify-content: center}
+  .post-links {margin: 0; gap: 14px}
+  .forum-editor textarea {font-size: 16px}
+  .forum .section-title {margin-bottom: 14px}
+}

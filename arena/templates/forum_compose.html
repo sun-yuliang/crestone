@@ -1,0 +1,32 @@
+{% extends "forum_base.html" %}
+{% block title %}{% if post %}{% t "编辑" "Edit" %}{% else %}{% t "发帖" "New topic" %}{% endif %} · {% t "论坛" "Forum" %}{% endblock %}
+{% block forum %}
+<div class="section-title">
+  <h1>{% if not post %}{% t "发帖" "New topic" %}{% elif root %}{% t "编辑帖子" "Edit topic" %}{% else %}{% t "编辑回复" "Edit reply" %}{% endif %}</h1>
+  <a href="{{ cancel }}">{% t "取消" "Cancel" %}</a>
+</div>
+<form method="post" class="card forum-editor">
+  {% csrf_token %}
+  {% if post %}<input type="hidden" name="revision" value="{{ post.revision }}">{% endif %}
+  {% if root %}
+    <div class="topic-fields">
+      <label>{% t "分类" "Category" %}
+        <select name="category">{% for key,label in categories.items %}<option value="{{ key }}"{% if category == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      </label>
+      <label>{% t "标题" "Title" %}
+        <input name="title" value="{{ title }}" maxlength="{{ title_limit }}" required placeholder="{% t '用一句话概括讨论内容' 'What would you like to discuss?' %}">
+      </label>
+    </div>
+  {% else %}
+    <h2>{{ thread.title }}</h2>
+  {% endif %}
+  <label for="body">{% t "正文" "Message" %}</label>
+  {% include "forum_editor.html" %}
+  <div class="row">
+    <button class="primary">{% if post %}{% t "保存修改" "Save changes" %}{% else %}{% t "发布帖子" "Publish topic" %}{% endif %}</button>
+    {% if administrator and not post %}
+      <label class="pin-new"><input type="checkbox" name="pin"{% if pin %} checked{% endif %}>{% t "发布并置顶" "Pin on publication" %}</label>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}

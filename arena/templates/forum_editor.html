@@ -1,0 +1,8 @@
+<textarea name="body" id="body" rows="{% if root %}12{% else %}5{% endif %}" required maxlength="{{ body_limit }}" aria-label="{% t '正文' 'Message' %}" placeholder="{% t '写下你的想法…' 'Share your thoughts…' %}">{{ body }}</textarea>
+<div class="editor-tools">
+  <div class="emoji-palette" hidden>
+    {% for emoji in emojis %}<button type="button" class="link" data-emoji="{{ emoji }}">{{ emoji }}</button>{% endfor %}
+  </div>
+  <small><span id="body-count">{{ body|length }}</span> / {{ body_limit }}</small>
+</div>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}

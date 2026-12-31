@@ -1,0 +1,8 @@
+<form method="post" class="reactions" action="{% url 'forum_react' post.pk %}?project={{ project.key }}">
+  {% if user.is_authenticated %}{% csrf_token %}{% endif %}
+  {% for emoji,label,count in post.buttons %}
+    {% if user.is_authenticated or count %}
+      <button name="emoji" value="{{ emoji }}" title="{{ label }}" aria-label="{{ label }} {{ count.total|default:0 }}" aria-pressed="{{ count.mine|yesno:'true,false' }}"{% if not user.is_authenticated %} disabled{% endif %}>{{ emoji }}{% if count %} <span>{{ count.total }}</span>{% endif %}</button>
+    {% endif %}
+  {% endfor %}
+</form>

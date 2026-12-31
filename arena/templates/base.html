@@ -51,6 +51,10 @@
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="var(--card)"/><path d="m8 13 3 3 5-6"/></svg>
         {% t "规则" "Rules" %}
       </a>
+      <a href="{% url 'forum' %}?project={{ project.key }}" {% if request.resolver_match.url_name|slice:":5" == 'forum' %}aria-current="page"{% endif %}>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8m-8 4h5"/></svg>
+        {% t "论坛" "Forum" %}
+      </a>
       {% if administrator %}
         <a href="{% url 'administration' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'administration' or request.resolver_match.url_name == 'openings' %}aria-current="page"{% endif %}>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 5 8 8 9 3-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>

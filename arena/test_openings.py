@@ -146,8 +146,8 @@ class LibraryTests(TestCase):
     def test_administration_groups_private_navigation(self):
         self.client.force_login(account_for(937, "admin"))
         for lang, labels in (
-            ("zh", "天梯 战绩 人机 引擎 提交 查重 规则 管理"),
-            ("en", "Ladder Results Play Engines Submit Similarity Rules Admin"),
+            ("zh", "天梯 战绩 人机 引擎 提交 查重 规则 论坛 管理"),
+            ("en", "Ladder Results Play Engines Submit Similarity Rules Forum Admin"),
         ):
             self.client.cookies["lang"] = lang
             for path in ("/", "/rules/", "/games/", "/profile/", "/similarity/", self.url, "/admin/"):
@@ -165,6 +165,7 @@ class LibraryTests(TestCase):
                     "/guide/",
                     "/similarity/",
                     "/rules/",
+                    "/forum/",
                     "/admin/",
                 )
                 self.assertEqual(

@@ -120,6 +120,68 @@ class BrowserTests(StaticLiveServerTestCase):
         if OUTPUT:
             page.screenshot(path=Path(OUTPUT) / f"{name}.png", full_page=True, animations="disabled")
 
+    def test_forum(self):
+        admin = self.session(1440, user=self.owner)
+        self.visit(admin, "/admin/")
+        admin.locator('.section-nav a[href^="/openings/"]').click()
+        expect(admin.locator(".primary-nav a[aria-current]")).to_have_text("管理")
+        admin.locator('.section-nav a[href^="/admin/"]').click()
+        expect(admin.locator(".section-nav a[aria-current]")).to_have_text("公告")
+        admin.locator('.primary-nav a[href^="/forum/"]').click()
+        admin.get_by_role("link", name="发帖", exact=True).click()
+        admin.locator('select[name="category"]').select_option("games")
+        admin.locator('input[name="title"]').fill("这盘棋的转折点在哪一手？")
+        admin.locator("#body").fill("欢迎大家一起复盘。")
+        admin.locator(".emoji-palette button").first.click()
+        admin.locator('input[name="pin"]').check()
+        admin.get_by_role("button", name="发布帖子").click()
+        expect(admin.locator(".pin-tag")).to_have_text("置顶")
+        expect(admin.locator(".post-body")).to_contain_text("👍")
+        path = urlsplit(admin.url).path
+        player = self.session(360, "en", "dark", self.member)
+        self.visit(player, path)
+        expect(player.locator(".thread-mod")).to_have_count(0)
+        player.locator("#body").fill("Could we look at move 17?")
+        player.locator(".reactions button").first.click()
+        expect(player.locator(".reactions button").first).to_have_attribute("aria-pressed", "true")
+        expect(player.locator("#body")).to_have_value("Could we look at move 17?")
+        player.get_by_role("button", name="Post reply").click()
+        expect(player.locator(".reply-list .post-body")).to_contain_text("move 17")
+        player.locator(".reply-list .share-post").click()
+        expect(player.locator(".reply-list .share-post")).to_have_text("Copied")
+        self.assertIn("/forum/posts/", player.evaluate("window.copied"))
+        self.visit(admin, path)
+        admin.locator("#body").fill("第 17 手之后，白棋还有机会。")
+        admin.locator(".reply-list .reply-link").click()
+        expect(admin.locator("#quote-preview")).to_contain_text("move 17")
+        admin.get_by_role("button", name="发布回复").click()
+        expect(admin.locator(".reply-list .quote")).to_contain_text("move 17")
+        self.capture(admin, "forum-topic")
+        player.reload()
+        expect(player.locator(".reply-list .quote")).to_contain_text("move 17")
+        self.capture(player, "forum-mobile")
+        player.locator(".reply-list .post-links").first.get_by_text("Edit").click()
+        player.locator("#body").fill("A" * 300)
+        player.get_by_role("button", name="Save changes").click()
+        expect(player.locator(".reply-list .post-body").first).to_have_text("A" * 300)
+        for width in (320, 360, 480, 641, 960):
+            player.set_viewport_size({"width": width, "height": 850})
+            self.assertLessEqual(player.evaluate("document.documentElement.scrollWidth - innerWidth"), 1)
+        admin.locator("button[value=lock]").click()
+        expect(admin.locator(".lock-tag")).to_be_visible()
+        player.reload()
+        expect(player.locator("#body")).to_have_count(0)
+        self.visit(admin, "/forum/")
+        expect(admin.locator(".thread-count")).to_contain_text("2")
+        self.capture(admin, "forum-list")
+        admin.locator("button[value=unpin]").click()
+        expect(admin.locator(".pin-tag")).to_have_count(0)
+        self.visit(player, "/forum/")
+        player.locator("input[name=q]").fill("第 17 手")
+        player.locator(".forum-search button").click()
+        expect(player.locator(".thread-summary")).to_have_count(1)
+        self.assertFalse(self.errors)
+
     def test_site_banner(self):
         guest = self.session(360, theme="dark")
         self.visit(guest, "/rules/")
@@ -235,6 +297,7 @@ class BrowserTests(StaticLiveServerTestCase):
             "author": f"/author/{self.owner.pk}/",
             "guide": "/guide/",
             "rules": "/rules/",
+            "forum": "/forum/",
             "similarity": "/similarity/",
         }
         private = {
