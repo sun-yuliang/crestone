@@ -31,7 +31,6 @@ urlpatterns = [
     path("games/", results.games, name="games"),
     path("games/<pk:pk>/", results.replay, name="replay"),
     path("guide/", views.guide, name="guide"),
-    path("tutorial/", views.tutorial, name="tutorial"),
     path("rules/", views.rules, name="rules"),
     path("similarity/", views.similarity, name="similarity"),
     path("engine/<pk:pk>/", views.engine, name="engine"),

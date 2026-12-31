@@ -24,13 +24,12 @@ def notation(moves):
 
 
 @register.inclusion_tag("board.html", takes_context=True)
-def goban(context, moves=(), replay=False, prefix="", broadcast=False, thumbnail=False):
+def goban(context, moves=(), replay=False, broadcast=False, thumbnail=False):
     return {
         "en": context["en"],
         "moves": moves,
         "replay": replay,
         "columns": ascii_uppercase[:SIZE],
-        "prefix": prefix,
         "sides": ("black", "white"),
         "broadcast": broadcast,
         "thumbnail": thumbnail,

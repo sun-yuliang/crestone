@@ -27,7 +27,7 @@
       <h2 id="prompt-title">{% t "给 AI Agent 的提示词" "Prompts for your AI Agent" %}</h2>
       {% include "copy_prompt.html" with target="ai-prompt" label=basic %}
     </div>
-    <p>{% t "初次参赛用基础提示词，优化已有引擎用棋力提升提示词。" "Use the starter prompt to enter the competition or the improvement prompt to strengthen an existing engine." %} <a href="{{ tutorial_url }}">{% t "阅读教程" "Read the tutorial" %} ↗</a></p>
+    <p>{% t "初次参赛用基础提示词，优化已有引擎用棋力提升提示词。" "Use the starter prompt to enter the competition or the improvement prompt to strengthen an existing engine." %}</p>
     <h3>{% t "基础提示词" "Starter prompt" %}</h3>
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="ai-prompt" label=basic %}
@@ -38,9 +38,7 @@
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="improve-prompt" label=improve %}
       <pre id="improve-prompt" tabindex="0"><code>{% if en %}Aim for the top tier of the Crestone ladder. Improve my Gomoku engine’s algorithms and consider compiler options for the match CPU and sandbox instruction set.
-Tutorial · {{ tutorial_url }}&amp;format=text
 Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶尖水平为目标，优化五子棋引擎算法，并结合对战机 CPU 和沙箱指令集选择合适的编译参数。
-参考教程 · {{ tutorial_url }}&amp;format=text
 参赛规范 · {{ spec_url }}{% endif %}</code></pre>
       <p class="copy-help" hidden>{% t "已选中棋力提升提示词，请手动复制。" "Improvement prompt selected. Copy the selection." %}</p>
     </div>

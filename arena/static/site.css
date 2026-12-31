@@ -989,9 +989,9 @@ strong.originality-warning {color: var(--error); font-weight: var(--bold)}
 .exchange > div:nth-child(even) {background: var(--highlight)}
 .exchange > div:nth-child(even) > * {color: var(--accent); font-weight: var(--strong)}
 :is(.rulebook, .guide) details {background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius); padding: var(--space-3) 18px; font-size: var(--ui)}
-:is(.rulebook, .guide, .tutorial) summary {color: var(--body); font-weight: var(--strong); cursor: pointer}
-:is(.rulebook, .guide, .tutorial) summary::marker {color: var(--signal)}
-:is(.rulebook, .guide, .tutorial) summary:hover {color: var(--accent)}
+:is(.rulebook, .guide) summary {color: var(--body); font-weight: var(--strong); cursor: pointer}
+:is(.rulebook, .guide) summary::marker {color: var(--signal)}
+:is(.rulebook, .guide) summary:hover {color: var(--accent)}
 .message-example + ul {padding-left: 1.35em}
 :is(.rulebook, .guide) details.message-details {margin-bottom: 10px; padding: 8px 12px}
 :is(.rulebook, .guide) details[open] > summary {margin-bottom: var(--space-3)}
@@ -1169,7 +1169,6 @@ footer {border-top: 1px solid var(--edge); font-size: var(--small)}
   :root:lang(en) {--bar-height: 116px}
   .bar .primary-nav:lang(en) {flex-wrap: wrap; height: 68px; gap: 0}
   .bar .primary-nav:lang(en) a {height: 34px; flex: 1 0 24%; padding-bottom: 4px}
-  .bar .primary-nav:lang(en):has(a:nth-child(9)) a {flex-basis: 19%}
   .bar .primary-nav:lang(en) .icon {display: none}
 }
 @media (max-width: 400px) {

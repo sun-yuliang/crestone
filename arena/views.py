@@ -38,7 +38,6 @@ from .submissions import (
     enqueue,
     save_engine_name,
 )
-from .tutorial import TutorialText, tutorial_material
 
 
 @never_cache
@@ -266,8 +265,6 @@ def guide(request):
     context = guide_context(request)
     url = reverse("spec", query={"project": context["project"].key})
     context["spec_url"] = request.build_absolute_uri(url)
-    lang = "en" if english(request) else "zh"
-    context["tutorial_url"] = request.build_absolute_uri(reverse("tutorial", query={"lang": lang}))
     return render(request, "guide.html", context)
 
 
@@ -278,27 +275,6 @@ def spec(request):
         raise Http404
     context["sample_board"] = SAMPLE_BOARD
     return render(request, "agent.txt", context, content_type="text/plain; charset=utf-8")
-
-
-@require_GET
-def tutorial(request):
-    project = selected_project(request)
-    lang = request.GET.get("lang")
-    en = lang == "en" if lang in ("zh", "en") else english(request)
-    response = render(
-        request,
-        "tutorial.html",
-        {
-            "project": project,
-            "en": en,
-            "tutorial_url": request.build_absolute_uri(reverse("tutorial", query={"lang": "en" if en else "zh"})),
-            **tutorial_material(en),
-        },
-    )
-    if request.GET.get("format") == "text":
-        text = TutorialText(request.build_absolute_uri(request.path)).extract(response.content.decode())
-        return HttpResponse(text, content_type="text/plain; charset=utf-8")
-    return response
 
 
 @require_GET

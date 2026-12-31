@@ -34,7 +34,7 @@ python manage.py index_similarity --library tools/similarity/references.json --r
 python manage.py index_similarity --repair
 ```
 
-1. [Gomocup 公开库](gomocup.json)单独可用，覆盖教程全部 5 个项目及 4 个传统引擎。准备工具只从 [Gomocup 发行目录](https://gomocup.org/download-gomoku-ai/) 获取白名单压缩包，校验归档 SHA-256，只写出指定成员。缓存目录应独占，禁止放进 Git。已有 ZIP 会校验复用。下载内容变化时停止，先核对来源和版本。
+1. [Gomocup 公开库](gomocup.json)单独可用，覆盖 9 个引擎。准备工具只从 [Gomocup 发行目录](https://gomocup.org/download-gomoku-ai/) 获取白名单压缩包，校验归档 SHA-256，只写出指定成员。缓存目录应独占，禁止放进 Git。已有 ZIP 会校验复用。下载内容变化时停止，先核对来源和版本。
 2. 后两份清单为可选增补。[Linux 清单](linux.json)需要自行编译的两个参考程序。[原发行清单](references.json)需要既有本地材料，增补 OpenCL 和 TensorRT 两项，重复项复用已有特征。没有相应材料时省略对应命令。每个项目单独导入，默认项目为五子棋无禁。
 3. 导入按项目、引擎名、版本名定位。相同作者、原件内容摘要和算法版本直接复用，新增版本请用新标签。公开清单同时校验选中成员合并后的 `source_sha256`、程序和最低模型数。更正同名同版材料会替换该条及关联比较。清单未列出的旧条目不会自动删除。更新公开库时把新标签、成员和两种摘要随清单一起审查。对参赛作者自己的开源项目，在仓外私有清单配置相应数字 `github_id`，自动排除依赖实际身份映射。
 4. 普通重跑仅处理缺失、过期或未完成的任务。补录参考会对已发布的版本反查。修复材料或资源问题后用 `--retry-failed` 重试整包或单项失败的参赛版本，`--repair` 可重新查候选并补缺失的版本对。检查输出的 `failed`、`partial`、`insufficient` 和旧参考数量。旧参考需用对应材料重新导入。
