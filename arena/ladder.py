@@ -42,6 +42,7 @@ def schedule(project, engines, *, slot=None):
         return
     ratings = {e.active_id: e.rating for e in engines}
     priors = {e.active_id: e.match_prior for e in engines}
+    placements = {e.active_id: (e.match_seed, e.wins - e.losses) for e in engines if e.match_seed is not None}
     matches = Job.objects.filter(first_id__in=ratings, second_id__in=ratings, opening__isnull=False)
     # Old book positions still count as evidence. Only current ones consume capacity.
     usage = matches.values_list("first_id", "second_id").annotate(
@@ -57,7 +58,7 @@ def schedule(project, engines, *, slot=None):
             pending[a, b] = running
         if reserved >= len(openings):
             full.add((a, b))
-    pair = choose_pair(ratings, priors, played, pending, full)
+    pair = choose_pair(ratings, priors, played, pending, full, placements)
     if pair is None:
         return
     a, b = pair
@@ -179,7 +180,7 @@ def validate_record(game, opening):
 
 
 def prediction_state(engine):
-    return engine.rating, engine.match_prior, engine.games
+    return engine.rating, engine.match_prior, engine.games, engine.match_seed, engine.wins - engine.losses
 
 
 def update_ratings(engines, *, completed=()):
@@ -299,8 +300,9 @@ def publish(candidate):
         candidate.label = f"v{number}"
     candidate.save(update_fields=["status", "label", "fingerprint", "play_check"])
     engine.match_prior = estimate(*prediction_state(engine)) if engine.active_id else None
+    engine.match_seed = engine.match_prior
     engine.active = candidate
-    engine.save(update_fields=["active", "match_prior"])
+    engine.save(update_fields=["active", "match_prior", "match_seed"])
     update_ratings(engines)
     if slot and not settings.QUEUE_DRAIN_FILE.is_file():
         # Reserve the first vacated slot now. Other slots may claim it too

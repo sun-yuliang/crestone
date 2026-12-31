@@ -9,11 +9,19 @@ from .ratings import BASE, SCALE
 PLACEMENT_PAIRS = 20
 
 
-def estimate(rating, prior, games):
+def estimate(rating, prior, games, seed=None, margin=0):
     """Blend a rolling prediction with the independent, order-invariant public fit."""
     if prior is None:
         return rating
-    return rating + (prior - rating) * (0.1 + 0.9 / (1 + games / 2))
+    blended = rating + (prior - rating) * (0.1 + 0.9 / (1 + games / 2))
+    # A perfect record gives only a one-sided bound. Don't let the public
+    # fit's pull toward 1500 erase the predecessor's estimate during placement.
+    if seed is not None and 0 < games < 2 * PLACEMENT_PAIRS:
+        if margin == games and seed > BASE:
+            return max(blended, seed)
+        if margin == -games and seed < BASE:
+            return min(blended, seed)
+    return blended
 
 
 def forecasts(left, right, score):
@@ -51,7 +59,7 @@ def opponent_weight(gap):
     return 4 - step if step < 4 else 0.5 ** (step - 3)
 
 
-def choose_pair(ratings, priors, played, pending, full, *, draw=choices, weigh=player_weights):
+def choose_pair(ratings, priors, played, pending, full, placements=None, *, draw=choices, weigh=player_weights):
     """Only settled pairs inform strength. Pending pairs count toward experience."""
     blocked = Counter(v for pair in full for v in pair)
     players = [v for v in ratings if blocked[v] < len(ratings) - 1]
@@ -62,13 +70,23 @@ def choose_pair(ratings, priors, played, pending, full, *, draw=choices, weigh=p
     for (a, b), n in played.items():
         assigned[a] += n
         assigned[b] += n
-    strength = {v: estimate(ratings[v], priors.get(v), 2 * assigned[v]) for v in players}
+    placements = placements or {}
+    strength = {v: estimate(ratings[v], priors.get(v), 2 * assigned[v], *placements.get(v, ())) for v in players}
     for (a, b), n in pending.items():
         assigned[a] += n
         assigned[b] += n
 
-    tickets = weigh(strength, assigned)
-    anchor = draw(players, weights=[tickets[v] for v in players])[0]
+    # If every legal pair includes one placement player, drawing any other
+    # player would force that pairing and bypass the gap weights entirely.
+    available = len(ratings) * (len(ratings) - 1) // 2 - len(full)
+    anchor = None
+    if available > 1 and available == len(players) - 1:
+        placing = [v for v in players if assigned[v] < PLACEMENT_PAIRS]
+        if len(placing) == 1 and len(ratings) - 1 - blocked[placing[0]] == available:
+            anchor = placing[0]
+    if anchor is None:
+        tickets = weigh(strength, assigned)
+        anchor = draw(players, weights=[tickets[v] for v in players])[0]
     rivals = [v for v in players if v != anchor and (min(v, anchor), max(v, anchor)) not in full]
     weights = [opponent_weight(strength[anchor] - strength[v]) for v in rivals]
     rival = draw(rivals, weights=weights)[0]

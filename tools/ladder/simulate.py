@@ -135,6 +135,8 @@ def trial(params):
     scores, series = history(seed, regulars | {v + 100: s for v, s in prior.items()}, stress, openings)
     old = fit(scores)
     forecasts = {v: old.get(v + 100) if policy != "public" else None for v in field}
+    seeds = {v: forecasts[v] for v in prior} if policy in ("linear", "adaptive") else {}
+    margins = Counter()
     scores = {pair: data for pair, data in scores.items() if pair[1] in regulars}
     played = Counter(dict.fromkeys(scores, openings))
     window = getattr(scheduler, "WAIT_ROUNDS", 0) * len(field)
@@ -155,9 +157,12 @@ def trial(params):
     snapshots = [600, 1200, HORIZON]
 
     def state(v):
-        return public[v], forecasts.get(v), counts[v]
+        current = public[v], forecasts.get(v), counts[v]
+        return (*current, seeds[v], margins[v]) if v in seeds else current
 
     def dispatch(now, existing=None):
+        if seeds:
+            draw_options["placements"] = {v: (seed, margins[v]) for v, seed in seeds.items()}
         pair = existing or scheduler.choose_pair(
             public, forecasts, played, pending, full, *history_args, draw=rng.choices, **draw_options
         )
@@ -223,6 +228,8 @@ def trial(params):
         a, b = pair
         if policy in ("linear", "adaptive"):
             forecasts[a], forecasts[b] = matching.forecasts(state(a), state(b), points)
+            margins[a] += 2 * points - 2
+            margins[b] -= 2 * points - 2
         totals = scores.setdefault(pair, [0, 0])
         totals[0] += points
         totals[1] += 2 - points
