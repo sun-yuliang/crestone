@@ -43,8 +43,56 @@ class SiteBanner(models.Model):
         return cls.objects.filter(pk=1, published=True).values_list("text", flat=True).first() or ""
 
 
+class ForumPost(models.Model):
+    # A topic has no thread. All replies belong directly to the topic, even
+    # when they refer to another reply. Removing a quote never removes its children.
+    project = models.SlugField(default=GOMOKU)
+    author = models.ForeignKey(User, on_delete=models.PROTECT)
+    thread = models.ForeignKey("self", null=True, related_name="replies", on_delete=models.CASCADE)
+    reply_to = models.ForeignKey("self", null=True, related_name="+", on_delete=models.SET_NULL)
+    title = models.CharField(max_length=120, blank=True)
+    category = models.CharField(max_length=16, blank=True)
+    body = models.TextField(max_length=10000)
+    created = models.DateTimeField(default=timezone.now)
+    edited = models.DateTimeField(null=True)
+    revision = models.PositiveIntegerField(default=0)
+    activity = models.DateTimeField(default=timezone.now)
+    pinned_at = models.DateTimeField(null=True)
+    locked = models.BooleanField(default=False)
+
+    class Meta:
+        indexes: ClassVar = [
+            models.Index(
+                fields=["project", "-pinned_at", "-activity", "-id"],
+                condition=models.Q(thread=None),
+                name="forum_topics",
+            ),
+            models.Index(fields=["thread", "id"], name="forum_replies"),
+        ]
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(thread=None, reply_to=None) & ~models.Q(title="") & ~models.Q(category="")
+                    | models.Q(thread__isnull=False, title="", category="", pinned_at=None, locked=False)
+                ),
+                name="forum_post_shape",
+            )
+        ]
+
+
+class ForumReaction(models.Model):
+    post = models.ForeignKey(ForumPost, related_name="reactions", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    emoji = models.CharField(max_length=12)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["post", "user", "emoji"], name="unique_forum_reaction")
+        ]
+
+
 class AccessWindow(models.Model):
-    """Shared device enrollment counters keyed without plaintext addresses."""
+    """Rate counters keyed without plaintext addresses."""
 
     key = models.CharField(primary_key=True, max_length=64)
     expires = models.DateTimeField(db_index=True)
@@ -168,6 +216,29 @@ class Version(Results):
             ),
         ]
         ordering: ClassVar = ["-id"]
+
+
+class AuditHour(models.Model):
+    project = models.SlugField()
+    hour = models.DateTimeField()
+    first_seen = models.DateTimeField()
+    peak = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints: ClassVar = [models.UniqueConstraint(fields=["project", "hour"], name="unique_audit_hour")]
+
+
+class AuditMember(models.Model):
+    # One record per signed-in account per active hour, independent of disposable games.
+    slot = models.ForeignKey(AuditHour, related_name="members", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    seen = models.DateTimeField(db_index=True)
+    played = models.BooleanField(default=False)
+    starts = models.PositiveIntegerField(default=0)
+    moves = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints: ClassVar = [models.UniqueConstraint(fields=["slot", "user"], name="unique_audit_member")]
 
 
 class PlayHost(models.Model):

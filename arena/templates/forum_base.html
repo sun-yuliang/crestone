@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{% t "论坛" "Forum" %}{% endblock %}
+{% block projects %}{% include "project_picker.html" with destination="/forum/" %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="/static/forum.css?v=1">
+  <script src="/static/forum.js?v=1" defer></script>
+{% endblock %}
+{% block content %}
+<div class="forum">
+  {% block forum %}{% endblock %}
+</div>
+{% endblock %}

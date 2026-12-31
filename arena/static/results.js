@@ -164,6 +164,13 @@ function refreshResults(next) {
 }
 
 async function updateResults(url, {restoring = false, refresh = false} = {}) {
+  const switching = !restoring && !refresh && !url.hash &&
+    (url.searchParams.has("q") || url.searchParams.has("engine"));
+  const current = results.querySelector("#history");
+  if (switching && current?.open) {
+    url.searchParams.set("details", "1");
+    if (Number(current.dataset.page) > 1) url.searchParams.set("page", current.dataset.page);
+  }
   pending?.abort();
   const request = pending = new AbortController();
   if (!refresh) {
@@ -191,7 +198,7 @@ async function updateResults(url, {restoring = false, refresh = false} = {}) {
       setupResults();
       return;
     }
-    const y = document.activeElement.closest("#history") ? 0 : scrollY;
+    const y = scrollY;
     const focus = document.activeElement;
     const selector = focus.matches("select,input") ? "[name=" + focus.name + "]:not([type=hidden])" :
       focus.matches(".chart") ? "[data-series=" + focus.dataset.series + "]" : ".target-row a";
@@ -210,7 +217,7 @@ async function updateResults(url, {restoring = false, refresh = false} = {}) {
       details.scrollIntoView();
       details.querySelector(focus.matches("select,input") ? selector : "summary")?.focus({preventScroll: true});
     } else {
-      window.scrollTo(0, same && results.querySelector("#history") ? y : 0);
+      window.scrollTo(0, switching || (same && results.querySelector("#history")) ? y : 0);
       if (same) results.querySelector(selector)?.focus({preventScroll: true});
     }
     savePosition();
@@ -243,7 +250,9 @@ results.addEventListener("change", event => {
 });
 results.addEventListener("submit", event => {
   event.preventDefault();
+  // A form without an action inherits the current URL, including a stale #history.
   const url = new URL(event.target.action);
+  if (!event.target.hasAttribute("action")) url.hash = "";
   const data = new FormData(event.target);
   const input = event.target.elements.opponent;
   if (input && input.value !== input.defaultValue) data.delete("against");

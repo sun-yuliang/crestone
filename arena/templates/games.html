@@ -40,7 +40,7 @@
     {% endif %}
     {% if selected %}
       {% include "player_results.html" %}
-      <details id="history"{% if expanded %} open{% endif %}>
+      <details id="history" data-page="{{ games.number }}"{% if expanded %} open{% endif %}>
         <summary>{% t "对局明细" "Game details" %}{% if not selected.is_official %} · {{ version.display_label }}{% endif %} <small>{% if en %}All {{ version.games }} games{% else %}共 {{ version.games }} 局{% endif %}</small></summary>
         <div class="games-heading">
           <div class="game-summary">
@@ -96,5 +96,5 @@
     {% if selected %}</details>{% endif %}
   {% endif %}
 </div>
-<script src="/static/results.js?v=5" defer></script>
+<script src="/static/results.js?v=6" defer></script>
 {% endblock %}

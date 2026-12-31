@@ -272,31 +272,31 @@ def guide(request):
     return render(request, "guide.html", context)
 
 
+def rules_context(project):
+    count = Opening.objects.filter(project=project.key, active=True).count()
+    return {
+        "project": project,
+        "sample": RULES_OPENING,
+        "sample_board": SAMPLE_BOARD,
+        "opening_count": count,
+        "game_limit": 2 * count,
+    }
+
+
+@never_cache
 @require_GET
 def spec(request):
     context = guide_context(request)
     if context["project"].key != GOMOKU:
         raise Http404
-    context["sample_board"] = SAMPLE_BOARD
+    context.update(rules_context(context["project"]), en=True)
     return render(request, "agent.txt", context, content_type="text/plain; charset=utf-8")
 
 
 @never_cache
 @require_GET
 def rules(request):
-    project = selected_project(request)
-    count = Opening.objects.filter(project=project.key, active=True).count()
-    return render(
-        request,
-        "rules.html",
-        {
-            "project": project,
-            "sample": RULES_OPENING,
-            "sample_board": SAMPLE_BOARD,
-            "opening_count": count,
-            "game_limit": 2 * count,
-        },
-    )
+    return render(request, "rules.html", rules_context(selected_project(request)))
 
 
 @never_cache

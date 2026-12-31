@@ -1,0 +1,23 @@
+<article id="post-{{ post.pk }}" class="forum-post">
+  <div class="post-info">
+    <a href="{% url 'author' post.author_id %}" class="identity">{% include "github_avatar.html" with person=post.author %}<bdi>{{ post.author|handle }}</bdi></a>
+    {% if post.thread_id and post.author_id == thread.author_id %}<small class="op">{% t "楼主" "OP" %}</small>{% endif %}
+    <a href="{% url 'forum_post' post.pk %}?project={{ project.key }}"><time datetime="{{ post.created|date:'c' }}" data-relative>{{ post.created|date:"Y-m-d H:i" }}</time></a>
+    {% if post.edited %}<small title="{{ post.edited|date:'c' }}">{% t "已编辑" "Edited" %}</small>{% endif %}
+  </div>
+  {% if post.reply_to %}
+    <a class="quote" href="{% url 'forum_post' post.reply_to_id %}?project={{ project.key }}">@{{ post.reply_to.author|handle }} · {{ post.reply_to.body|truncatechars:100 }}</a>
+  {% endif %}
+  <div class="post-body" dir="auto">{{ post.body|urlize }}</div>
+  <div class="post-actions">
+    {% include "forum_reactions.html" %}
+    <div class="post-links">
+      {% if post.can_edit %}<a href="{% url 'forum_edit' post.pk %}?project={{ project.key }}">{% t "编辑" "Edit" %}</a>{% endif %}
+      {% if post.can_delete %}<a href="{% url 'forum_delete' post.pk %}?project={{ project.key }}">{% t "删除" "Delete" %}</a>{% endif %}
+      <a class="share-post" href="{% url 'forum_post' post.pk %}?project={{ project.key }}">{% t "复制链接" "Copy link" %}</a>
+      {% if user.is_authenticated and not thread.locked or administrator %}
+        <a class="reply-link" href="{% if post.thread_id %}{% querystring reply=post.pk %}{% else %}{% querystring reply=None %}{% endif %}#compose"{% if post.thread_id %} data-quote="@{{ post.author|handle }} · {{ post.body|truncatechars:100 }}"{% endif %}>{% t "回复" "Reply" %}</a>
+      {% endif %}
+    </div>
+  </div>
+</article>

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{% t "对战开局库" "Match openings" %}{% endblock %}
 {% block content %}
+{% include "admin_nav.html" %}
 <div class="library">
   <div class="section-title">
     <h1>{% t "对战开局库" "Match openings" %}</h1>
-    <a href="/profile/?project={{ project.key }}">← {% t "账号设置" "Account settings" %}</a>
   </div>
   {% if current %}
     <div class="book-layout">

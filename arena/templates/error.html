@@ -4,7 +4,10 @@
 {% block content %}
 <section class="auth card panel">
   <small>{{ status }}</small>
-  {% if status == 403 %}
+  {% if status == 429 %}
+  <h1>{% t "操作过于频繁" "Too many requests" %}</h1>
+  <p>{% t "请稍后再试。" "Please try again in a minute." %}</p>
+  {% elif status == 403 %}
   <h1>{% t "没有访问权限" "Access denied" %}</h1>
   <p>{% t "请确认登录的账号有权访问此页面。" "Check that you’re signed in with an account that has access to this page." %}</p>
   {% else %}

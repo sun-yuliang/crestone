@@ -1,4 +1,20 @@
 const en = document.documentElement.lang === "en";
+
+// Only visible signed-in pages contribute to the online account estimate.
+if (document.body.dataset.presence) {
+  let last = 0;
+  const ping = () => {
+    if (document.hidden || Date.now() - last < 55000) return;
+    last = Date.now();
+    fetch(document.body.dataset.presence, {
+      method: "POST", mode: "same-origin", headers: {"X-CSRFToken": document.body.dataset.csrf},
+      signal: AbortSignal.timeout(10000)
+    }).catch(() => {});
+  };
+  setInterval(ping, 60000);
+  document.addEventListener("visibilitychange", ping);
+  ping();
+}
 document.querySelector("#language").onclick = () => {
   document.cookie = `lang=${en ? "zh" : "en"}; path=/; max-age=31536000; SameSite=Lax`;
   const url = new URL(location.href);

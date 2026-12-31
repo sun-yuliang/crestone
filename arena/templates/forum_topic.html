@@ -1,0 +1,42 @@
+{% extends "forum_base.html" %}
+{% block title %}{{ thread.title }} · {% t "论坛" "Forum" %}{% endblock %}
+{% block forum %}
+<div class="section-title">
+  <a href="{% url 'forum' %}?project={{ project.key }}">← {% t "论坛" "Forum" %}</a>
+  {% if administrator %}{% include "forum_moderate.html" %}{% endif %}
+</div>
+<div class="card thread-start">
+  <div class="thread-title">
+    <div class="row">
+      <a href="{% url 'forum' %}?project={{ project.key }}&amp;category={{ thread.category }}">{{ thread.label }}</a>
+      {% if thread.pinned_at %}<span class="pin-tag">{% t "置顶" "Pinned" %}</span>{% endif %}
+      {% if thread.locked %}<span class="lock-tag">{% t "已锁定" "Locked" %}</span>{% endif %}
+    </div>
+    <h1 dir="auto">{{ thread.title }}</h1>
+  </div>
+  {% include "forum_post.html" with post=thread %}
+</div>
+<h2 id="replies">{{ pages.paginator.count }} {% if en %}repl{{ pages.paginator.count|pluralize:"y,ies" }}{% else %}条回复{% endif %}</h2>
+{% if pages %}
+  <div class="card reply-list">
+    {% for post in pages %}{% include "forum_post.html" %}{% endfor %}
+  </div>
+  {% include "pages.html" %}
+{% endif %}
+{% if thread.locked and not administrator %}
+  <p class="empty card">{% t "管理员已锁定此帖，无法继续回复。" "A moderator locked this topic. Replies are closed." %}</p>
+{% elif not user.is_authenticated %}
+  <div class="card forum-login">{% t "登录后参与讨论" "Sign in to join the discussion" %}{% include "github_button.html" %}</div>
+{% else %}
+  <form method="post" id="compose" class="card forum-editor" action="{% querystring %}#compose">
+    {% csrf_token %}
+    <div class="section-title">
+      <h3>{% t "写回复" "Write a reply" %}</h3>
+      <a id="cancel-quote" href="{% querystring reply=None %}#compose"{% if not target_post %} hidden{% endif %}>{% t "取消引用" "Cancel quote" %}</a>
+    </div>
+    <div class="quote" id="quote-preview"{% if not target_post %} hidden{% endif %}>{% if target_post %}@{{ target_post.author|handle }} · {{ target_post.body|truncatechars:100 }}{% endif %}</div>
+    {% include "forum_editor.html" %}
+    <button class="primary">{% t "发布回复" "Post reply" %}</button>
+  </form>
+{% endif %}
+{% endblock %}

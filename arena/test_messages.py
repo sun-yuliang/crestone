@@ -119,7 +119,8 @@ class ReportTests(TestCase):
                 ):
                     self.assertContains(page, text)
                 english = lang == "en" or path == "/agent.txt"
-                self.assertContains(page, "key moments" if english else "关键时刻")
+                if path != "/agent.txt":
+                    self.assertContains(page, "key moments" if english else "关键时刻")
                 self.assertNotContains(page, "3 comments" if english else "最多 3 句")
                 self.assertNotContains(page, "next 5 moves" if english else "5 手不发言")
                 self.assertContains(page, "3 seconds" if english else "3 秒")

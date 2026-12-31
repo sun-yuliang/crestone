@@ -1,0 +1,13 @@
+<form class="thread-mod" action="{% url 'forum_moderate' thread.pk %}?project={{ project.key }}" method="post">
+  {% csrf_token %}
+  {% if listing %}<input type="hidden" name="back" value="list">{% endif %}
+  {% if thread.pinned_at %}
+    <button class="link" name="action" value="unpin">{% t "取消置顶" "Unpin" %}</button>
+  {% else %}
+    <button class="link" name="action" value="pin">{% t "置顶" "Pin" %}</button>
+  {% endif %}
+  {% if not listing %}
+    {% if thread.locked %}<button class="link" name="action" value="unlock">{% t "解锁" "Unlock" %}</button>
+    {% else %}<button class="link" name="action" value="lock">{% t "锁帖" "Lock" %}</button>{% endif %}
+  {% endif %}
+</form>

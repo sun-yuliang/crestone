@@ -3,7 +3,7 @@ from functools import partial
 from django.urls import path, register_converter
 from django.views.generic import RedirectView
 
-from . import agent, api, github, play, results, views
+from . import agent, api, audit, forum, github, play, results, views
 
 
 class PrimaryKey:
@@ -32,6 +32,14 @@ urlpatterns = [
     path("games/<pk:pk>/", results.replay, name="replay"),
     path("guide/", views.guide, name="guide"),
     path("rules/", views.rules, name="rules"),
+    path("forum/", forum.index, name="forum"),
+    path("forum/new/", forum.compose, name="forum_new"),
+    path("forum/<pk:pk>/", forum.topic, name="forum_topic"),
+    path("forum/<pk:pk>/moderate/", forum.moderate, name="forum_moderate"),
+    path("forum/posts/<pk:pk>/", forum.permalink, name="forum_post"),
+    path("forum/posts/<pk:pk>/edit/", forum.compose, name="forum_edit"),
+    path("forum/posts/<pk:pk>/delete/", forum.remove, name="forum_delete"),
+    path("forum/posts/<pk:pk>/react/", forum.react, name="forum_react"),
     path("similarity/", views.similarity, name="similarity"),
     path("engine/<pk:pk>/", views.engine, name="engine"),
     path("author/<pk:pk>/", views.author, name="author"),
@@ -43,6 +51,8 @@ urlpatterns = [
     path("profile/", views.profile, name="profile"),
     path("openings/", views.openings, name="openings"),
     path("admin/", views.administration, name="administration"),
+    path("admin/audit/", audit.dashboard, name="audit"),
+    path("presence/", audit.presence, name="presence"),
     path("banner/", views.banner, name="banner"),
     path("devices/<uuid:pk>/approve/", agent.approve, name="approve"),
     path("devices/<uuid:pk>/revoke/", agent.revoke, name="revoke"),

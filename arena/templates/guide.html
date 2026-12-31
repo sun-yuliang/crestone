@@ -28,7 +28,7 @@
     </div>
     <div class="prompt-source">
       {% include "copy_prompt.html" with compact=True target="ai-prompt" label=prompt_label %}
-      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Follow {{ spec_url }} to build a strong Gomoku engine or adapt my original engine. {% include "originality_rule.html" %} You can tune compiler flags for the match CPU and sandbox instruction set. Consider win estimates and short comments within the display rules to make games fun to watch. Test, package and submit with the official tool. Send me the official link if authorization is needed. Fix any validation errors and retry. Report the accepted version and engine link.{% else %}请按 {{ spec_url }} 开发高水平五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}可按对战机 CPU 和沙箱指令集优化编译参数。建议在对局中自评胜率，并按平台显示规则发表短评，增加观战趣味。测试、打包后用官方工具提交。需要授权时请发我官网链接。验证失败请修复后重新提交。通过后告知参赛版本和引擎链接。{% endif %}</code></pre>
+      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Follow {{ spec_url }} to build a strong Gomoku engine or adapt my original engine. {% include "originality_rule.html" %} Compile for the match environment. Consider win estimates and short comments within the display rules to make games fun to watch. Test, package and submit with the official tool. Send me the official link if authorization is needed. Fix any validation errors and retry. Report the accepted version and engine link.{% else %}请按 {{ spec_url }} 开发高水平五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}请按对战环境编译。建议在对局中自评胜率，并按平台显示规则发表短评，增加观战趣味。测试、打包后用官方工具提交。需要授权时请发我官网链接。验证失败请修复后重新提交。通过后告知参赛版本和引擎链接。{% endif %}</code></pre>
       <p class="copy-help" hidden>{% t "已选中提示词，请手动复制。" "Prompt selected. Copy the selection." %}</p>
     </div>
   </div>

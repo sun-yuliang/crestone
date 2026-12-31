@@ -5,13 +5,6 @@
     <h1>{% t "账号设置" "Account settings" %}</h1>
     <form action="/logout/" method="post">{% csrf_token %}<button class="small">{% t "退出登录" "Log out" %}</button></form>
   </div>
-  {% if administrator %}
-    <div class="section-title card panel">
-      <div><small>{% t "管理员" "Administrator" %} · {% project_name project.key %}</small>
-        <h3>{% t "对战开局库" "Match openings" %}</h3></div>
-      <a class="button" href="{% url 'openings' %}?project={{ project.key }}">{% t "查看开局" "Browse openings" %} →</a>
-    </div>
-  {% endif %}
   <div class="panel card">
     <div class="identity">
       {% include "github_avatar.html" with person=user %}

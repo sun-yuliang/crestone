@@ -1,0 +1,20 @@
+{% extends "forum_base.html" %}
+{% block title %}{% t "确认删除" "Confirm deletion" %}{% endblock %}
+{% block forum %}
+<div class="card forum-editor">
+  {% if stale %}
+    <p role="alert">{% t "内容已被修改，请返回核对后再删除。" "This post changed. Review it before deleting." %}</p>
+    <a href="{{ cancel }}">{% t "返回帖子" "Back to topic" %}</a>
+  {% else %}
+    <h2>{% if post.thread_id %}{% t "删除这条回复？" "Delete this reply?" %}{% else %}{% t "删除主题和全部回复？" "Delete this topic and all its replies?" %}{% endif %}</h2>
+    <div class="quote">{{ post.title|default:post.body|truncatechars:160 }}</div>
+    <p>{% t "删除后无法恢复。" "This cannot be undone." %}</p>
+    <form method="post" class="row">
+      {% csrf_token %}
+      <input type="hidden" name="revision" value="{{ post.revision }}">
+      <button class="loss">{% t "确认删除" "Delete permanently" %}</button>
+      <a href="{{ cancel }}">{% t "取消" "Cancel" %}</a>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
