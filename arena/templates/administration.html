@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{% t "管理" "Admin" %}{% endblock %}
 {% block content %}
+{% include "admin_nav.html" %}
 <div class="banner-admin">
   <div class="section-title">
-    <h1>{% t "全站横幅" "Site banner" %}</h1>
+    <h1>{% t "全站公告" "Site notices" %}</h1>
     <span class="banner-state{% if banner.published %} live{% endif %}">
       {% if banner.published %}{% t "展示中" "Live" %}{% else %}{% t "未展示" "Offline" %}{% endif %}
     </span>

@@ -24,9 +24,7 @@ class CompetitionPagesTests(TestCase):
             self.assertIn('id="copy-prompt" data-copy aria-controls="ai-prompt"', body)
             self.assertNotIn("improve-prompt", body)
             self.assertNotIn("build-tip", body)
-            self.assertIn(
-                "可按对战机 CPU 和沙箱指令集" if lang == "zh" else "match CPU and sandbox instruction set", prompt
-            )
+            self.assertIn("按对战环境编译" if lang == "zh" else "Compile for the match environment", prompt)
             self.assertIn("高水平五子棋引擎" if lang == "zh" else "strong Gomoku engine", prompt)
             self.assertNotIn("MESSAGE SAY", prompt)
             self.assertIn("重新提交" if lang == "zh" else "retry", prompt)
@@ -48,9 +46,9 @@ class CompetitionPagesTests(TestCase):
             self.assertIn("GitHub", page.content.decode())
             spec = self.client.get("/agent.txt", secure=True)
             self.assertTrue(spec["Content-Type"].startswith("text/plain"))
+            self.assertNotIn("compiler flags", prompt)
             for document in (page, spec):
                 self.assertContains(document, "INFO max_memory 134217728")
-                self.assertContains(document, "-O3 -DNDEBUG -march=x86-64")
                 for term in ("WSL 2", "AVX2", "AVX-512"):
                     self.assertContains(document, term)
                 self.assertNotContains(document, "-march=native")
@@ -67,8 +65,11 @@ class CompetitionPagesTests(TestCase):
                 "SSE2",
                 "256 MiB",
                 "1 GiB",
-                "g++",
-                "GOARCH=amd64",
+                "SWAP2BOARD",
+                "Bradley",
+                "Illegal move",
+                "128 MiB",
+                "60 minutes",
                 "pbrain",
                 "Pair on Crestone",
                 "https://testserver/static/submit.py",
@@ -76,6 +77,9 @@ class CompetitionPagesTests(TestCase):
                 "paired device",
             ):
                 self.assertContains(spec, term)
+            for term in ("-march=", "search caches", "recommended", "g++", "key moments", "GOARCH="):
+                self.assertNotContains(spec, term)
+            self.assertContains(page, "-O3 -DNDEBUG -march=x86-64")
             self.assertEqual(self.client.get("/agent.txt?project=unknown").status_code, 404)
 
     def test_guide_sequence_copy_targets_and_shared_originality_policy(self):

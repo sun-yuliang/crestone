@@ -44,7 +44,7 @@ python tools/check_broadcast.py
 
 正式环境使用 PostgreSQL。GitHub 登录需要 `GITHUB_CLIENT_ID` 和 `GITHUB_CLIENT_SECRET`，回调路径为 `/login/github/callback/`。Web 按 GitHub 数字 ID 识别用户，只保存公开账号资料。真实配置、凭据、开局库、参赛包和数据库备份须放在仓库外，参见 [项目规则](AGENTS.md)。
 
-由 `CRESTONE_ADMIN_GITHUB_ID` 指定的管理员可从「开局」右侧的「管理」进入 `/admin/`，逐条编辑、排序和预览全站公告。最多 10 条，每条限 200 个字的单行纯文本，整组发布或撤下。初始不展示。更新或撤下后，新打开的页面立即生效，已打开的前台页面每 20 秒检查一次。撤下保留原文，仅管理员可再编辑。过期编辑页面不能覆盖后续修改。
+由 `CRESTONE_ADMIN_GITHUB_ID` 指定的管理员可在「管理」下切换「开局」和「公告」。默认进入公告页 `/admin/`，逐条编辑、排序和预览全站公告。最多 10 条，每条限 200 个字的单行纯文本，整组发布或撤下。初始不展示。更新或撤下后，新打开的页面立即生效，已打开的前台页面每 20 秒检查一次。撤下保留原文，仅管理员可再编辑。过期编辑页面不能覆盖后续修改。
 
 新库使用合并后的初始迁移和后续增量迁移。已完成原 `0015_devices_similarity_live` 的库可直接升级。旧库若只执行了部分迁移，应先备份，用保留原迁移文件的旧版本迁移到 `0015`，再切换版本。不要伪造迁移记录。
 
@@ -167,6 +167,6 @@ python manage.py import_openings $Book --dry-run
 python manage.py import_openings $Book
 ```
 
-默认增量导入。`--replace` 停用文件里没有的开局，已派任务仍会完成换色。每对版本最多下当前可用开局数的 2 倍。没有可用开局时暂停新配对。只有 `CRESTONE_ADMIN_GITHUB_ID` 指定的管理员可以在账号设置中查看开局库。
+默认增量导入。`--replace` 停用文件里没有的开局，已派任务仍会完成换色。每对版本最多下当前可用开局数的 2 倍。没有可用开局时暂停新配对。只有 `CRESTONE_ADMIN_GITHUB_ID` 指定的管理员可以在「管理 → 开局」中查看开局库。
 
 按[官方陪练构建说明](tools/cresto/README.md)制作运行包。管理命令 `python manage.py submit_official <引擎名> <包路径>` 会将包送入同一验证队列。官方引擎不绑定作者，页面不展示提交时间。

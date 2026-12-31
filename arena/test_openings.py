@@ -143,11 +143,11 @@ class LibraryTests(TestCase):
             self.assertIsNone(finders.find(name))
             self.assertEqual(self.client.get("/static/" + name).status_code, 404)
 
-    def test_openings_follow_public_links_in_admin_navigation(self):
+    def test_administration_groups_private_navigation(self):
         self.client.force_login(account_for(937, "admin"))
         for lang, labels in (
-            ("zh", "天梯 战绩 人机 引擎 提交 查重 规则 开局 管理"),
-            ("en", "Ladder Results Play Engines Submit Similarity Rules Openings Admin"),
+            ("zh", "天梯 战绩 人机 引擎 提交 查重 规则 管理"),
+            ("en", "Ladder Results Play Engines Submit Similarity Rules Admin"),
         ):
             self.client.cookies["lang"] = lang
             for path in ("/", "/rules/", "/games/", "/profile/", "/similarity/", self.url, "/admin/"):
@@ -165,14 +165,19 @@ class LibraryTests(TestCase):
                     "/guide/",
                     "/similarity/",
                     "/rules/",
-                    "/openings/",
                     "/admin/",
                 )
                 self.assertEqual(
                     [link.split('"')[0] for link in links], [f"{url}?project={GOMOKU}" for url in order]
                 )
-                self.assertEqual('aria-current="page"' in links[-2], path == self.url)
-                self.assertEqual('aria-current="page"' in links[-1], path == "/admin/")
+                admin_page = path in (self.url, "/admin/")
+                self.assertEqual('aria-current="page"' in links[-1], admin_page)
+                if admin_page:
+                    tabs = page.content.decode().split('<nav class="section-nav"', 1)[1].split("</nav>", 1)[0]
+                    self.assertIn("/openings/", tabs)
+                    self.assertIn("/admin/", tabs)
+                    current = "openings" if path == self.url else "admin"
+                    self.assertIn(f'/{current}/?project={GOMOKU}" aria-current="page"', tabs)
 
     def test_public_rules_count_only_active_project_openings(self):
         Opening.objects.create(project="other", **position(4))
@@ -184,8 +189,13 @@ class LibraryTests(TestCase):
                 self.assertContains(page, value)
             self.assertNotContains(page, "/openings/")
             self.assertNotContains(page, self.key)
+        spec = self.client.get("/agent.txt")
+        self.assertContains(spec, "2 balanced openings")
+        self.assertContains(spec, "4 games")
+        self.assertNotContains(spec, self.key)
         Opening.objects.filter(project=GOMOKU).update(active=False)
-        self.assertContains(self.client.get("/rules/"), "New matches are paused")
+        for path in ("/rules/", "/agent.txt"):
+            self.assertContains(self.client.get(path), "New matches are paused")
 
     def test_all_openings_share_one_selector(self):
         self.client.force_login(account_for(937, "admin"))
@@ -200,7 +210,7 @@ class LibraryTests(TestCase):
     def test_immutable_github_identity_and_read_only_board(self):
         admin = account_for(937, "admin")
         self.client.force_login(admin)
-        self.assertContains(self.client.get("/profile/"), "/openings/")
+        self.assertNotContains(self.client.get("/profile/"), "/openings/")
         account_for(937, "renamed")
         for lang, title in (("zh", "对战开局库"), ("en", "Match openings")):
             self.client.cookies["lang"] = lang
