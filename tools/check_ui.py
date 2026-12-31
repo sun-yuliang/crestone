@@ -846,6 +846,26 @@ class BrowserTests(StaticLiveServerTestCase):
         expect(curve).to_have_attribute("aria-valuenow", "0")
         self.assertFalse(self.errors)
 
+    def test_switch_player_keeps_position_after_detail_navigation(self):
+        page = self.session(390)
+        for offset in (0, 320, 880):
+            self.visit(page, self.active + "&page=2#history")
+            page.locator("input[name=q]").fill("Velvet")
+            before = page.evaluate(
+                """y => {
+                window.scrollTo(0, y);
+                document.querySelector("input[name=q]").form.requestSubmit();
+                return scrollY;
+            }""",
+                offset,
+            )
+            expect(page.locator(".game-target h1")).to_have_text("Velvet")
+            expect(page.locator("#history")).to_have_attribute("open", "")
+            expect(page.locator("#history")).to_have_attribute("data-page", "2")
+            self.assertEqual(page.evaluate("scrollY"), before)
+            self.assertNotIn("#history", page.url)
+        self.assertFalse(self.errors)
+
     def test_results_and_replay(self):
         for width, lang in ((1440, "zh"), (320, "en")):
             page = self.session(width, lang)
