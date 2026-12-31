@@ -78,6 +78,8 @@ class Engine(Results):
     rating = models.FloatField(default=1500)
     # Private prediction for the next match, initialized from the preceding release.
     match_prior = models.FloatField(null=True)
+    # Fixed at publication, unlike the rolling prediction above.
+    match_seed = models.FloatField(null=True)
     active = models.OneToOneField("Version", null=True, related_name="+", on_delete=models.PROTECT)
 
     class Meta:

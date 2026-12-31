@@ -1,14 +1,15 @@
+from functools import partial
 from itertools import combinations
 from random import Random
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, TestCase
 
-from .ladder import claim, schedule
+from .ladder import claim, prediction_state, schedule, settle
 from .matching import base_weight, choose_pair, estimate, forecasts, opponent_weight, player_weights
 from .models import Engine
 from .projects import GOMOKU
-from .testing import activate, seed_book
+from .testing import activate, queue_update, sample_game, seed_book, validation
 
 
 class RecordedDraw:
@@ -22,6 +23,45 @@ class RecordedDraw:
 
 
 class MatchingTests(SimpleTestCase):
+    def test_sweeps_only_protect_the_inherited_side_during_placement(self):
+        for direction in (1, -1):
+            seed = 1500 + direction * 550
+            rating = 1500 + direction * 180
+            prior = seed + direction * 10
+            for games in (2, 8, 38, 40, 42):
+                normal = estimate(rating, prior, games)
+                self.assertEqual(estimate(rating, prior, games, None, direction * games), normal)
+                for margin in (0, -direction * games, direction * (games - 1)):
+                    self.assertEqual(estimate(rating, prior, games, seed, margin), normal)
+                protected = estimate(rating, prior, games, seed, direction * games)
+                self.assertEqual(protected, seed if games < 40 else normal)
+            better = seed + direction * 100
+            self.assertEqual(estimate(better, better, 2, seed, direction * 2), better)
+
+    def test_only_available_placement_player_chooses_by_gap_until_twenty_assignments(self):
+        # Engine 1 has no openings left. Every available pairing includes 3.
+        ratings = {1: 1500, 2: 1250, 3: 1500, 4: 2000, 5: 1850}
+        full = set(combinations((1, 2, 4, 5), 2)) | {(1, 3)}
+        played = dict.fromkeys(full - {(1, 3)}, 50)
+        pending = {(1, 3): 1}
+        for n in (0, 18, 19):
+            pick = RecordedDraw()
+            pending[2, 3] = n
+            choose_pair(ratings, {3: 2050}, played, pending, full, draw=pick)
+            if n < 19:
+                self.assertEqual(pick.draws, [([2, 4, 5], [1 / 32, 4, 2])])
+            else:
+                self.assertEqual(pick.draws[0][0], [2, 3, 4, 5])
+                self.assertEqual(pick.draws[1][0], [3])
+
+    def test_an_unrelated_available_pair_keeps_the_normal_first_draw(self):
+        ratings = {1: 1500, 2: 1550, 3: 1900, 4: 1250}
+        full = {(1, 2), (2, 4), (3, 4)}
+        pick = RecordedDraw()
+        choose_pair(ratings, {}, {(1, 2): 50, (2, 4): 50}, {}, full, draw=pick)
+        self.assertEqual(pick.draws[0][0], [1, 2, 3, 4])
+        self.assertEqual(pick.draws[1][0], [3, 4])
+
     def test_promotion_and_regression_respond_before_public_elo_catches_up(self):
         self.assertEqual(estimate(1500, None, 0), 1500)
         self.assertEqual(estimate(1500, 1850, 0), 1850)
@@ -139,6 +179,54 @@ class MatchingTests(SimpleTestCase):
 
 
 class DispatchTests(TestCase):
+    def test_sweeping_weaker_opponents_preserves_the_seed_until_a_mixed_result(self):
+        seed_book(5)
+        weak, old = activate("Birch"), activate("Aster")
+        Engine.objects.filter(active=old).update(match_prior=2054)
+        Engine.objects.filter(active=weak).update(match_prior=1250)
+        fresh = activate("Aster")
+        weak.engine.refresh_from_db()
+        self.assertIsNone(weak.engine.match_seed)
+        self.assertEqual(fresh.engine.match_seed, 2054)
+        for n in range(5):
+            draw = RecordedDraw()
+            for black in (weak, fresh):
+                with patch("arena.ladder.choose_pair", partial(choose_pair, draw=draw)):
+                    job = claim(1)
+                result = "black" if black == fresh or n == 4 else "white"
+                payload = {"black": black.pk, "game": sample_game(job.opening.moves, result)}
+                self.assertEqual(settle(job.pk, str(job.lease), payload), 200)
+            # Both settlement and dispatch must respect the same floor.
+            gap = 2054 - estimate(*prediction_state(weak.engine))
+            self.assertEqual(draw.draws[1], ([fresh.pk], [opponent_weight(gap)]))
+            weak.engine.refresh_from_db()
+            fresh.engine.refresh_from_db()
+            self.assertLess(fresh.engine.rating, 2054)
+            strength = estimate(*prediction_state(fresh.engine))
+            if n < 4:
+                self.assertEqual(strength, 2054)
+            else:
+                self.assertLess(strength, 2054)
+
+    def test_first_draw_after_update_uses_the_previous_private_estimate(self):
+        seed_book(1)
+        old, strong, newcomer = [activate(name) for name in ("Aster", "Birch", "Clover")]
+        # After two games the old estimate is 1750 + 0.55 * (2050 - 1750) = 1915.
+        Engine.objects.filter(active=old).update(rating=1750, match_prior=2050, wins=2)
+        Engine.objects.filter(active=strong).update(match_prior=1900)
+        replacement = queue_update(old)
+        check = claim(0)
+        self.assertEqual(settle(check.pk, str(check.lease), validation(check)), 200)
+        replacement.engine.refresh_from_db()
+        self.assertEqual((replacement.engine.rating, replacement.engine.match_prior), (1500, 1915))
+
+        draw = RecordedDraw()
+        with patch("arena.ladder.choose_pair", partial(choose_pair, draw=draw)):
+            claim(1)
+        (players, _), (rivals, weights) = draw.draws
+        self.assertEqual(players[0], replacement.pk)
+        self.assertEqual(dict(zip(rivals, weights, strict=True)), {strong.pk: 4, newcomer.pk: 0.5})
+
     def test_reserving_the_last_opening_removes_only_that_pair(self):
         seed_book(1)
         a, b, c = [activate(name) for name in ("Aster", "Birch", "Clover")]
