@@ -59,6 +59,22 @@ class BannerTests(TestCase):
         self.assertEqual(self.public.post("/banner/").status_code, 405)
         self.assertNotIn("Updated notice", self.client.get("/").content.decode())
 
+    def test_ordered_notices_are_published_and_withdrawn_as_a_unit(self):
+        lines = ["一" * 200, "二 <b>test</b>", "三", "四"]
+        self.assertEqual(self.post(text=lines).status_code, 302)
+        self.assertEqual(self.public.get("/banner/").json()["text"].splitlines(), lines)
+        self.assertContains(self.public.get("/"), "<bdi data-banner-text>", count=4)
+        self.assertNotContains(self.public.get("/"), "<b>test</b>")
+        for invalid in (["first", ""], ["first", "a\nb"], ["x"] * 11, ["x", "y" * 201]):
+            self.assertEqual(self.post(text=invalid, revision=1).status_code, 400)
+        self.assertEqual(self.post(text=lines[::-1], revision=1).status_code, 302)
+        self.assertEqual(self.post(text=["stale"], revision=1).status_code, 409)
+        self.assertEqual(SiteBanner.visible_text().splitlines(), lines[::-1])
+        self.assertEqual(self.post("withdraw", revision=2).status_code, 302)
+        self.assertEqual(self.client.get(self.url).context["drafts"], lines[::-1])
+        self.assertNotContains(self.public.get("/"), "二 &lt;b&gt;")
+        self.assertEqual(self.public.get("/banner/").json(), {"text": ""})
+
     def test_reject_invalid_stale_or_unsafe_requests_without_overwriting(self):
         self.assertEqual(self.post(text="可" * 200).status_code, 302)
         for invalid in ("", "   ", "first\nsecond", "a\rb", "a\u2028b", "x\x00", "x" * 201):

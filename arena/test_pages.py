@@ -11,39 +11,35 @@ from .projects import GOMOKU
 
 class CompetitionPagesTests(TestCase):
     def test_guide_links_short_localized_prompt_to_public_spec(self):
-        for lang, label in [("zh", "复制基础提示词"), ("en", "Copy starter prompt")]:
+        for lang, label in [("zh", "复制提示词"), ("en", "Copy prompt")]:
             self.client.cookies["lang"] = lang
             page = self.client.get("/guide/", secure=True)
             self.assertContains(page, f'class="copy-inline" title="{label}"')
-            self.assertContains(page, 'class="icon copy-check"', count=2)
+            self.assertContains(page, 'class="icon copy-check"', count=1)
             self.assertContains(page, "AI Agent")
             self.assertNotContains(page, "AI agent")
             prompt = re.search(r'<pre id="ai-prompt"[^>]*><code>(.*?)</code>', page.content.decode(), re.DOTALL)[1]
-            self.assertLess(len(prompt), 450)
+            self.assertLess(len(prompt), 600)
             body = page.content.decode()
             self.assertIn('id="copy-prompt" data-copy aria-controls="ai-prompt"', body)
-            self.assertIn('data-copy aria-controls="improve-prompt"', body)
-            improve = re.search(r'<pre id="improve-prompt"[^>]*><code>(.*?)</code>', body, re.DOTALL)[1]
-            for example in (prompt, improve):
-                self.assertIn(
-                    "对战机 CPU 和沙箱指令集" if lang == "zh" else "match CPU and sandbox instruction set", example
-                )
-                self.assertNotIn("MESSAGE SAY", example)
-                self.assertNotRegex(example, r"\d+ (?:句|手|comments|moves)")
+            self.assertNotIn("improve-prompt", body)
+            self.assertNotIn("build-tip", body)
+            self.assertIn(
+                "可按对战机 CPU 和沙箱指令集" if lang == "zh" else "match CPU and sandbox instruction set", prompt
+            )
+            self.assertIn("高水平五子棋引擎" if lang == "zh" else "strong Gomoku engine", prompt)
+            self.assertNotIn("MESSAGE SAY", prompt)
             self.assertIn("重新提交" if lang == "zh" else "retry", prompt)
             self.assertIn("引擎链接" if lang == "zh" else "engine link", prompt)
             self.assertIn("自评胜率" if lang == "zh" else "win estimates", prompt)
             self.assertIn("观战趣味" if lang == "zh" else "fun to watch", prompt)
-            self.assertIn("INFO max_memory", prompt)
-            self.assertNotIn("128 MiB", prompt)
-            self.assertIn("人机挑战" if lang == "zh" else "Human challenges", prompt)
-            self.assertNotIn("与我共同" if lang == "zh" else "Work with me", improve)
-            self.assertEqual(len(improve.splitlines()), 2)
-            self.assertIn("天梯顶尖水平" if lang == "zh" else "top tier", improve)
-            self.assertNotIn("提交新版本" if lang == "zh" else "submitting", improve)
-            self.assertIn(f"https://testserver/agent.txt?project={GOMOKU}", improve)
+            self.assertNotIn("INFO max_memory", prompt)
+            self.assertNotIn("人机挑战" if lang == "zh" else "Human challenges", prompt)
+            self.assertContains(page, "未开启超线程" if lang == "zh" else "SMT disabled")
             self.assertIn(f"https://testserver/agent.txt?project={GOMOKU}", prompt)
-            self.assertIn("核心代码和算法" if lang == "zh" else "core code or algorithms", prompt)
+            self.assertIn(
+                "核心代码、算法和模型权重" if lang == "zh" else "core code, algorithms or model weights", prompt
+            )
             self.assertContains(page, "Allow automatic submissions" if lang == "en" else "允许此设备自动提交")
             self.assertNotContains(page, "核对码" if lang == "zh" else "matching code")
             self.assertContains(page, "Python 3.13.x")
@@ -55,7 +51,7 @@ class CompetitionPagesTests(TestCase):
             for document in (page, spec):
                 self.assertContains(document, "INFO max_memory 134217728")
                 self.assertContains(document, "-O3 -DNDEBUG -march=x86-64")
-                for term in ("WSL 2", "Zen 5c", "LTO", "AVX2", "AVX-512"):
+                for term in ("WSL 2", "AVX2", "AVX-512"):
                     self.assertContains(document, term)
                 self.assertNotContains(document, "-march=native")
                 self.assertNotContains(document, "znver5")
@@ -93,7 +89,7 @@ class CompetitionPagesTests(TestCase):
                 "en",
                 [
                     "How to enter",
-                    "Prompts for your AI Agent",
+                    "Prompt for your AI Agent",
                     "Match environment",
                     "Submission and validation",
                     "Originality requirements",
@@ -164,15 +160,13 @@ class CompetitionPagesTests(TestCase):
                     "先从还有可用对手的引擎中抽一台",
                     "不足 20 组的引擎共享定级加成",
                     "最多占抽签总权重的一半",
-                    "可选对手的数量不影响这次抽签",
                     "达到 100、200、300 分时依次降到 3、2、1",
                     "从 400 分起权重为 0.5",
                     "安排满 20 组后恢复常规抽签",
-                    "隐藏分就不会低于继承值",
                     "首次参赛时，隐藏分从 1500 分起步",
-                    "首轮配对沿用上一版最后的隐藏分",
+                    "新版沿用上一版的隐藏分",
                     "每个版本的公开 Elo 都从 1500 分起步",
-                    "隐藏分不计入公开 Elo",
+                    "隐藏分只用于配对，不计入公开 Elo",
                     "1660 和 1340",
                 ),
             ),
@@ -190,11 +184,10 @@ class CompetitionPagesTests(TestCase):
                     "drops to 3, 2 and 1",
                     "At 400 points it drops to 0.5",
                     "Regular draws resume after 20 assignments",
-                    "keeps at least its inherited estimate",
                     "An engine’s first release starts with a private estimate of 1500",
-                    "The first pairing after an update uses the previous release’s final private estimate",
+                    "Each new release inherits the last estimate",
                     "Each release starts with a public Elo of 1500",
-                    "Private estimates never enter public Elo",
+                    "Private estimates only affect pairing, never public Elo",
                     "1660 and 1340",
                 ),
             ),

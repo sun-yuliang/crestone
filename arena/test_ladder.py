@@ -84,6 +84,20 @@ class LadderTests(TestCase):
             studio = self.client.get(f"/studio/?project={GOMOKU}")
             self.assertContains(studio, f'<a href="/guide/?project={GOMOKU}">{label} ↗</a>', html=True)
 
+    def test_submission_pages_keep_newest_first_and_bound_navigation(self):
+        engine = self.activate("First")
+        self.assertNotContains(self.client.get("/studio/"), 'class="submission-pages"')
+        Version.objects.bulk_create([Version(engine=engine, status="timeout") for _ in range(110)])
+        page = self.client.get("/studio/?page=6")
+        self.assertContains(page, "第 51–60 条，共 111 条")
+        self.assertContains(page, 'class="submission-pages"', count=2)
+        self.assertContains(page, "page=12#submissions")
+        self.assertNotContains(page, "page=9#submissions")
+        self.assertEqual(list(page.context["versions"]), list(engine.versions.all()[50:60]))
+        last = self.client.get("/studio/?page=999")
+        self.assertContains(last, f"/download/{engine.active_id}/")
+        self.assertContains(last, "page=1#submissions")
+
     def test_profile_name_and_ladder_identity(self):
         self.owner.first_name = "Old nickname"
         self.owner.save()

@@ -26,9 +26,7 @@
         </span>
       </label>
       <small>{% t "只提交自己的原创作品。上传 Linux x86-64 参赛包，根目录下的 pbrain 要能执行。压缩包不超过 256 MiB，解压后不超过 1 GiB。" "Original work only. Linux x86-64 with executable pbrain in the archive root. Up to 256 MiB compressed and 1 GiB extracted." %}</small>
-      <small>{% include "originality_rule.html" %} {% include "originality_warning.html" %}</small>
-      {% if project.key == "gomoku-freestyle" %}<small>{% t "可在落子前用 MESSAGE WINRATE 自评胜率，用 MESSAGE SAY 发英文、MESSAGE SAY_CN 发中文。" "Optionally send a win estimate with MESSAGE WINRATE or comment in English with MESSAGE SAY and in Chinese with MESSAGE SAY_CN before the move." %} <a href="/rules/?project={{ project.key }}#engine-messages">{% t "格式与示例" "Format and example" %} ↗</a></small>{% endif %}
-      {% if project.key == "gomoku-freestyle" %}<small>{% include "play_advice.html" %}</small>{% endif %}
+      <small>{% include "originality_rule.html" %}</small>
       <div id="availability" class="waiting" role="status"></div>
       <div class="row">
         <button class="primary">{% t "提交引擎" "Submit engine" %}</button>
@@ -37,15 +35,17 @@
       <progress aria-label="{% t '上传进度' 'Upload progress' %}" hidden max="100" value="0"></progress><div role="alert" hidden></div>
     </form>
   </section>
-  <div class="reports"><h2>{% t "提交记录" "Submissions" %} <small>{% project_name project.key %}</small></h2>
+  <div class="reports" id="submissions"><h2>{% t "提交记录" "Submissions" %} <small>{% project_name project.key %}</small></h2>
   <p>{% t "验证通过后自动参赛，版本号从 v1 开始递增。没通过也不会占用新版本号，原版本继续参赛。" "Passing validation activates the new version. Versions start at v1. A failed test uses no version number and leaves the previous version in play." %}</p>
   <div {% if pending or waiting_agent %}data-pending{% endif %} id="reports">
     {% if paired %}<p class="win" role="status"><strong>{{ paired.name }}</strong> {% t "已授权。以后在这台设备上可自动提交。" "is paired. Future submissions from this device are automatic." %} <a href="/profile/?project={{ project.key }}#devices">{% t "管理设备" "Manage devices" %} →</a></p>
     {% elif denied %}<p role="status">{% t "已拒绝授权。" "Access declined." %}</p>{% endif %}
+    {% if versions %}<div class="report-range">{% if en %}{{ versions.start_index }}–{{ versions.end_index }} of {{ versions.paginator.count }} submissions{% else %}第 {{ versions.start_index }}–{{ versions.end_index }} 条，共 {{ versions.paginator.count }} 条{% endif %}</div>{% endif %}
+    {% include "submission_pages.html" %}
     {% for v in versions %}
       <div class="card submission">
         <div><strong>{{ v.engine.name }}</strong> {% if v.label and not v.engine.is_official %}<small>{{ v.label }}</small>{% endif %}
-          {% if not v.engine.is_official %}<time datetime="{{ v.created|date:'c' }}">{{ v.created|date:"m-d H:i" }}</time>{% endif %}
+          {% if not v.engine.is_official %}<time data-year datetime="{{ v.created|date:'c' }}">{{ v.created|date:"Y-m-d H:i" }}</time>{% endif %}
           {% if v.device %}<small class="device-source">{{ v.device.name }}</small>{% endif %}
           {% if v.engine.active_id == v.pk %}
             <small class="practice-check">
@@ -60,6 +60,6 @@
         <a href="{% url 'download' v.id %}">{% t "下载" "Download" %} ↓</a>
       </div>
     {% empty %}<div class="card empty">{% t "提交引擎后，你可以在这里查看测试结果。" "Your test results will appear here after you submit an engine." %}</div>{% endfor %}
-    {% include "pages.html" with pages=versions %}
+    {% include "submission_pages.html" %}
   </div></div>
 </div>{% endblock %}

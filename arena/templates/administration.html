@@ -8,40 +8,54 @@
       {% if banner.published %}{% t "展示中" "Live" %}{% else %}{% t "未展示" "Offline" %}{% endif %}
     </span>
   </div>
-  <p>{% t "发布后，所有人都能在页面顶部看到这条公告。撤下后，只有管理员能看到保留的文案。" "Publishing shows this notice at the top of every page. Once withdrawn, the text stays available only to administrators." %}</p>
+  <p>{% t "每条公告单独一行，按下方顺序展示。编辑后点击发布，所有改动一起生效。撤下全部会保留已发布的内容。" "Each notice appears on its own line, in order. Publish to apply all changes together. Withdrawing keeps the last published list." %}</p>
   <div class="card banner-panel">
-    <form method="post" id="banner-editor">
+    <form method="post" id="banner-editor" data-maximum="{{ maximum }}">
       {% csrf_token %}
       <input type="hidden" name="revision" value="{{ banner.revision }}">
-      <div class="banner-field">
-        <label for="banner-text">{% t "公告内容" "Notice text" %}</label>
-        <small><span id="banner-count">{{ draft|length }}</span> / {{ limit }}</small>
+      <div id="notice-list">
+        {% for draft in drafts %}
+        <div class="notice-row">
+          <div class="banner-field">
+            <label for="notice-{{ forloop.counter }}">{% t "公告" "Notice" %} <span>{{ forloop.counter }}</span></label>
+            <small><span>{{ draft|length }}</span> / {{ limit }}</small>
+            <div class="notice-controls" hidden>
+              <button type="button" data-move="up" aria-label="{% t '上移' 'Move up' %}">↑</button>
+              <button type="button" data-move="down" aria-label="{% t '下移' 'Move down' %}">↓</button>
+              <button type="button" data-remove>{% t "移除" "Remove" %}</button>
+            </div>
+          </div>
+          <input type="text" name="text" id="notice-{{ forloop.counter }}" required maxlength="{{ limit }}" autocomplete="off"
+                 value="{{ draft }}" placeholder="{% t '输入一行公告' 'Enter a one-line notice' %}">
+        </div>
+        {% endfor %}
       </div>
-      <input id="banner-text" type="text" name="text" required maxlength="{{ limit }}" autocomplete="off"
-             value="{{ draft }}" placeholder="{% t '输入一行公告' 'Enter a one-line notice' %}"
-             {% if error %}aria-invalid="true" aria-describedby="banner-error"{% endif %}>
+      <div class="notice-tools">
+        <button type="button" id="add-notice" hidden>＋ {% t "添加公告" "Add notice" %}</button>
+        <button type="button" id="undo-notice" class="link" hidden>{% t "撤销移除" "Undo removal" %}</button>
+      </div>
       {% if error %}<p role="alert" id="banner-error">{{ error }}</p>{% endif %}
       <div class="banner-preview" hidden>
         <h2>{% t "发布预览" "Preview" %}</h2>
-        <div class="site-banner">{% include "banner.html" with text=draft %}</div>
+        <div class="site-banner">{% include "banner.html" with text="" %}</div>
       </div>
       <div class="banner-actions">
         <button class="primary" name="action" value="publish">
-          {% if banner.published %}{% t "更新横幅" "Update banner" %}{% else %}{% t "挂上横幅" "Publish banner" %}{% endif %}
+          {% if banner.published %}{% t "发布更新" "Publish changes" %}{% else %}{% t "发布公告" "Publish notices" %}{% endif %}
         </button>
         {% if banner.published %}
-          <button name="action" value="withdraw" formnovalidate>{% t "撤下横幅" "Withdraw banner" %}</button>
+          <button name="action" value="withdraw" formnovalidate>{% t "撤下全部" "Withdraw all" %}</button>
         {% endif %}
       </div>
     </form>
     {% if not error %}
       {% if request.GET.saved == "publish" and banner.published %}
-        <p class="win" role="status">{% t "横幅已发布。" "Banner published." %}</p>
+        <p class="win" role="status">{% t "公告已发布。" "Banner published." %}</p>
       {% elif request.GET.saved == "withdraw" and not banner.published %}
-        <p class="win" role="status">{% t "横幅已撤下。" "Banner withdrawn." %}</p>
+        <p class="win" role="status">{% t "已撤下全部公告。" "Banner withdrawn." %}</p>
       {% endif %}
     {% endif %}
   </div>
-  <small class="banner-hint">{% t "支持单行纯文本。已打开的页面会在 20 秒内自动检查更新。" "Use one line of plain text. Open pages check for updates within 20 seconds." %}</small>
+  <small class="banner-hint">{% if en %}Up to {{ maximum }} notices. Open pages check for updates every 20 seconds.{% else %}最多 {{ maximum }} 条公告。已打开的页面每 20 秒检查一次更新。{% endif %}</small>
 </div>
 {% endblock %}

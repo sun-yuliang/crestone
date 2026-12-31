@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from arena.github import account_for
 from arena.ladder import claim, settle
-from arena.models import Engine, Game, Job, Opening
+from arena.models import Engine, Game, Job, Opening, Version
 from arena.projects import GOMOKU
 from arena.test_agent import archive
 from arena.test_similarity import reference, release
@@ -128,7 +128,7 @@ class BrowserTests(StaticLiveServerTestCase):
         editor = self.session(1440, user=self.owner)
         self.visit(editor, "/openings/")
         editor.locator('.primary-nav a[href^="/admin/"]').click()
-        text = editor.locator("#banner-text")
+        text = editor.locator("#notice-1")
         publish = editor.locator('button[value="publish"]')
         expect(publish).to_be_disabled()
         label = "Updates <b>&</b> " + "A" * 140
@@ -147,13 +147,61 @@ class BrowserTests(StaticLiveServerTestCase):
         expect(editor.locator("#site-banner")).to_contain_text("Updated event")
         self.visit(guest, "/games/?all=1")
         expect(notice).to_contain_text("Updated event")
+        editor.set_viewport_size({"width": 360, "height": 800})
+        editor.locator("#add-notice").click()
+        expect(publish).to_be_disabled()
+        editor.locator("#notice-2").fill("New opening")
+        editor.locator('[data-move="up"]').last.click()
+        expect(editor.locator(".banner-preview bdi")).to_have_text(["New opening", "Updated event"])
+        editor.locator("[data-remove]").first.click()
+        expect(text).to_have_value("Updated event")
+        editor.locator("#undo-notice").click()
+        self.capture(editor, "notices-mobile")
+        publish.click()
+        expect(editor.locator("#site-banner bdi")).to_have_text(["New opening", "Updated event"])
+        guest.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
+        expect(notice.locator("bdi")).to_have_text(["New opening", "Updated event"])
         text.clear()
         editor.locator('button[value="withdraw"]').click()
         expect(editor.locator("#site-banner")).to_be_hidden()
-        expect(text).to_have_value("Updated event")
+        expect(text).to_have_value("New opening")
         guest.evaluate('document.dispatchEvent(new Event("visibilitychange"))')
         expect(notice).to_be_hidden()
-        expect(notice.locator("[data-banner-text]")).to_have_text("")
+        expect(notice.locator("[data-banner-text]")).to_have_count(0)
+        self.assertFalse(self.errors)
+
+    def test_mobile_ladder_and_submissions(self):
+        def history():
+            try:
+                Version.objects.bulk_create(
+                    [Version(engine_id=self.player.engine_id, status="timeout") for _ in range(100)]
+                )
+            finally:
+                connections.close_all()
+
+        self.enterContext(ThreadPoolExecutor(max_workers=1)).submit(history).result()
+        page = self.session(360, user=self.owner)
+        self.visit(page, "/")
+        for width in (320, 360, 390, 480):
+            page.set_viewport_size({"width": width, "height": 800})
+            for row in page.locator("#ranking .engine-identity:has(.challenge)").all():
+                button = row.locator(".challenge").bounding_box()
+                name = row.locator(".name").bounding_box()
+                self.assertLess(abs(name["y"] - button["y"]), 10)
+                self.assertLessEqual(name["x"] + name["width"], button["x"])
+            if OUTPUT:
+                page.locator("#standing-results").screenshot(path=Path(OUTPUT) / f"ranking-{width}.png")
+        page.set_viewport_size({"width": 360, "height": 800})
+        self.visit(page, "/studio/")
+        expect(page.locator(".submission")).to_have_count(10)
+        page.locator(".submission-pages").first.get_by_text("2", exact=True).click()
+        expect(page.locator(".report-range")).to_contain_text("11–20")
+        expect(page.locator(".submission-pages [aria-current]").first).to_have_text("2")
+        self.assertTrue(page.url.endswith("#submissions"))
+        page.locator(".submission-pages").last.get_by_text("11", exact=True).click()
+        expect(page.locator(".submission")).to_have_count(2)
+        expect(page.locator(".submission").first).to_contain_text("参赛中")
+        self.capture(page, "submission-last")
         self.assertFalse(self.errors)
 
     def test_administrator_navigation_breakpoints(self):
@@ -635,7 +683,7 @@ class BrowserTests(StaticLiveServerTestCase):
         self.visit(page, "/studio/")
         self.assertIn("/login/", page.url)
         self.visit(page, "/guide/")
-        expect(page.locator("#runtime .terms + .build-tip > strong")).to_be_visible()
+        expect(page.locator("#runtime .terms")).to_contain_text("未开启超线程")
         for button in page.locator("button[data-copy]").all():
             button.click()
             self.assertTrue(page.evaluate("window.copied.includes('/agent.txt')"))
@@ -699,6 +747,10 @@ class BrowserTests(StaticLiveServerTestCase):
 
         expect(row.locator(".elo")).to_have_text(rating)
         expect(row.locator(".rank")).to_have_text("4")
+        expect(row.locator(".rank")).to_have_attribute("data-direction", "down")
+        self.assertGreater(ladder.locator('#ranking [data-direction="up"]').count(), 0)
+        ladder.clock.fast_forward(3100)
+        expect(ladder.locator("#ranking [data-direction]")).to_have_count(0)
         self.assertTrue(avatar.evaluate("node => node.isConnected"))
         expect(ladder.locator("#ladder-search")).to_be_focused()
         expect(chart.locator("output")).to_contain_text(rating)

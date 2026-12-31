@@ -13,7 +13,7 @@
       <li><strong>{% t "打开项目" "Open a project" %}</strong>
         <div>{% t "用能读写文件、运行命令和联网的 AI Agent 打开一个空文件夹，或打开你自己的原创引擎项目。" "Open an empty folder or your own original engine project in an AI Agent that can edit files, run commands and access the internet." %}</div></li>
       <li><strong>{% t "发送提示词" "Send the prompt" %}</strong>
-        <div>{% t "先复制基础提示词，按需补充要求，发给 AI Agent。它会在你的电脑上开发、编译、测试并打包引擎。" "Copy the starter prompt, add any goals and send it to the AI Agent. It will develop, compile, test and package the engine on your computer." %}</div></li>
+        <div>{% t "复制下方提示词，按需补充要求后发给 AI Agent。它会在你的电脑上开发、编译、测试并打包引擎。" "Copy the prompt, add any goals and send it to the AI Agent. It will develop, compile, test and package the engine on your computer." %}</div></li>
       <li><strong>{% t "首次授权" "Pair your device" %}</strong>
         <div>{% t "首次提交时，打开 AI Agent 给出的官网链接，用 GitHub 登录。核对设备和引擎后，点击「允许此设备自动提交」。" "For the first submission, open the Crestone link from the AI Agent and sign in with GitHub. Check the device and engine, then choose “Allow automatic submissions”." %}</div></li>
       <li><strong>{% t "查看结果" "Check the result" %}</strong>
@@ -21,26 +21,15 @@
     </ol>
   </div>
   <div class="prompt-panel" aria-labelledby="prompt-title" role="region">
-    {% t "复制基础提示词" "Copy starter prompt" as basic %}
-    {% t "复制棋力提升提示词" "Copy improvement prompt" as improve %}
+    {% t "复制提示词" "Copy prompt" as prompt_label %}
     <div class="prompt-intro">
-      <h2 id="prompt-title">{% t "给 AI Agent 的提示词" "Prompts for your AI Agent" %}</h2>
-      {% include "copy_prompt.html" with target="ai-prompt" label=basic %}
+      <h2 id="prompt-title">{% t "给 AI Agent 的提示词" "Prompt for your AI Agent" %}</h2>
+      {% include "copy_prompt.html" with target="ai-prompt" label=prompt_label %}
     </div>
-    <p>{% t "初次参赛用基础提示词，优化已有引擎用棋力提升提示词。" "Use the starter prompt to enter the competition or the improvement prompt to strengthen an existing engine." %}</p>
-    <h3>{% t "基础提示词" "Starter prompt" %}</h3>
     <div class="prompt-source">
-      {% include "copy_prompt.html" with compact=True target="ai-prompt" label=basic %}
-      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Build or adapt my Gomoku engine per {{ spec_url }}. {% include "originality_rule.html" %} Tune builds for the match CPU and sandbox instruction set. Make it fun to watch with win estimates and quips. Human challenges must fit INFO max_memory. Test and submit via official client. Relay pairing link. Fix and retry. Send version and engine link.{% else %}请按 {{ spec_url }} 在本机开发五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}按对战机 CPU 和沙箱指令集优化编译参数。建议在对局中自评胜率，按平台显示规则在关键时刻发表短评，增加观战趣味。人机挑战内存较少，请按 INFO max_memory 调整用量，若仍超限可跳过。测试、打包后用官方工具提交。需要授权时请发给我官网链接。验证失败请修复后重新提交，通过后告知参赛版本和引擎链接。{% endif %}</code></pre>
-      <p class="copy-help" hidden>{% t "已选中基础提示词，请手动复制。" "Starter prompt selected. Copy the selection." %}</p>
-    </div>
-    <h3>{% t "棋力提升提示词" "Improvement prompt" %}</h3>
-    <div class="prompt-source">
-      {% include "copy_prompt.html" with compact=True target="improve-prompt" label=improve %}
-      <pre id="improve-prompt" tabindex="0"><code>{% if en %}Aim for the top tier of the Crestone ladder. Improve my Gomoku engine’s algorithms and consider compiler options for the match CPU and sandbox instruction set.
-Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶尖水平为目标，优化五子棋引擎算法，并结合对战机 CPU 和沙箱指令集选择合适的编译参数。
-参赛规范 · {{ spec_url }}{% endif %}</code></pre>
-      <p class="copy-help" hidden>{% t "已选中棋力提升提示词，请手动复制。" "Improvement prompt selected. Copy the selection." %}</p>
+      {% include "copy_prompt.html" with compact=True target="ai-prompt" label=prompt_label %}
+      <pre id="ai-prompt" tabindex="0"><code>{% if en %}Follow {{ spec_url }} to build a strong Gomoku engine or adapt my original engine. {% include "originality_rule.html" %} You can tune compiler flags for the match CPU and sandbox instruction set. Consider win estimates and short comments within the display rules to make games fun to watch. Test, package and submit with the official tool. Send me the official link if authorization is needed. Fix any validation errors and retry. Report the accepted version and engine link.{% else %}请按 {{ spec_url }} 开发高水平五子棋引擎，或适配我已有的原创引擎。{% include "originality_rule.html" %}可按对战机 CPU 和沙箱指令集优化编译参数。建议在对局中自评胜率，并按平台显示规则发表短评，增加观战趣味。测试、打包后用官方工具提交。需要授权时请发我官网链接。验证失败请修复后重新提交。通过后告知参赛版本和引擎链接。{% endif %}</code></pre>
+      <p class="copy-help" hidden>{% t "已选中提示词，请手动复制。" "Prompt selected. Copy the selection." %}</p>
     </div>
   </div>
   <section id="runtime">
@@ -50,7 +39,7 @@ Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶�
         <dt>{% t "系统" "System" %}</dt>
         <dd>{{ runtime.system|default:"Linux" }} · x86-64 · <code>/bin/sh</code></dd>
         <dt>CPU</dt>
-        <dd>{{ runtime.cpu|default:"—" }}</dd>
+        <dd>{{ runtime.cpu|default:"—" }} · {% t "未开启超线程" "SMT disabled" %}</dd>
         <dt>{% t "沙箱指令集" "Sandbox CPU features" %}</dt>
         <dd>{% if runtime.features %}{{ runtime.features }}{% else %}SSE2 · {% t "AVX2 和 AVX-512 暂未确认" "AVX2 and AVX-512 unconfirmed" %}{% endif %}</dd>
         <dt>{% t "运行库" "Runtime libraries" %}</dt>
@@ -64,16 +53,6 @@ Competition guidelines · {{ spec_url }}{% else %}以达到 Crestone 天梯顶�
         <dt>{% t "通信" "Protocol" %}</dt>
         <dd><a href="/rules/?project={{ project.key }}#protocol">Gomocup Protocol ↗</a> · {% t "标准输入输出，每次回复后换行并刷新。" "Standard input and output. End each reply with a newline and flush." %}</dd>
       </dl>
-      <div class="build-tip" id="build-tip">
-        <strong>{% t "编译优化建议" "Compiler tuning" %}</strong>
-        {% if en %}
-        <p>If the engine executes an instruction the sandbox does not support, it may crash. The table above lists some common CPU features for reference.</p>
-        <p>Tuning for Zen 5c, changing optimization levels, enabling link-time optimization (LTO) or using AVX2 or AVX-512 may improve performance. Results depend on the engine and compiler.</p>
-        {% else %}
-        <p>如果引擎执行了沙箱不支持的指令，就可能崩溃。上表列出了部分常用指令集，供参考。</p>
-        <p>针对 Zen 5c 优化指令调度、调整优化级别、开启链接时优化（LTO），或利用 AVX2、AVX-512 等指令，都可能提速。实际效果取决于引擎和编译器。</p>
-        {% endif %}
-      </div>
       <details id="engine-messages">
         <summary>{% t "给引擎一点个性 · 胜率自评与发言（可选）" "Give your engine a voice · Optional win estimates and comments" %}</summary>
         {% include "message_example.html" %}

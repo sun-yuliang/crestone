@@ -347,22 +347,28 @@ def administration(request):
     if not is_administrator(request.user):
         raise PermissionDenied
     project = selected_project(request)
-    limit = SiteBanner._meta.get_field("text").max_length
+    limit = SiteBanner.NOTICE_LENGTH
     current = SiteBanner.objects.filter(pk=1).first() or SiteBanner()
-    text = current.text
+    drafts = current.text.splitlines() or [""]
     error, status = None, 200
     if request.method == "POST":
         action = request.POST.get("action")
         if action not in ("publish", "withdraw"):
             return HttpResponse(status=400)
         if action == "publish":
-            raw = request.POST.get("text", "")
-            text = raw.strip()
-            if not text or len(text) > limit or len(raw.splitlines()) != 1 or any(ord(ch) < 32 for ch in raw):
-                error = message(
-                    request, f"请输入 1 至 {limit} 个字的单行公告。", f"Enter one line of 1 to {limit} characters."
-                )
-                status = 400
+            lines = request.POST.getlist("text")
+            drafts = [line.strip() for line in lines]
+            if not 1 <= len(drafts) <= SiteBanner.MAX_NOTICES:
+                return HttpResponse(status=400)
+            for index, (raw, line) in enumerate(zip(lines, drafts, strict=True), 1):
+                if not line or len(line) > limit or re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]", raw):
+                    error = message(
+                        request,
+                        f"第 {index} 条公告请输入 1 至 {limit} 个字，不能换行。",
+                        f"Notice {index} must be one line of 1 to {limit} characters.",
+                    )
+                    status = 400
+                    break
         if not error:
             with transaction.atomic():
                 current, _ = SiteBanner.objects.select_for_update().get_or_create(pk=1)
@@ -373,10 +379,10 @@ def administration(request):
                         "This banner changed in another tab. Review it before trying again.",
                     )
                     status = 409
-                    text = current.text
+                    drafts = current.text.splitlines() or [""]
                 else:
                     if action == "publish":
-                        current.text = text
+                        current.text = "\n".join(drafts)
                     current.published = action == "publish"
                     current.revision += 1
                     current.save()
@@ -385,7 +391,14 @@ def administration(request):
     return render(
         request,
         "administration.html",
-        {"project": project, "banner": current, "draft": text, "limit": limit, "error": error},
+        {
+            "project": project,
+            "banner": current,
+            "drafts": drafts,
+            "maximum": SiteBanner.MAX_NOTICES,
+            "limit": limit,
+            "error": error,
+        },
         status=status,
     )
 
@@ -459,7 +472,9 @@ def studio(request):
     if not hasattr(request.user, "github"):
         raise PermissionDenied
     engine = account_engine(request.user, project.key)
-    versions = engine.versions.select_related("engine", "device") if engine.pk else Version.objects.none()
+    versions = (
+        engine.versions.select_related("engine", "device").defer("sketch") if engine.pk else Version.objects.none()
+    )
     pending, available_at = availability(engine)
     if versions.filter(status="passed", similarity_ready=False).exists():
         schedule_comparisons(project.key)
@@ -472,6 +487,7 @@ def studio(request):
             project=project.key,
             revoked=False,
         ).first()
+    versions = Paginator(versions, 10).get_page(request.GET.get("page"))
     waiting_agent = (
         paired and not paired.last_used_at and paired.approved_at > timezone.now() - timedelta(minutes=10)
     )
@@ -486,7 +502,10 @@ def studio(request):
             "engine": engine,
             "pending": pending,
             "available_at": available_at,
-            "versions": Paginator(versions, 25).get_page(request.GET.get("page")),
+            "versions": versions,
+            "page_numbers": list(
+                versions.paginator.get_elided_page_range(versions.number, on_each_side=1, on_ends=1)
+            ),
         },
     )
 
