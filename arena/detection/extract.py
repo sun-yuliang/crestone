@@ -11,6 +11,7 @@ from pefile import PEFormatError
 from worker.unpack import MAX_BYTES, MAX_ENTRIES, entries
 
 from .code import MAX_TEXT, Code
+from .containers import NPY, ZIP
 from .native import RUNTIME
 from .source import SUFFIXES
 from .stream import GzipInput
@@ -71,7 +72,14 @@ def joined(files):
             len(group) < 2
             or first not in (0, 1)
             or any(n != first + i for i, (n, _, _) in enumerate(group))
-            or any(data.startswith((GZIP, LZ4, RAPFI)) for _, _, data in group[1:])
+            or any(
+                data.startswith((GZIP, LZ4, RAPFI, NPY, ZIP))
+                or data[8:10] == b'{"'
+                and 0 < int.from_bytes(data[:8], "little") <= 1 << 20
+                or data[:1] == b"\x08"
+                and data[2:3] in (b"\x12", b"\x3a")
+                for _, _, data in group[1:]
+            )
             or suffix == ".onnx"
             and any(data[:1] == b"\x08" for _, _, data in group[1:])
         ):

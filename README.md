@@ -44,6 +44,8 @@ python tools/check_broadcast.py
 
 正式环境使用 PostgreSQL。GitHub 登录需要 `GITHUB_CLIENT_ID` 和 `GITHUB_CLIENT_SECRET`，回调路径为 `/login/github/callback/`。Web 按 GitHub 数字 ID 识别用户，只保存公开账号资料。真实配置、凭据、开局库、参赛包和数据库备份须放在仓库外，参见 [项目规则](AGENTS.md)。
 
+由 `CRESTONE_ADMIN_GITHUB_ID` 指定的管理员可从「开局」右侧的「管理」进入 `/admin/`，预览并发布一条最多 200 个字的全站纯文本公告。初始不展示。更新或撤下后，新打开的页面立即生效，已打开的前台页面每 20 秒检查一次。撤下保留原文，仅管理员可再编辑。过期编辑页面不能覆盖后续修改。
+
 新库使用合并后的初始迁移和后续增量迁移。已完成原 `0015_devices_similarity_live` 的库可直接升级。旧库若只执行了部分迁移，应先备份，用保留原迁移文件的旧版本迁移到 `0015`，再切换版本。不要伪造迁移记录。
 
 ## 提交引擎
@@ -65,7 +67,7 @@ python -I -S arena/static/submit.py engine.tar.gz --site $Site
 - [验证](worker/main.py)分别测试先手、后手和指定开局。入队前按文件内容核对自己所有已通过的版本。发布时再核对同项目所有已通过版本，拒绝重复提交。
 - 禁止直接搬运、简单修改或大量复用其他引擎的核心代码和算法。**相似度过高可能被认定为抄袭。经核实违反原创性要求的引擎，平台有权将其移除或取消参赛资格。**
 - [引擎查重](tools/similarity/README.md)在通过验证后异步执行，只静态读取文件。当前版本与同项目其他作者的历代版本和开源参考比较。可以按综合、代码、权重独立排序，每个对方引擎只显示该项得分最高的版本，最多展示 3 个引擎。点击分数查看证据。
-- 第 5 版查重会单独核对主函数和周边代码，避免公共运行库主导打分。升级时先保留原件，再按[导入流程](tools/similarity/README.md)执行迁移、重新导入参考库并补算历史版本。详见[检测方法](tools/similarity/research.md)和[实测结果](tools/similarity/evaluation-v5.md)。
+- 第 7 版查重保留主程序核对，能比对部分经过量化、转置、通道重排、重新打包的模型，也会单独检查多模型包中的权重。升级时先保留原件，再按[导入流程](tools/similarity/README.md)迁移，重新导入已有参考和独立模型，补算历史版本。详见[检测方法](tools/similarity/research.md)和[实测结果](tools/similarity/evaluation-v7.md)。
 
 ## 比赛与计分
 

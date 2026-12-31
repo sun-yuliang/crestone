@@ -1,0 +1,29 @@
+[
+  {
+    "engine": "Jax",
+    "version": "25 · 128",
+    "files": [
+      "jax25/models/dbt-128-2-111224-hardswish-se-1456732800-1456732800.onnx"
+    ],
+    "source_sha256": "1ebed1b72f7ff7e65e79821e2f6965fa38929d68d6857abd7fb5cdade14cd629",
+    "models": 1
+  },
+  {
+    "engine": "Jax",
+    "version": "25 · 256",
+    "files": [
+      "jax25/models/dbt-256-2-11111112222444-hardswish-se-1294188000-1294188000.onnx"
+    ],
+    "source_sha256": "00063010916bc354a5463733bf9a64557d4dffd8c9a0bb781ac20c3ccbbd8a78",
+    "models": 1
+  },
+  {
+    "engine": "Jax",
+    "version": "25 · 320",
+    "files": [
+      "jax25/models/dbt-320-2-111111111111111222224444-hardswish-se-1258872000-1258872000.onnx"
+    ],
+    "source_sha256": "6186ba8167c675a08d01780670487e8b90014641f8989586715a3d8be18fe1df",
+    "models": 1
+  }
+]

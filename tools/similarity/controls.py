@@ -56,7 +56,7 @@ def extra_inputs(root, builds, catalog, temp):
     for name in ("penta", "cresto"):
         yield f"{name}-lib", [builds / f"{name}-O2", builds / "common.so"]
     data = (root / "katagomo26/freestyle15x.onnx").read_bytes()
-    values = np.concatenate([x for _, x in onnx(data)])
+    values = np.concatenate([x for _, x in onnx(data, include_constants=False)])
     quantized = np.clip(np.rint(values / np.quantile(np.abs(values), 0.999) * 127), -127, 127).astype("i1")
     before, after = learn(117)
     for name, payload in (

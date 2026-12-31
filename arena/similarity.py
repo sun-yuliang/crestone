@@ -13,7 +13,7 @@ from django.db.models import F, FloatField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce, Greatest
 
 from .detection import HIGH_PERCENT, REVIEW_PERCENT, REVISION
-from .detection.index import complete, persist, valid_pairs
+from .detection.index import complete, persist, refresh_flags, valid_pairs
 from .detection.process import scan
 from .models import StaticProfile, Version
 
@@ -77,7 +77,11 @@ def backfill(project, *, retry=False):
             if not old.complete:
                 written += complete(old)
             else:
-                Version.objects.filter(pk=v.pk).update(similarity_ready=True)
+                # A rollback and re-upgrade can invalidate flags while leaving
+                # the current revision's profiles and comparisons intact.
+                with transaction.atomic():
+                    refresh_flags(project, {old.pk})
+                    Version.objects.filter(pk=v.pk).update(similarity_ready=True)
             continue
         try:
             if not v.package:

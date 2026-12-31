@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -24,6 +25,7 @@ from .models import (
     Game,
     Opening,
     Runtime,
+    SiteBanner,
     SubmissionDevice,
     Version,
 )
@@ -55,6 +57,7 @@ def navigation(request):
     return {
         "en": english(request),
         "administrator": is_administrator(request.user),
+        "public_banner": SiteBanner.visible_text,
         "project_options": PROJECTS.values(),
         "project": PROJECTS.get(request.GET.get("project"), PROJECTS[GOMOKU]),
     }
@@ -260,6 +263,7 @@ def guide_context(request):
     }
 
 
+@never_cache
 @require_GET
 def guide(request):
     context = guide_context(request)
@@ -277,6 +281,7 @@ def spec(request):
     return render(request, "agent.txt", context, content_type="text/plain; charset=utf-8")
 
 
+@never_cache
 @require_GET
 def rules(request):
     project = selected_project(request)
@@ -328,6 +333,61 @@ def signout(request):
 def is_administrator(user):
     account = getattr(user, "github", None) if user.is_authenticated and user.is_active else None
     return account is not None and str(account.github_id) == settings.ADMIN_GITHUB_ID
+
+
+@never_cache
+@require_GET
+def banner(request):
+    return JsonResponse({"text": SiteBanner.visible_text()})
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def administration(request):
+    if not is_administrator(request.user):
+        raise PermissionDenied
+    project = selected_project(request)
+    limit = SiteBanner._meta.get_field("text").max_length
+    current = SiteBanner.objects.filter(pk=1).first() or SiteBanner()
+    text = current.text
+    error, status = None, 200
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action not in ("publish", "withdraw"):
+            return HttpResponse(status=400)
+        if action == "publish":
+            raw = request.POST.get("text", "")
+            text = raw.strip()
+            if not text or len(text) > limit or len(raw.splitlines()) != 1 or any(ord(ch) < 32 for ch in raw):
+                error = message(
+                    request, f"请输入 1 至 {limit} 个字的单行公告。", f"Enter one line of 1 to {limit} characters."
+                )
+                status = 400
+        if not error:
+            with transaction.atomic():
+                current, _ = SiteBanner.objects.select_for_update().get_or_create(pk=1)
+                if request.POST.get("revision") != str(current.revision):
+                    error = message(
+                        request,
+                        "横幅已在其他页面更新。请核对当前内容后再操作。",
+                        "This banner changed in another tab. Review it before trying again.",
+                    )
+                    status = 409
+                    text = current.text
+                else:
+                    if action == "publish":
+                        current.text = text
+                    current.published = action == "publish"
+                    current.revision += 1
+                    current.save()
+            if not error:
+                return redirect(reverse("administration", query={"project": project.key, "saved": action}))
+    return render(
+        request,
+        "administration.html",
+        {"project": project, "banner": current, "draft": text, "limit": limit, "error": error},
+        status=status,
+    )
 
 
 @never_cache

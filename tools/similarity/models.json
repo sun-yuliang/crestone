@@ -1,0 +1,11 @@
+[
+  {
+    "engine": "KataGomo",
+    "version": "B24C256 · 2026-10-04",
+    "files": ["katagomo-latest/katagomo_b24c256h8tflrs.onnx"],
+    "url": "https://github.com/hzyhhzy/KataGomo/releases/download/gomoku20261004/katagomo_b24c256h8tflrs.onnx",
+    "sha256": "92ec1e7cf101e41c128ec8b0093f6eec893ee5fa757730edeb619e5334c8147c",
+    "source_sha256": "860be4bb078f8d0fd70a05a63a0b0c0d88eedceec72652601f88e02a104e6824",
+    "models": 1
+  }
+]

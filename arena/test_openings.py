@@ -146,11 +146,11 @@ class LibraryTests(TestCase):
     def test_openings_follow_public_links_in_admin_navigation(self):
         self.client.force_login(account_for(937, "admin"))
         for lang, labels in (
-            ("zh", "天梯 战绩 人机 引擎 提交 查重 规则 开局"),
-            ("en", "Ladder Results Play Engines Submit Similarity Rules Openings"),
+            ("zh", "天梯 战绩 人机 引擎 提交 查重 规则 开局 管理"),
+            ("en", "Ladder Results Play Engines Submit Similarity Rules Openings Admin"),
         ):
             self.client.cookies["lang"] = lang
-            for path in ("/", "/rules/", "/games/", "/profile/", "/similarity/", self.url):
+            for path in ("/", "/rules/", "/games/", "/profile/", "/similarity/", self.url, "/admin/"):
                 page = self.client.get(path)
                 nav = page.content.decode().split('<nav class="primary-nav"', 1)[1].split("</nav>", 1)[0]
                 links = nav.split('<a href="')[1:]
@@ -166,11 +166,13 @@ class LibraryTests(TestCase):
                     "/similarity/",
                     "/rules/",
                     "/openings/",
+                    "/admin/",
                 )
                 self.assertEqual(
                     [link.split('"')[0] for link in links], [f"{url}?project={GOMOKU}" for url in order]
                 )
-                self.assertEqual('aria-current="page"' in links[-1], path == self.url)
+                self.assertEqual('aria-current="page"' in links[-2], path == self.url)
+                self.assertEqual('aria-current="page"' in links[-1], path == "/admin/")
 
     def test_public_rules_count_only_active_project_openings(self):
         Opening.objects.create(project="other", **position(4))

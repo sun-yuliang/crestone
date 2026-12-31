@@ -8,11 +8,16 @@
   <script src="/static/theme.js"></script>
   <link rel="icon" href="/static/mark.svg?v=4" type="image/svg+xml">
   <link rel="stylesheet" href="/static/base.css?v=1">
-  <link rel="stylesheet" href="/static/site.css?v=87">
-  <script src="/static/site.js?v=32" defer></script>
+  <link rel="stylesheet" href="/static/site.css?v=88">
+  <script src="/static/site.js?v=33" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+{% with notice=public_banner %}
+<div id="site-banner" class="site-banner" role="region" aria-label="{% t '全站公告' 'Site notice' %}" aria-live="polite" aria-atomic="true" data-source="{% url 'banner' %}"{% if not notice %} hidden{% endif %}>
+  {% include "banner.html" with text=notice %}
+</div>
+{% endwith %}
 <header>
   <div class="wrap bar">
     <a href="/" class="brand" aria-label="Crestone"><img width="32" height="32" src="/static/mark.svg?v=4" alt=""><span>Crestone</span></a>
@@ -53,6 +58,10 @@
             <circle cx="9" cy="9" r="2.6" fill="currentColor"/><circle cx="15" cy="15" r="2.6" fill="var(--card)"/>
           </svg>
           {% t "开局" "Openings" %}
+        </a>
+        <a href="{% url 'administration' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'administration' %}aria-current="page"{% endif %}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 5 8 8 9 3-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+          {% t "管理" "Admin" %}
         </a>
       {% endif %}
     </nav>

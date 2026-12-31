@@ -48,18 +48,37 @@
 <section>
   <h3>{% t "模型权重" "Model weights" %}<strong>{% if m.weights != None %}{{ m.weights|floatformat:1 }}%{% elif m.evidence.weights.failed %}{% t "检测失败" "Scan failed" %}{% else %}{% t "证据不足" "Insufficient evidence" %}{% endif %}</strong></h3>
   {% if m.evidence.weights.exact %}
-    <p>{% t "至少一份模型的完整权重指纹相同，已消除压缩方式的影响。" "At least one full model fingerprint matches after decompression." %}</p>
+    <p>{% t "至少一份模型的完整权重指纹相同。对支持的格式，已消除压缩或数值打包方式的影响。" "At least one full model fingerprint matches after accounting for supported compression and packing formats." %}</p>
   {% elif m.weights != None %}
     {% with w=m.evidence.weights %}
-      <p>{% if w.basis == "numeric" %}{% t "权重分取自数值窗口匹配，允许小幅变化。" "The score comes from numerical matches allowing small changes." %}{% else %}{% t "权重分取自完全相同的内容块。" "The score comes from identical blocks of weight data." %}{% endif %}</p>
+      {% if w.basis == "channel" %}
+        <p>{% t "按通道比较数值分布。即使通道顺序不同，也能识别一部分同源矩阵。分数表示抽样相似程度。" "The score compares per-channel distributions and can detect some related matrices even when channels have been reordered." %}</p>
+      {% elif w.basis == "coarse" %}
+        <p>{% t "把通道换算到相同的 4 位精度后，多组矩阵的统计特征相同。该分数反映匹配范围，不能证明原始参数完全相同。" "Several matrices share channel statistics at a common 4-bit precision. The score measures coverage, not exact equality of the original parameters." %}</p>
+      {% elif w.basis == "layer" %}
+        <p>{% t "权重分来自大矩阵的抽样比较。逐行或逐列核对数值的相对大小，允许量化或转置。按矩阵大小和抽样一致程度计分。" "The score weights sampled agreement by matrix size and allows for quantization and transposition." %}</p>
+      {% elif w.basis == "numeric" %}
+        <p>{% t "权重分取自数值窗口匹配，允许小幅变化。" "The score comes from numerical matches allowing small changes." %}</p>
+      {% else %}
+        <p>{% t "权重分取自完全相同的内容块。" "The score comes from identical blocks of weight data." %}</p>
+      {% endif %}
+      {% if w.matrix.component %}
+        <p>{% t "本项来自多模型包内的单份模型，其他模型可能不同。" "This match concerns one component of a multi-model package. Other models may differ." %}</p>
+      {% elif w.matrix.hits >= 3 and w.matrix.score > 0 and w.matrix.score <= 0.5 %}
+        <p>{% t "部分矩阵有相似证据，矩阵分未超过复核线。请结合匹配范围判断。" "Some matrices match, but the matrix score is below or at the review threshold. Check the extent of the overlap." %}</p>
+      {% endif %}
       <dl>
+        {% if w.matrix.samples %}
+          <dt>{% t "抽样匹配的大矩阵" "Matching sampled matrices" %}</dt><dd>{{ w.matrix.hits }} / {{ w.matrix.samples }}</dd>
+          <dt>{% t "匹配矩阵覆盖的参数量" "Parameters in matched matrices" %}</dt><dd>{{ w.matrix.matched }} / {{ w.matrix.total }}</dd>
+        {% endif %}
         <dt>{% t "相近数值窗口" "Similar numerical windows" %}</dt><dd>{{ w.hits }} / {{ w.samples }}</dd>
         {% if w.chunk.samples %}<dt>{% t "相同权重块" "Matching chunks" %}</dt><dd>{{ w.chunk.hits }} / {{ w.chunk.samples }}</dd>{% endif %}
         <dt>{% t "相同张量形状" "Matching tensor shapes" %}</dt><dd>{{ w.shape.hits }} / {{ w.shape.samples }}</dd>
       </dl>
     {% endwith %}
   {% elif m.evidence.weights.failed %}<p>{% t "至少一侧的权重解析失败。" "Weight parsing failed on at least one side." %}</p>
-  {% elif m.evidence.weights.conflicting %}<p>{% t "内容块与数值证据不一致，权重项不计分。" "Block and numerical evidence disagree. No weight score was assigned." %}</p>
+  {% elif m.evidence.weights.conflicting %}<p>{% t "权重内容块、数值窗口或矩阵抽样的证据相互矛盾，权重项不计分。" "Weight chunks, numerical windows or sampled matrices disagree. No weight score was assigned." %}</p>
   {% else %}<p>{% t "至少一侧未识别到足够的有效权重。" "At least one side lacks sufficient identifiable weights." %}</p>{% endif %}
 </section>
 <p class="evidence-note">{% t "算法" "Algorithm" %} v{{ m.evidence.revision }} · {% t "各项显示命中数和有效样本数。共同依赖或公开上游也会产生匹配，请结合来源复核。" "Counts show hits out of eligible samples. Shared dependencies and upstream projects can also match. Review provenance." %}</p>
