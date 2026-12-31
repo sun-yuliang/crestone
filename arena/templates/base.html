@@ -8,7 +8,7 @@
   <script src="/static/theme.js"></script>
   <link rel="icon" href="/static/mark.svg?v=4" type="image/svg+xml">
   <link rel="stylesheet" href="/static/base.css?v=1">
-  <link rel="stylesheet" href="/static/site.css?v=86">
+  <link rel="stylesheet" href="/static/site.css?v=87">
   <script src="/static/site.js?v=32" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
@@ -45,10 +45,6 @@
       <a href="/rules/?project={{ project.key }}" {% if request.path == '/rules/' %}aria-current="page"{% endif %}>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="var(--card)"/><path d="m8 13 3 3 5-6"/></svg>
         {% t "规则" "Rules" %}
-      </a>
-      <a href="{% url 'tutorial' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'tutorial' %}aria-current="page"{% endif %}>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C9 3 5 3 2 4v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1v15M5 8l3 1-3 2m10 1h4"/></svg>
-        {% t "教程" "Tutorial" %}
       </a>
       {% if administrator %}
         <a href="{% url 'openings' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'openings' %}aria-current="page"{% endif %}>

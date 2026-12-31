@@ -132,7 +132,6 @@ class BrowserTests(StaticLiveServerTestCase):
             "author": f"/author/{self.owner.pk}/",
             "guide": "/guide/",
             "rules": "/rules/",
-            "tutorial": "/tutorial/",
             "similarity": "/similarity/",
         }
         private = {"profile": "/profile/", "studio": "/studio/", "approve": self.approval, "book": "/openings/"}
@@ -160,7 +159,7 @@ class BrowserTests(StaticLiveServerTestCase):
                         if (!document.getElementById(ref.getAttribute("href").slice(1))) errors.push("stone");
                       }
                     }
-                    for (const el of document.querySelectorAll(".card:not(.scroll),button,.panel,.turn-info,.visits, .rule-menu, .chart-head, .section-title, .patterns, .move-grid, .score-line")) {
+                    for (const el of document.querySelectorAll(".card:not(.scroll),button,.panel,.turn-info, .rule-menu, .chart-head, .section-title, .move-grid, .score-line")) {
                       if (el.clientWidth && el.scrollWidth > el.clientWidth+2)
                         errors.push(el.className + " +" + (el.scrollWidth-el.clientWidth));
                     }
@@ -589,32 +588,6 @@ class BrowserTests(StaticLiveServerTestCase):
             anchor.click()
         for summary in page.locator("main summary").all():
             summary.click()
-        self.visit(page, "/tutorial/")
-        page.click(".chapter-toggle")
-        page.click(".rule-menu a[href='#tactics']")
-        page.click("[data-choice=H9]")
-        expect(page.locator("[data-choice=H9]")).to_have_class("tried")
-        page.click("[data-choice=H8]")
-        for _ in range(4):
-            page.click(".tactic-lab [data-next]")
-        expect(page.locator(".tactic-lab .winning-line line")).to_have_count(1)
-        page.click(".variation button:first-child")
-        page.click(".tactic-lab [data-reset]")
-        for switch in page.locator(".game-lab .switches button").all():
-            switch.click()
-            page.click(".game-lab [data-prev]")
-            page.click(".game-lab [data-next]")
-            page.locator(".game-lab input").press("End")
-            expect(page.locator(".game-lab .board:visible .winning-line line")).to_have_count(1)
-            page.click(".game-lab [data-reset]")
-        for switch in page.locator(".tree-lab .switches button").all():
-            switch.click()
-            page.locator(".tree-lab input").press("Home")
-            page.locator(".tree-lab input").press("End")
-        page.click("[data-simulate]")
-        page.locator(".mcts-lab input").press("Home")
-        page.click("[data-restart]")
-        expect(page.locator(".visits .picked b").first).to_have_text("B")
         self.assertFalse(self.errors)
 
     def test_live_results(self):
