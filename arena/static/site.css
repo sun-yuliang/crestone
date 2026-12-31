@@ -418,9 +418,23 @@ tr:nth-child(3) .rank span {color: var(--accent); background: var(--tint)}
   flex: none; margin-left: auto; padding: 3px 9px; min-height: 24px; border-radius: var(--radius-sm);
   font-size: var(--caption); font-weight: var(--regular); color: var(--muted); border-color: var(--edge);
 }
-@media (max-width: 480px) {
-  #ranking .engine-identity {flex-direction: column; align-items: start; gap: var(--space-1)}
-  .challenge {margin-left: 0}
+#ranking .rank[data-direction] {position: relative; --trend: var(--positive); --shift: 6px}
+#ranking .rank[data-direction="down"] {--trend: var(--error); --shift: -6px}
+#ranking .rank[data-direction]::before {
+  position: absolute; right: calc(50% + 9px); top: 50%; transform: translateY(-50%);
+  content: "↑"; font-size: 16px; font-weight: var(--bold); color: var(--trend);
+}
+#ranking .rank[data-direction="down"]::before {content: "↓"}
+#ranking .rank[data-direction] {
+  background: color-mix(in srgb, var(--trend) 12%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ranking .rank[data-direction]::before {animation: rank-shift 2.9s ease-out both}
+  @keyframes rank-shift {
+    from {opacity: 0; translate: 0 var(--shift)}
+    14%, 78% {opacity: 1; translate: 0 0}
+    to {opacity: 0; translate: 0 0}
+  }
 }
 .practice-check {display: block; margin-top: 3px}
 .elo {font: var(--bold) var(--body-size)/var(--compact) var(--sans); letter-spacing: -.03em}
@@ -840,12 +854,6 @@ meter::-moz-meter-bar {background: var(--meter)}
 .guide pre {white-space: pre-wrap; overflow-wrap: anywhere}
 .guide .terms {margin: 0}
 .guide .terms dd {min-width: 0}
-.build-tip {
-  margin-block: var(--space-4); padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--signal); background: var(--tint); font-size: var(--ui);
-}
-.build-tip strong {color: var(--accent)}
-.build-tip p {margin: var(--space-1) 0}
 code {font-family: var(--mono)}
 .auth .link {padding: var(--space-2)}
 .file-picker {
@@ -882,6 +890,13 @@ code {font-family: var(--mono)}
 progress {width: 100%; accent-color: var(--accent); margin-top: var(--space-3)}
 .submission {display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: center; padding: 14px 18px; margin: 9px 0; font-size: var(--ui); overflow-wrap: anywhere}
 .submission time {display: block; margin-top: 3px; font-size: var(--caption)}
+.report-range {font-size: var(--small); color: var(--muted); font-variant-numeric: tabular-nums}
+.submission-pages {margin-block: 12px; flex-wrap: wrap; gap: 4px; font-size: var(--ui)}
+.submission-pages :is(a, strong) {min-width: 34px; line-height: 34px; text-align: center; border-radius: var(--radius)}
+.submission-pages a {color: var(--body)}
+.submission-pages a:hover {background: var(--head)}
+.submission-pages strong {color: var(--accent); background: var(--tint)}
+.submission-pages span {color: var(--muted)}
 .pagination {justify-content: center; margin: 25px auto; gap: var(--space-6)}
 .guide {line-height: var(--reading); max-width: 1080px; margin-inline: auto}
 .guide section:target h2 {color: var(--accent)}
@@ -911,7 +926,6 @@ pre {overflow: auto; padding: 15px 18px; font: var(--ui)/var(--reading) var(--mo
 }
 .prompt-intro {display: flex; align-items: center; justify-content: space-between; gap: var(--space-4)}
 .prompt-intro h2 {align-items: center}
-.prompt-panel h3 {margin: 22px 0 0; font-size: var(--subhead)}
 .guide-steps {padding-top: var(--space-3)}
 .guide > .section-title {flex-wrap: wrap; gap: var(--space-3)}
 .guide > .section-title a {white-space: nowrap}
@@ -1142,7 +1156,19 @@ footer {border-top: 1px solid var(--edge); font-size: var(--small)}
   .engine-identity :is(.github-avatar, .avatar) {display: none}
   .standings :is(th, td) {padding-inline: var(--space-1)}
   .standings .rank {padding-left: 7px}
-  .standings .by time {white-space: normal}
+  #ranking .engine-identity {
+    display: grid; min-width: 84px; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 4px; align-items: center;
+  }
+  #ranking .engine-identity > div {display: contents}
+  #ranking .name, #ranking .by-owner {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+  #ranking .by-owner {display: block; max-width: 100%}
+  #ranking .by {grid-area: 2 / 1 / 3 / -1; margin: 0; flex-wrap: nowrap}
+  #ranking .by > :is(time, span) {flex: none}
+  #ranking .official {grid-area: 2 / 1 / 3 / -1; justify-self: start}
+  #ranking .challenge {grid-area: 1 / 2; padding: 3px 6px; min-height: 28px; color: var(--accent)}
+  #ranking .rank {width: 36px; padding-inline: 12px 2px}
+  #ranking .rank[data-direction]::before {right: calc(50% + 5px); font-size: 14px}
+  .standings:not(#ranking) .by time {white-space: normal}
   .standings :is(th, td):last-child {padding-right: var(--space-2)}
   .engine-identity, .nearby .engine-identity {min-width: 66px}
   .game-record .by time {white-space: normal}
@@ -1170,6 +1196,11 @@ footer {border-top: 1px solid var(--edge); font-size: var(--small)}
   .bar .primary-nav:lang(en) {flex-wrap: wrap; height: 68px; gap: 0}
   .bar .primary-nav:lang(en) a {height: 34px; flex: 1 0 24%; padding-bottom: 4px}
   .bar .primary-nav:lang(en) .icon {display: none}
+}
+@media (max-width: 420px) {
+  #ranking .by {flex-wrap: wrap}
+  #ranking .by-owner {flex-basis: 100%}
+  #ranking .by-owner + span::before {display: none}
 }
 @media (max-width: 400px) {
   .bar {column-gap: 6px}
@@ -1210,6 +1241,7 @@ footer {border-top: 1px solid var(--edge); font-size: var(--small)}
   display: flex; align-items: baseline; justify-content: center; gap: 12px;
   padding-block: 10px; font-weight: var(--medium);
 }
+.banner-lines {min-width: 0; display: grid; gap: 4px}
 .banner-content bdi {min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap}
 .banner-label {
   display: inline-flex; flex: none; gap: 7px; align-items: center;
@@ -1226,7 +1258,14 @@ footer {border-top: 1px solid var(--edge); font-size: var(--small)}
 .banner-state.live {color: var(--positive)}
 .banner-panel {padding: clamp(18px, 4vw, 30px)}
 .banner-field, .banner-actions {display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap}
-.banner-field {justify-content: space-between}
+.banner-field {gap: 8px}
+.notice-row + .notice-row {margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--edge)}
+.notice-controls, .notice-tools {display: flex; gap: 6px; align-items: center}
+.notice-controls {margin-left: auto}
+.notice-controls button {min-width: 34px; padding: 5px 8px; min-height: 34px}
+.notice-tools {margin-top: 14px; gap: 16px}
+.notice-tools button {font-size: var(--small)}
+.banner-field small {font-variant-numeric: tabular-nums; font-size: var(--caption)}
 .banner-field label, .banner-preview h2 {font-size: var(--ui); font-weight: var(--strong); margin: 0}
 .banner-panel input {margin-top: 10px; padding: 12px 14px; font-size: var(--body-size)}
 .banner-panel input[aria-invalid] {border-color: var(--error)}

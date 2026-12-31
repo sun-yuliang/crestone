@@ -7,8 +7,7 @@ Crestone / {{ project.key }} / local AI Agent instructions
 {% if runtime %}Match environment: {{ runtime.system }} | {{ runtime.arch }} | {{ runtime.cpu|default:"CPU model unknown" }} | {{ runtime.libc }} | {{ runtime.cpp }}
 Selected CPU features (not exhaustive): {{ runtime.features|default:"SSE2" }}. Verify support for required instructions or provide a baseline fallback.
 {% else %}No recent match environment data. Do not assume AVX2, AVX-512, dynamic libraries or interpreters. Prefer a static build.
-{% endif %}Tuning for Zen 5c, changing optimization levels, enabling link-time optimization (LTO) or using AVX2 or AVX-512 may improve performance. Results depend on the engine and compiler.
-One shared logical CPU per game. Each engine is frozen between replies. Each sandbox has 1 GiB RAM, no swap and 256 file descriptors per process. {% include "task_limit.html" with en=True %} Offline unprivileged gVisor sandbox. Read-only /engine, run ./pbrain, ephemeral /tmp (64 MiB, noexec). Each side has 60000 ms for the whole game, including startup and loading, no increment. Reserve time to reply.
+{% endif %}SMT disabled. One shared logical CPU per game. Each engine is frozen between replies. Each sandbox has 1 GiB RAM, no swap and 256 file descriptors per process. {% include "task_limit.html" with en=True %} Offline unprivileged gVisor sandbox. Read-only /engine, run ./pbrain, ephemeral /tmp (64 MiB, noexec). Each side has 60000 ms for the whole game, including startup and loading, no increment. Reserve time to reply.
 
 3. Gomocup Protocol over stdin/stdout. Freestyle 15x15, black first. Five or more consecutive stones win. Alternate colors on the same starting position. x,y from 0,0 top left to 14,14 bottom right. Keep OK and coordinates on their own ASCII lines. End each line with a newline and flush immediately. Send logs to stderr. Remember own moves.
 START 15 -> OK

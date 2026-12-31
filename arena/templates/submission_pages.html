@@ -1,0 +1,11 @@
+{% if versions.has_other_pages %}
+<nav class="submission-pages" aria-label="{% t '提交记录分页' 'Submission pages' %}">
+  {% if versions.has_previous %}<a href="?project={{ project.key }}&amp;page={{ versions.previous_page_number }}#submissions" aria-label="{% t '上一页' 'Previous' %}">←</a>{% endif %}
+  {% for number in page_numbers %}
+    {% if number == versions.number %}<strong aria-current="page">{{ number }}</strong>
+    {% elif number == versions.paginator.ELLIPSIS %}<span>…</span>
+    {% else %}<a href="?project={{ project.key }}&amp;page={{ number }}#submissions">{{ number }}</a>{% endif %}
+  {% endfor %}
+  {% if versions.has_next %}<a href="?project={{ project.key }}&amp;page={{ versions.next_page_number }}#submissions" aria-label="{% t '下一页' 'Next' %}">→</a>{% endif %}
+</nav>
+{% endif %}

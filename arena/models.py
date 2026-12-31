@@ -21,7 +21,11 @@ class GitHubAccount(models.Model):
 
 class SiteBanner(models.Model):
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
-    text = models.CharField(max_length=200, blank=True)
+    MAX_NOTICES = 10
+    NOTICE_LENGTH = 200
+
+    # One line per notice. Publish and reorder the entire list under one revision.
+    text = models.TextField(blank=True)
     published = models.BooleanField(default=False)
     revision = models.PositiveBigIntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)

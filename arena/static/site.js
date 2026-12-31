@@ -113,6 +113,22 @@ function refreshTable(table, next) {
       continue;
     }
     rows.delete(fresh.dataset.row);
+    if (table.id === "ranking") {
+      const delta = Number(row.cells[0].textContent) - (index + 1);
+      if (delta) {
+        const cell = fresh.cells[0];
+        cell.dataset.direction = delta > 0 ? "up" : "down";
+        cell.title = en
+          ? (delta > 0 ? "Up " : "Down ") + Math.abs(delta)
+          : (delta > 0 ? "上升 " : "下降 ") + Math.abs(delta) + " 名";
+        cell.setAttribute("aria-label", (index + 1) + ", " + cell.title);
+        setTimeout(() => {
+          delete cell.dataset.direction;
+          cell.removeAttribute("title");
+          cell.removeAttribute("aria-label");
+        }, 3000);
+      }
+    }
     if (row !== before) {
       if (body.moveBefore) body.moveBefore(row, before);
       else body.insertBefore(row, before);
@@ -366,10 +382,21 @@ if (form) {
   };
 }
 
+function renderNotices(container, lines) {
+  const list = container.querySelector(".banner-lines");
+  if (list.children.length === lines.length &&
+      lines.every((text, index) => list.children[index].textContent === text)) return;
+  list.replaceChildren(...lines.map(text => {
+    const item = document.createElement("bdi");
+    item.dataset.bannerText = "";
+    item.textContent = text;
+    return item;
+  }));
+}
+
 function setupSiteBanner() {
   const banner = document.getElementById("site-banner");
   if (!banner) return;
-  const content = banner.querySelector("[data-banner-text]");
   let pending = false;
   async function refresh() {
     if (pending || document.hidden) return;
@@ -381,7 +408,7 @@ function setupSiteBanner() {
       if (!response.ok) return;
       const {text} = await response.json();
       if (typeof text !== "string") return;
-      if (content.textContent !== text) content.textContent = text;
+      renderNotices(banner, text ? text.split("\n") : []);
       banner.hidden = !text;
     } catch {
       // Keep the last confirmed state on a transient network failure.
@@ -396,18 +423,67 @@ function setupSiteBanner() {
 
   const editor = document.getElementById("banner-editor");
   if (!editor) return;
-  const input = editor.elements.text;
+  const list = editor.querySelector("#notice-list");
   const preview = editor.querySelector(".banner-preview");
   const publish = editor.querySelector('[value="publish"]');
-  const count = document.getElementById("banner-count");
-  function updatePreview() {
-    const text = input.value.trim();
-    count.textContent = String(input.value.length);
-    preview.querySelector("[data-banner-text]").textContent = text;
-    preview.hidden = !text;
-    publish.disabled = !text;
+  const add = editor.querySelector("#add-notice");
+  const undo = editor.querySelector("#undo-notice");
+  const removed = [];
+  add.hidden = false;
+
+  function updatePreview(changed = true) {
+    if (changed) editor.parentElement.querySelector('[role="status"]')?.remove();
+    const rows = [...list.children];
+    const lines = [];
+    rows.forEach((row, index) => {
+      const input = row.querySelector("input");
+      input.id = "notice-" + (index + 1);
+      row.querySelector("label").htmlFor = input.id;
+      row.querySelector("label span").textContent = index + 1;
+      row.querySelector("small span").textContent = input.value.length;
+      row.querySelector(".notice-controls").hidden = rows.length === 1;
+      row.querySelector('[data-move="up"]').disabled = index === 0;
+      row.querySelector('[data-move="down"]').disabled = index === rows.length - 1;
+      if (input.value.trim()) lines.push(input.value.trim());
+    });
+    add.disabled = rows.length >= Number(editor.dataset.maximum);
+    undo.hidden = !removed.length;
+    undo.disabled = add.disabled;
+    renderNotices(preview, lines);
+    preview.hidden = !lines.length;
+    publish.disabled = lines.length !== rows.length;
   }
-  input.addEventListener("input", updatePreview);
-  updatePreview();
+
+  add.onclick = () => {
+    const row = list.firstElementChild.cloneNode(true);
+    row.querySelector("input").value = "";
+    list.append(row);
+    updatePreview();
+    row.querySelector("input").focus();
+  };
+  undo.onclick = () => {
+    const {row, index} = removed.pop();
+    list.insertBefore(row, list.children[index] ?? null);
+    updatePreview();
+    row.querySelector("input").focus();
+  };
+  list.onclick = event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const row = button.closest(".notice-row");
+    if (button.hasAttribute("data-remove")) {
+      removed.push({row, index: [...list.children].indexOf(row)});
+      row.remove();
+      updatePreview();
+      undo.focus();
+      return;
+    }
+    if (button.dataset.move === "up") row.previousElementSibling.before(row);
+    else row.nextElementSibling.after(row);
+    updatePreview();
+    (button.disabled ? row.querySelector("input") : button).focus();
+  };
+  list.addEventListener("input", updatePreview);
+  updatePreview(false);
 }
 setupSiteBanner();
