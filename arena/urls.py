@@ -3,7 +3,7 @@ from functools import partial
 from django.urls import path, register_converter
 from django.views.generic import RedirectView
 
-from . import agent, api, forum, github, play, results, views
+from . import agent, api, audit, forum, github, play, results, views
 
 
 class PrimaryKey:
@@ -51,6 +51,8 @@ urlpatterns = [
     path("profile/", views.profile, name="profile"),
     path("openings/", views.openings, name="openings"),
     path("admin/", views.administration, name="administration"),
+    path("admin/audit/", audit.dashboard, name="audit"),
+    path("presence/", audit.presence, name="presence"),
     path("banner/", views.banner, name="banner"),
     path("devices/<uuid:pk>/approve/", agent.approve, name="approve"),
     path("devices/<uuid:pk>/revoke/", agent.revoke, name="revoke"),

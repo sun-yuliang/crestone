@@ -16,6 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from worker.gomoku import PLAY_CAPACITY, PLAY_FAULTS, PLAY_MS, PLAY_PASSED, SIZE, Fault, opening_board, place
 
+from . import audit
 from .api import worker_only
 from .messages import checked_practice, play_report, public_reports
 from .models import PlayGame, PlayHost, Version
@@ -456,6 +457,8 @@ def action(request):
                 game.save(update_fields=["seen", "hidden"])
         else:
             return error("invalid", 400)
+    if verb in ("start", "move", "undo", "resume", "cancel_edit") or (verb == "state" and visibility_changed):
+        audit.record_play(game, verb, now)
     if verb in ("start", "resume"):
         request.session["play_control"] = str(tab)
     return JsonResponse(snapshot(game, english(request)))

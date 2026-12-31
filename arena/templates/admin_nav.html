@@ -1,4 +1,5 @@
 <nav class="section-nav" aria-label="{% t '管理' 'Administration' %}">
   <a href="{% url 'openings' %}?project={{ project.key }}"{% if request.resolver_match.url_name == 'openings' %} aria-current="page"{% endif %}>{% t "开局" "Openings" %}</a>
   <a href="{% url 'administration' %}?project={{ project.key }}"{% if request.resolver_match.url_name == 'administration' %} aria-current="page"{% endif %}>{% t "公告" "Notices" %}</a>
+  <a href="{% url 'audit' %}?project={{ project.key }}"{% if request.resolver_match.url_name == 'audit' %} aria-current="page"{% endif %}>{% t "审计" "Audit" %}</a>
 </nav>

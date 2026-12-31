@@ -120,12 +120,51 @@ class BrowserTests(StaticLiveServerTestCase):
         if OUTPUT:
             page.screenshot(path=Path(OUTPUT) / f"{name}.png", full_page=True, animations="disabled")
 
+    def test_audit(self):
+        from arena.audit import HOUR, hour_of
+        from arena.models import AuditHour, AuditMember
+
+        def seed_activity():
+            current = hour_of(datetime.now(UTC))
+            AuditHour.objects.all().delete()
+            for i in range(48):
+                hour = current - (48 - i) * HOUR
+                slot = AuditHour.objects.create(hour=hour, project=GOMOKU, first_seen=hour, peak=i % 2 + 1)
+                AuditMember.objects.create(
+                    slot=slot, user=self.member, seen=hour, starts=i % 8, moves=i * 3, played=True
+                )
+            connections.close_all()
+
+        self.enterContext(ThreadPoolExecutor(max_workers=1)).submit(seed_activity).result()
+        page = self.session(1440, "zh", "dark", self.owner)
+        self.visit(page, "/admin/")
+        page.locator('.section-nav a[href^="/admin/audit/"]').click()
+        expect(page.locator(".primary-nav a[aria-current]")).to_have_text("管理")
+        expect(page.locator(".plot svg")).to_have_count(3)
+        expect(page.locator("#audit-play .plot")).to_have_attribute("aria-valuemax", "167")
+        page.locator('[data-mode="averages"]').click()
+        expect(page.locator("#audit-play .plot")).to_have_attribute("aria-valuemax", "23")
+        plot = page.locator("#audit-play .plot")
+        plot.press("Home")
+        expect(plot.locator(".plot-tip")).to_contain_text("00:00")
+        page.locator('[data-key="moves"]').click()
+        expect(plot.locator("path")).to_have_count(4)
+        page.locator(".audit-period a").first.click()
+        expect(plot).to_have_attribute("aria-valuemax", "23")
+        self.capture(page, "audit-desktop")
+        self.visit(page, "/admin/audit/?days=30")
+        expect(plot).to_have_attribute("aria-valuemax", "719")
+        page.set_viewport_size({"width": 320, "height": 844})
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth - innerWidth"), 1)
+        self.capture(page, "audit-mobile")
+        self.assertFalse(self.errors)
+
     def test_forum(self):
         admin = self.session(1440, user=self.owner)
         self.visit(admin, "/admin/")
         admin.locator('.section-nav a[href^="/openings/"]').click()
         expect(admin.locator(".primary-nav a[aria-current]")).to_have_text("管理")
-        admin.locator('.section-nav a[href^="/admin/"]').click()
+        admin.locator('.section-nav a[href^="/admin/?"]').click()
         expect(admin.locator(".section-nav a[aria-current]")).to_have_text("公告")
         admin.locator('.primary-nav a[href^="/forum/"]').click()
         admin.get_by_role("link", name="发帖", exact=True).click()
@@ -306,6 +345,7 @@ class BrowserTests(StaticLiveServerTestCase):
             "approve": self.approval,
             "book": "/openings/",
             "admin": "/admin/",
+            "audit": "/admin/audit/",
         }
         issues = []
         for width, lang, theme, signed_in in product((360, 1440), ("zh", "en"), ("light", "dark"), (False, True)):
@@ -750,7 +790,8 @@ class BrowserTests(StaticLiveServerTestCase):
         for button in page.locator("button[data-copy]").all():
             button.click()
             self.assertTrue(page.evaluate("window.copied.includes('/agent.txt')"))
-            self.assertTrue(page.evaluate("window.copied.includes('沙箱指令集')"))
+            self.assertTrue(page.evaluate("window.copied.includes('按对战环境编译')"))
+            self.assertFalse(page.evaluate("window.copied.includes('沙箱指令集')"))
         page.evaluate("() => {navigator.clipboard.writeText = async () => {throw Error()}}")
         page.click("#copy-prompt")
         expect(page.locator(".copy-help").first).to_be_visible()

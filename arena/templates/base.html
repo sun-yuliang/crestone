@@ -8,11 +8,11 @@
   <script src="/static/theme.js"></script>
   <link rel="icon" href="/static/mark.svg?v=4" type="image/svg+xml">
   <link rel="stylesheet" href="/static/base.css?v=1">
-  <link rel="stylesheet" href="/static/site.css?v=90">
-  <script src="/static/site.js?v=34" defer></script>
+  <link rel="stylesheet" href="/static/site.css?v=91">
+  <script src="/static/site.js?v=35" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body{% if user.is_authenticated %} data-presence="{% url 'presence' %}?project={{ project.key }}" data-csrf="{{ csrf_token }}"{% endif %}>
 {% with notice=public_banner %}
 <div id="site-banner" class="site-banner" role="region" aria-label="{% t '全站公告' 'Site notice' %}" aria-live="polite" aria-atomic="true" data-source="{% url 'banner' %}"{% if not notice %} hidden{% endif %}>
   {% include "banner.html" with text=notice %}
@@ -56,7 +56,7 @@
         {% t "论坛" "Forum" %}
       </a>
       {% if administrator %}
-        <a href="{% url 'administration' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'administration' or request.resolver_match.url_name == 'openings' %}aria-current="page"{% endif %}>
+        <a href="{% url 'administration' %}?project={{ project.key }}" {% if request.resolver_match.url_name == 'administration' or request.resolver_match.url_name == 'openings' or request.resolver_match.url_name == 'audit' %}aria-current="page"{% endif %}>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 5 8 8 9 3-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
           {% t "管理" "Admin" %}
         </a>

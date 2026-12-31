@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{% t "运营审计" "Activity audit" %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="/static/audit.css?v=1">
+  <script src="/static/audit.js?v=1" defer></script>
+{% endblock %}
+{% block content %}
+{% include "admin_nav.html" %}
+<div class="audit">
+  <div class="section-title">
+    <h1>{% t "运营审计" "Activity audit" %}</h1>
+    <nav class="audit-period" aria-label="{% t '统计范围' 'Date range' %}">
+      {% for n in windows %}
+        <a href="?project={{ project.key }}&amp;days={{ n }}"{% if n == days %} aria-current="page"{% endif %}>{% if n == 30 %}{% t "1 个月" "1 month" %}{% elif en %}{{ n }} day{{ n|pluralize }}{% else %}{{ n }} 天{% endif %}</a>
+      {% endfor %}
+    </nav>
+  </div>
+  <section class="audit-live card" data-source="?project={{ project.key }}&amp;live=1">
+    <div><small>{% t "近 5 分钟在线账号" "Online in last 5 min" %}</small><strong data-live="online">{{ online }}</strong></div>
+    <div><small>{% t "正在人机对战" "Playing now" %}</small><strong data-live="playing">{{ playing }}</strong></div>
+    <div><small>{% t "人机排队" "Waiting for seats" %}</small><strong data-live="waiting">{{ waiting }}</strong></div>
+    <div><small>{% t "提交待验证" "Awaiting validation" %}</small><strong data-live="queue">{{ queue }}</strong></div>
+    <small class="live-indicator">{% t "每 20 秒更新" "Updates every 20s" %}</small>
+  </section>
+  <div class="audit-controls">
+    <small>{{ start }} – {{ now }} · UTC+8</small>
+    <div role="group" class="audit-mode" aria-label="{% t '查看方式' 'Chart view' %}">
+      <button data-mode="hours" aria-pressed="true">{% t "逐小时" "Hourly" %}</button>
+      <button data-mode="averages" aria-pressed="false">{% t "按时段平均" "Average by hour of day" %}</button>
+    </div>
+  </div>
+  {% if partial %}<p class="audit-note">{% if en %}Challenge, forum and online tracking began {{ since }}. Gaps before then mean no observations.{% else %}人机、论坛和在线人数从 {{ since }} 开始统计，之前的空白表示没有记录。{% endif %}</p>{% endif %}
+  <p class="audit-note" id="average-note" hidden>{% t "曲线按每天相同整点取平均，排除未完整记录的小时。上方数字仍为所选期间的统计。" "Lines average the same hour across days. Incomplete hours are excluded. Figures above the lines cover the selected period." %}</p>
+  {% for key,heading,metrics in panels %}
+    <section class="audit-panel card" id="audit-{{ key }}">
+      <div class="section-title">
+        <h2>{{ heading }}</h2>
+        {% if key == "entries" %}<span>{% t "验证通过率" "Pass rate" %} <b>{{ totals.rate }}</b></span>{% endif %}
+      </div>
+      <div class="audit-series">
+        {% for metric,label,total,mean in metrics %}
+          <button class="series-{{ forloop.counter }}" aria-pressed="{% if forloop.counter <= 3 %}true{% else %}false{% endif %}" data-key="{{ metric }}">
+            <span>{{ label }}</span>
+            <strong>{{ total }}</strong>
+            {% if mean %}<small>{% t "每小时" "Per hour" %} {{ mean }}</small>{% endif %}
+          </button>
+        {% endfor %}
+      </div>
+      <div class="plot" tabindex="0" role="slider" aria-label="{{ heading }}" aria-valuemin="0"></div>
+      {% if key == "play" %}
+        <p>{% t "开局含重开和进入排队，不含重连、悔棋和失败请求。人数按账号去重。同时对战只统计前台已入座且近 5 分钟有对局活动的玩家，峰值取每小时观测到的最大人数。" "Starts include restarts and admission to the queue. Reconnects, undo and failed requests do not count as starts. Players are distinct accounts. Concurrency counts foreground seats active in the last 5 minutes. Peaks are hourly observed maxima." %}</p>
+      {% elif key == "entries" %}
+        <p>{% t "按用户提交入队时间统计，含自动和网页提交，不含官方陪练及入队前被拒绝的请求。通过率只计算已有验证结果的提交。" "Counted when queued, including automated and web uploads. Official engines and requests rejected before queuing are excluded. Pass rate uses completed validations only." %}</p>
+      {% else %}
+        <p>{% t "在线按登录后打开前台页面或操作人机的账号估算，多个标签页只算一次。论坛统计当前保留的帖子和回复。天梯按裁判记录的结束时间统计已复核的单局。" "Online counts signed-in accounts with visible pages or practice actions, once across tabs. Forum figures include retained posts and replies. Verified ladder games use the referee’s end time." %}</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+  <small>{% t "点击指标可显示或隐藏曲线。移动鼠标、轻触或按方向键查看小时数据。每小时均值只计算完整小时，包含没有活动的小时。1 个月按 30 天计算。" "Toggle metrics to show or hide lines. Hover, tap or use arrow keys to inspect an hour. Averages use complete hours including zero activity. One month is 30 days." %}</small>
+</div>
+{{ charts|json_script:"audit-data" }}
+{% endblock %}

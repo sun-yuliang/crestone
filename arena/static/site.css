@@ -1304,3 +1304,6 @@ footer {border-top: 1px solid var(--edge); font-size: var(--small)}
 .section-nav a {padding: 7px 22px; font-size: var(--ui); font-weight: var(--strong); color: var(--muted); border-radius: var(--radius)}
 .section-nav a:hover {color: var(--accent)}
 .section-nav a[aria-current] {color: var(--text); background: var(--card); box-shadow: 0 1px 3px #0002}
+@media (max-width: 480px) {
+  .section-nav a {padding-inline: 12px}
+}

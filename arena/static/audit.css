@@ -1,0 +1,67 @@
+.audit {max-width: 1080px; margin-inline: auto}
+.audit > .section-title, .audit-controls {flex-wrap: wrap}
+.audit-period, .audit-mode {display: flex; align-items: center; gap: 4px}
+.audit-period a, .audit-mode button {
+  padding: 7px 13px; color: var(--muted); border-radius: var(--radius); font-size: var(--ui);
+  border: 0; background: transparent; font-weight: var(--medium);
+}
+.audit-period a:hover, .audit-mode button:hover {background: var(--head)}
+.audit-period a[aria-current], .audit-mode button[aria-pressed=true] {color: var(--accent); background: var(--tint); font-weight: var(--strong)}
+.audit-live, .audit-panel {padding: clamp(16px, 2vw, 26px)}
+.audit-live {display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 16px; align-items: center}
+.audit strong {display: block; font-size: var(--title); font-weight: var(--strong); line-height: 1.4}
+.live-indicator {display: flex; align-items: center; gap: 7px}
+.live-indicator::before {content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--positive)}
+.audit-live.stale .live-indicator::before {background: var(--error)}
+.audit-controls {display: flex; justify-content: space-between; align-items: center; margin: 24px 0 12px; gap: 8px}
+.audit-note, .audit-panel p {font-size: var(--small); color: var(--muted); margin: 0 0 16px; line-height: 1.7}
+.audit-panel {margin-bottom: 20px}
+.audit-panel .section-title {flex-wrap: wrap; margin-bottom: 18px}
+.audit-series {display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px}
+#audit-entries .audit-series {grid-template-columns: repeat(7,1fr)}
+.series-1 {--ink: var(--signal)}
+.series-2 {--ink: light-dark(#3865bd,#84b3ff)}
+.series-3 {--ink: light-dark(#168073,#6dd9b8)}
+.series-4 {--ink: light-dark(#9352b3,#d39bff)}
+.series-5 {--ink: light-dark(#976307,#e4bb55)}
+.series-6 {--ink: light-dark(#af3a62,#ec8bad)}
+.series-7 {--ink: light-dark(#197c9f,#5cd8fb)}
+.audit-series button {
+  padding: 9px 11px; display: block; text-align: left; border: 1px solid var(--edge);
+  font-weight: var(--regular); white-space: normal; font-size: var(--small); color: var(--muted);
+}
+.audit-series button span::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border: 1px solid var(--line);
+  border-radius: 50%; margin-right: 6px;
+}
+.audit-series button[aria-pressed=true] {background: var(--bg); color: var(--text)}
+.audit-series button[aria-pressed=true] span::before {border-color: var(--ink); background: var(--ink)}
+.audit-series button:hover {border-color: var(--line)}
+.audit-series strong {font-size: var(--heading)}
+.audit-series small {font-size: var(--caption)}
+.plot {position: relative; height: 240px; margin: 12px 0; cursor: crosshair; touch-action: pan-y}
+.plot svg {display: block; overflow: visible; width: 100%; height: 100%}
+.plot text {font: var(--caption) var(--sans); fill: var(--muted)}
+.plot line {stroke: var(--edge)}
+.plot .cursor {stroke: var(--muted); stroke-dasharray: 4 4}
+.plot path {fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round}
+.plot circle {fill: var(--ink); stroke: var(--card)}
+.plot-tip {
+  position: absolute; top: 8px; pointer-events: none; padding: 8px 13px; min-width: 130px; z-index: 1;
+  background: var(--card); border: 1px solid var(--edge); border-radius: var(--radius);
+  box-shadow: 0 4px 14px #0002; font-size: var(--small);
+}
+.plot-tip div {display: flex; justify-content: space-between; gap: 12px; align-items: center}
+.plot-tip b {color: var(--ink)}
+.audit-panel p {margin: 0}
+@media (max-width: 920px) {
+  #audit-entries .audit-series {grid-template-columns: repeat(4,1fr)}
+  .audit-live {grid-template-columns: repeat(4,1fr)}
+  .live-indicator {grid-column: 1/-1}
+}
+@media (max-width: 640px) {
+  .audit-live, .audit-series, #audit-entries .audit-series {grid-template-columns: 1fr 1fr}
+  .audit-period a, .audit-mode button {padding: 6px 9px; font-size: var(--small)}
+  .audit-series button {padding: 7px 9px}
+  .plot {height: 205px}
+}

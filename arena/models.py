@@ -218,6 +218,29 @@ class Version(Results):
         ordering: ClassVar = ["-id"]
 
 
+class AuditHour(models.Model):
+    project = models.SlugField()
+    hour = models.DateTimeField()
+    first_seen = models.DateTimeField()
+    peak = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints: ClassVar = [models.UniqueConstraint(fields=["project", "hour"], name="unique_audit_hour")]
+
+
+class AuditMember(models.Model):
+    # One record per signed-in account per active hour, independent of disposable games.
+    slot = models.ForeignKey(AuditHour, related_name="members", on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    seen = models.DateTimeField(db_index=True)
+    played = models.BooleanField(default=False)
+    starts = models.PositiveIntegerField(default=0)
+    moves = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints: ClassVar = [models.UniqueConstraint(fields=["slot", "user"], name="unique_audit_member")]
+
+
 class PlayHost(models.Model):
     """Independent FIFO sequences for seats and individual CPU turns."""
 
