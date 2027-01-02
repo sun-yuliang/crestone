@@ -167,7 +167,7 @@ def sandbox(package, parent, *, memory=1 << 30):
     name = "brain-" + uuid.uuid4().hex
     # Register cleanup immediately, including partial setup and cancellation.
     with ExitStack() as resources:
-        bundle = Path(resources.enter_context(tempfile.TemporaryDirectory(dir=package.parent)))
+        bundle = Path(resources.enter_context(tempfile.TemporaryDirectory()))
         (bundle / "config.json").write_text(json.dumps(spec(package)))
         group = parent / name
         group.mkdir()

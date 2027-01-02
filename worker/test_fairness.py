@@ -53,7 +53,7 @@ class PackageTests(TestCase):
         player = Mock(ms=0)
         player.ask.side_effect = ["OK", "7,7", "OK", "7,8", "OK", "10,13"]
         with (
-            patch.object(main, "download", return_value=self.stage),
+            patch.object(main, "package", return_value=nullcontext((self.stage, None))),
             patch.object(main, "sandbox", return_value=nullcontext(player)),
         ):
             result = main.execute({"versions": [1]}, self.root, None, None)

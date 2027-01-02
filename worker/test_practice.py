@@ -2,7 +2,6 @@ import time
 from contextlib import contextmanager, nullcontext
 from io import BytesIO
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -26,14 +25,12 @@ class PracticeTests(TestCase):
         self.assertEqual((PLAY_CAPACITY, PLAY_MEMORY, PLAY_POOL), (10, 128 << 20, 1280 << 20))
 
     def test_capacity_and_low_memory_block_new_sandboxes_even_on_cache_hits(self):
-        root = Path(self.enterContext(TemporaryDirectory()))
-        (root / "13").mkdir()
-        players = practice.Players(root, "group", "worker", Mock())
+        players = practice.Players("group", "worker", Mock(return_value=nullcontext((None, None))))
         job = {"id": "key", "version": 13, "digest": "a" * 64, "moves": []}
         with patch.object(practice, "sandbox") as spawn:
             with patch.object(Path, "read_text", return_value="MemAvailable: 1179647 kB"):
                 self.assertEqual(players.turn(job), {"fault": "busy"})
-                players.download.assert_not_called()
+                players.package.assert_not_called()
             with patch.object(practice, "has_headroom", side_effect=[True, False]):
                 self.assertEqual(players.turn(job), {"fault": "busy"})
             with patch.object(Path, "read_text", return_value="MemAvailable: 1179648 kB"):
@@ -77,10 +74,9 @@ class PracticeTests(TestCase):
 
     def test_optional_infrastructure_failure_keeps_ladder_pass(self):
         with (
-            patch.object(main, "download"),
+            patch.object(main, "package", return_value=nullcontext((None, "a" * 64))),
             patch.object(main, "sandbox", return_value=nullcontext()),
             patch.object(main, "validate") as regular,
-            patch.object(main, "fingerprint", return_value="a" * 64),
             patch.object(practice, "compatibility", side_effect=OSError()),
             self.assertLogs("worker.main", level="ERROR"),
         ):
@@ -102,8 +98,7 @@ class PracticeTests(TestCase):
             self.assertEqual(report, expected)
 
     def test_only_current_seat_can_resume_and_release_all(self):
-        root = Path(self.enterContext(TemporaryDirectory()))
-        players = practice.Players(root, "group", "worker", Mock())
+        players = practice.Players("group", "worker", Mock(return_value=nullcontext((None, None))))
         exits = []
 
         @contextmanager
@@ -118,7 +113,7 @@ class PracticeTests(TestCase):
         job = {"id": "key", "version": 13, "moves": []}
         with (
             patch.object(practice, "has_headroom", return_value=True),
-            patch.object(players, "load"),
+            patch.object(players, "load", return_value=nullcontext((None, None))),
             patch.object(practice, "sandbox", side_effect=fake) as create,
         ):
             self.assertEqual(players.turn(job)["point"], [7, 7])
@@ -133,14 +128,13 @@ class PracticeTests(TestCase):
         self.assertFalse(players.seats)
 
     def test_new_seat_rebuilds_the_rewound_position(self):
-        root = Path(self.enterContext(TemporaryDirectory()))
-        players = practice.Players(root, "group", "worker", Mock())
+        players = practice.Players("group", "worker", Mock(return_value=nullcontext((None, None))))
         brain = Mock(ms=8)
         brain.ask.side_effect = ["OK", "8,8"]
         job = {"id": "key.2", "version": 13, "moves": [[7, 7], [6, 7], [5, 7]]}
         with (
             patch.object(practice, "has_headroom", return_value=True),
-            patch.object(players, "load"),
+            patch.object(players, "load", return_value=nullcontext((None, None))),
             patch.object(practice, "sandbox", return_value=nullcontext(brain)),
         ):
             self.assertEqual(players.turn(job)["point"], [8, 8])
