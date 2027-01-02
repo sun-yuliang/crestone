@@ -9,7 +9,7 @@
   <link rel="icon" href="/static/mark.svg?v=4" type="image/svg+xml">
   <link rel="stylesheet" href="/static/base.css?v=1">
   <link rel="stylesheet" href="/static/site.css?v=91">
-  <script src="/static/site.js?v=35" defer></script>
+  <script src="/static/site.js?v=36" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body{% if user.is_authenticated %} data-presence="{% url 'presence' %}?project={{ project.key }}" data-csrf="{{ csrf_token }}"{% endif %}>

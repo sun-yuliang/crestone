@@ -1,10 +1,11 @@
 """Read-only views and aggregates for settled games and historical versions."""
 
-from functools import cached_property
+import hashlib
+from functools import cached_property, wraps
 
 from django.core.paginator import Paginator
 from django.db.models import Case, Count, Exists, F, OuterRef, Q, Subquery, Sum, When
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -53,6 +54,27 @@ NEARBY_OPPONENTS = 9
 
 def ranked_engines(project):
     return Engine.objects.filter(project=project.key, active__isnull=False).order_by(*LADDER_ORDER)
+
+
+def poll_results(view):
+    """Skip rendering for unchanged background polls. Navigation always uses the full view."""
+
+    @wraps(view)
+    def wrapped(request):
+        previous = request.headers.get("X-Ladder-Revision")
+        if previous is None:
+            return view(request)
+        # Read before rendering so a concurrent commit can only cause an extra refresh.
+        project = selected_project(request)
+        rows = ranked_engines(project).order_by("pk").values_list("pk", "active_id", "rating", *RESULT_FIELDS)
+        revision = hashlib.blake2s(repr((project.key, list(rows))).encode(), digest_size=16).hexdigest()
+        if previous == revision:
+            return HttpResponse(status=204)
+        response = view(request)
+        response["X-Ladder-Revision"] = revision
+        return response
+
+    return wrapped
 
 
 def result_filters(selected):
@@ -190,6 +212,7 @@ def game_details(request, selected, matches):
 
 @never_cache
 @require_GET
+@poll_results
 def games(request):
     project = selected_project(request)
     query = request.GET.get("q", "").replace("\0", "").strip()[:39]

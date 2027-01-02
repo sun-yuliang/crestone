@@ -30,7 +30,7 @@ from .models import (
     Version,
 )
 from .projects import GOMOKU, PROJECTS, public_id, selected_project
-from .results import ranked_engines
+from .results import poll_results, ranked_engines
 from .similarity import results as similarity_results
 from .similarity import schedule_comparisons
 from .submissions import (
@@ -69,6 +69,7 @@ def message(request, zh, en):
 
 @never_cache
 @require_GET
+@poll_results
 def ladder(request):
     project = selected_project(request)
     ranked = list(ranked_engines(project).select_related("active", "owner__github").defer("active__sketch"))

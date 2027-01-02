@@ -843,7 +843,7 @@ class BrowserTests(StaticLiveServerTestCase):
         rating = pool.submit(settle_pair, 16).result()
         self.assertNotEqual(row.locator(".elo").inner_text(), rating)
         for page in (ladder, games):
-            page.clock.fast_forward(29999)
+            page.clock.fast_forward(1999)
         expect(games.locator(".matches tbody tr")).to_have_count(2)
         self.assertNotEqual(row.locator(".elo").inner_text(), rating)
         for page in (ladder, games):
@@ -870,18 +870,21 @@ class BrowserTests(StaticLiveServerTestCase):
 
         curve.press("Home")
         svg = curve.locator("svg").element_handle()
-        with games.expect_response(url.split("#")[0]):
-            games.clock.fast_forward(30000)
+        with games.expect_response(url.split("#")[0]) as unchanged:
+            games.clock.fast_forward(2000)
+        self.assertEqual(unchanged.value.status, 204)
         games.wait_for_function("!pending", polling=10)
         self.assertTrue(svg.evaluate("node => node.isConnected"))
         rating = pool.submit(settle_pair, 17).result()
+        ladder.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(row.locator(".elo")).to_have_text(rating)
         games.route("**/games/?**", lambda route: route.abort(), times=1)
         with games.expect_event("requestfailed", predicate=lambda request: request.url == url.split("#")[0]):
-            games.clock.fast_forward(30000)
+            games.clock.fast_forward(2000)
         games.wait_for_function("!pending", polling=10)
         expect(games.locator(".game-filter-error")).to_be_empty()
         self.assertTrue(svg.evaluate("node => node.isConnected"))
-        games.clock.fast_forward(30000)
+        games.clock.fast_forward(2000)
         expect(games.locator(".target-row .elo")).to_have_text(rating)
         expect(curve).to_be_focused()
         expect(curve).to_have_attribute("aria-valuenow", "0")
