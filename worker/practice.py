@@ -3,11 +3,9 @@
 import json
 import logging
 import os
-import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack
@@ -60,9 +58,9 @@ def pool_group(parent, cpu):
 class Players:
     """Only the executor thread touches engine pipes. Every retained brain is frozen."""
 
-    def __init__(self, root, group, worker, download):
-        self.root, self.group, self.worker = root, group, worker
-        self.download = download
+    def __init__(self, group, worker, package):
+        self.group, self.worker = group, worker
+        self.package = package
         self.seats = {}
         self.progress = None
         self.cancelled = False
@@ -72,44 +70,41 @@ class Players:
             for key in set(self.seats) - set(keep):
                 stack, _, _, _ = self.seats.pop(key)
                 closing.callback(stack.close)
-        used = {seat[2] for seat in self.seats.values()}
-        for path in self.root.iterdir():
-            if path.name.isdecimal() and int(path.name) not in used:
-                shutil.rmtree(path)
 
     def load(self, job):
         version = job["version"]
-        if not (self.root / str(version)).exists() and shutil.disk_usage(self.root).free < 5 << 30:
-            raise RuntimeError("Insufficient scratch space")
         source = {
             "lease": self.worker,
             "cache_keys": {str(version): job["digest"]},
             "practice": True,
             "cancelled": lambda: self.cancelled,
         }
-        return self.download(source, version, self.root)
+        return self.package(source, version)
 
     def turn(self, job):
-        key, version = job.get("id"), job["version"]
+        key, release = job.get("id"), (job["version"], job.get("digest"))
         # After an undo the new seat starts with START + BOARD, not the old
         # process's search history. This does not require TAKEBACK support.
         first = key not in self.seats
         if first:
             if len(self.seats) >= PLAY_CAPACITY or not has_headroom():
                 return {"fault": "busy"}
-            package = self.load(job)
-            if self.cancelled:
-                return {"fault": "unavailable"}
-            # Downloads can take seconds. Recheck even when the package was cached.
-            if not has_headroom():
-                return {"fault": "busy"}
-            if job.get("check"):
-                return {"play_check": compatibility(package, self.group)}
-            resources = ExitStack()
-            brain = resources.enter_context(sandbox(package, self.group, memory=PLAY_MEMORY))
-            self.seats[key] = (resources, brain, version, job["moves"][:-1])
+            with ExitStack() as resources:
+                try:
+                    package, _ = resources.enter_context(self.load(job))
+                except Fault as exc:
+                    raise RuntimeError("Could not reload a validated package") from exc
+                if self.cancelled:
+                    return {"fault": "unavailable"}
+                # Downloads can take seconds. Recheck even when the package was cached.
+                if not has_headroom():
+                    return {"fault": "busy"}
+                if job.get("check"):
+                    return {"play_check": compatibility(package, self.group)}
+                brain = resources.enter_context(sandbox(package, self.group, memory=PLAY_MEMORY))
+                self.seats[key] = (resources.pop_all(), brain, release, job["moves"][:-1])
         resources, brain, expected, previous = self.seats[key]
-        if expected != version or previous != job["moves"][:-1] or self.cancelled:
+        if expected != release or previous != job["moves"][:-1] or self.cancelled:
             return {"fault": "unavailable"}
         board = {tuple(m): i % 2 for i, m in enumerate(job["moves"])}
         color = len(board) % 2
@@ -117,7 +112,7 @@ class Players:
         self.progress = report
         point = move(brain, board, color, first, report, practice_memory=PLAY_MEMORY)
         place(board, point, color)
-        self.seats[key] = (resources, brain, version, [*job["moves"], list(point)])
+        self.seats[key] = (resources, brain, release, [*job["moves"], list(point)])
         return {"point": list(point), "ms": brain.ms, "report": report}
 
     def execute(self, job):
@@ -147,14 +142,14 @@ def heartbeat(request, worker, body):
         time.sleep(0.15 * (attempt + 1))
 
 
-def serve(group, request, download, scratch):
+def serve(group, request, package):
     worker = str(uuid4())
 
     def pulse(body):
         return heartbeat(request, worker, body)
 
-    with tempfile.TemporaryDirectory(dir=scratch) as directory, ExitStack() as cleanup:
-        players = Players(Path(directory), group, worker, download)
+    with ExitStack() as cleanup:
+        players = Players(group, worker, package)
         cleanup.callback(players.release, [])
         # Control traffic must never consume the engine's one-second clock.
         executor = cleanup.enter_context(ThreadPoolExecutor(max_workers=1))
@@ -182,12 +177,12 @@ def serve(group, request, download, scratch):
                 time.sleep(2)
 
 
-def run(cpu, parent, request, download, scratch):
+def run(cpu, parent, request, package):
     os.sched_setaffinity(0, {cpu})
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     while True:
         try:
-            serve(pool_group(parent, cpu), request, download, scratch)
+            serve(pool_group(parent, cpu), request, package)
         except HTTPError as exc:
             exc.close()
             logger.warning("Practice queue returned HTTP %s, retrying", exc.code)

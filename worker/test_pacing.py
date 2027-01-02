@@ -10,6 +10,7 @@ from unittest.mock import Mock, call, patch
 from urllib.error import HTTPError
 
 from . import main, sandbox
+from .cache import EngineCache
 from .gomoku import play
 from .observe import Cancelled, SlotSignals, check_leases
 
@@ -37,7 +38,7 @@ class PacingTests(TestCase):
     def test_second_leg_uses_reversed_sandboxes_and_same_position(self):
         job = {"versions": [17, 42], "black": 42, "opening": [[7, 7], [6, 8], [8, 7]]}
         with (
-            patch.object(main, "download", side_effect=lambda job, v, root: v),
+            patch.object(main, "package", side_effect=lambda job, v, cache: nullcontext((v, None))),
             patch.object(main, "sandbox", side_effect=lambda v, parent: nullcontext(v)),
             patch.object(main, "play", return_value={"result": "black"}) as play,
         ):
@@ -46,7 +47,7 @@ class PacingTests(TestCase):
         self.assertEqual(result, {"game": {"result": "black"}, "black": 42})
 
     def test_validated_package_failure_interrupts_match_without_a_result(self):
-        with patch.object(main, "download", side_effect=main.Fault("archive")):
+        with patch.object(main, "package", side_effect=main.Fault("archive")):
             with self.assertRaises(RuntimeError):
                 main.execute({"versions": [1, 2], "black": 2}, None, None, Mock())
             self.assertEqual(main.execute({"versions": [1]}, None, None, Mock()), {"status": "archive"})
@@ -91,20 +92,12 @@ class PacingTests(TestCase):
                 patch.object(subprocess, "run", side_effect=[failure]),
                 self.assertRaises(subprocess.SubprocessError),
             ):
-                main.execute({"id": 1, "versions": [1], "lease": "test"}, root, None, None)
-
-    def test_download_checks_content_against_validation_before_starting_match(self):
-        root = Path(self.enterContext(TemporaryDirectory()))
-        response = BytesIO(b"data")
-        response.headers = {"Content-Length": "4"}
-        job = {"id": 1, "lease": "test", "cache_keys": {"1": "a" * 64}}
-        with (
-            patch.object(main, "request", return_value=response),
-            patch.object(os, "chown", create=True),
-            patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0)),
-            self.assertRaisesRegex(RuntimeError, "differs"),
-        ):
-            main.download(job, 1, root)
+                main.execute(
+                    {"id": 1, "versions": [1], "lease": "test", "cache_keys": {"1": "pending"}},
+                    EngineCache(root),
+                    None,
+                    None,
+                )
 
     def test_retry_result_without_replaying_or_reusing_a_revoked_lease(self):
         job = {"id": 1, "lease": "test"}
@@ -119,14 +112,6 @@ class PacingTests(TestCase):
             with self.assertRaises(HTTPError):
                 main.report_result(job, data)
             self.assertEqual(request.call_count, 4)
-
-    def test_replaced_package_expires_between_pairs(self):
-        with TemporaryDirectory() as work:
-            root = Path(work)
-            for name in ("1", "2", "3"):
-                (root / name).mkdir()
-            main.discard_stale(root, {"1": "old", "2": "same", "3": "old"}, {"1": "new", "2": "same"})
-            self.assertEqual(list(root.iterdir()), [root / "2"])
 
     def test_activation_notifies_idle_slots_and_interrupts_only_retired_versions(self):
         # Windows has no datagram socketpair. Deliver one notification at a time.
@@ -160,7 +145,7 @@ class PacingTests(TestCase):
             self.fail("The retired match continued")
 
         with (
-            patch.object(main, "download", side_effect=[1, 2]),
+            patch.object(main, "package", side_effect=[nullcontext((v, None)) for v in (1, 2)]),
             patch.object(main, "sandbox", sandbox),
             patch.object(main, "play", during_move),
             self.assertRaises(Cancelled),
@@ -203,7 +188,7 @@ class PacingTests(TestCase):
         job = {"versions": [1, 2], "opening": [[7, 7]]}
         with (
             patch.object(main, "time") as clock,
-            patch.object(main, "download"),
+            patch.object(main, "package", return_value=nullcontext((None, None))),
             patch.object(main, "sandbox", return_value=nullcontext()),
             patch.object(main, "play", play),
         ):
