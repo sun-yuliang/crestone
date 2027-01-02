@@ -5,7 +5,6 @@ import logging
 import os
 import signal
 import subprocess
-import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack
@@ -142,7 +141,7 @@ def heartbeat(request, worker, body):
         time.sleep(0.15 * (attempt + 1))
 
 
-def serve(group, request, package):
+def serve(group, request, package, stopping):
     worker = str(uuid4())
 
     def pulse(body):
@@ -153,40 +152,70 @@ def serve(group, request, package):
         cleanup.callback(players.release, [])
         # Control traffic must never consume the engine's one-second clock.
         executor = cleanup.enter_context(ThreadPoolExecutor(max_workers=1))
-        while True:
-            reply = pulse({"ready": True})
-            players.release(reply["keep"])
+        reply = None
+        while not stopping():
+            if reply is None:
+                reply = pulse({"ready": True, "wait": True})
+                players.release(reply["keep"])
+            if stopping():
+                return
             if not (job := reply["job"]):
-                time.sleep(0.22 if reply["keep"] else 0.65)
+                # SQLite and older Web processes do not offer notification waits.
+                if not reply.get("waited"):
+                    time.sleep(0.22 if reply["keep"] else 0.65)
+                reply = None
                 continue
             task = {k: v for k, v in job.items() if k in ("id", "ticket", "version", "check")}
             players.progress, players.cancelled = None, False
             future = executor.submit(players.execute, job)
+            sent, updated = None, time.monotonic()
             while not wait([future], timeout=0.12).done:
+                if stopping():
+                    players.cancelled = True
+                    return
                 progress = players.progress
-                reply = pulse({"task": task, "progress": None if progress is None else progress.copy()})
+                if progress == sent and time.monotonic() - updated < 0.4:
+                    continue
+                sent = None if progress is None else progress.copy()
+                reply = pulse({"task": task, "progress": sent})
+                updated = time.monotonic()
                 if job.get("id") and job["id"] not in reply["keep"]:
                     players.cancelled = True
             result = future.result()
-            reply = pulse({"task": task, "result": result})
+            reply = pulse({"task": task, "result": result, "ready": True})
             keep = set(reply["keep"])
             if result.get("fault"):
                 keep.discard(job.get("id"))
             players.release(keep)
+            if not reply.get("job"):
+                reply = None
             if job.get("check") and "play_check" not in result:
                 time.sleep(2)
 
 
 def run(cpu, parent, request, package):
     os.sched_setaffinity(0, {cpu})
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    while True:
+    # Both the supervisor and the service manager may send SIGTERM. Never
+    # interrupt ExitStack teardown or restart a pool while it is shutting down.
+    stopping = False
+
+    def stop(*_):
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGTERM, stop)
+    while not stopping:
         try:
-            serve(pool_group(parent, cpu), request, package)
+            serve(pool_group(parent, cpu), request, package, lambda: stopping)
         except HTTPError as exc:
             exc.close()
+            if stopping:
+                return
             logger.warning("Practice queue returned HTTP %s, retrying", exc.code)
-            time.sleep(3)
         except Exception:
+            if stopping:
+                logger.exception("Practice worker interrupted during shutdown")
+                return
             logger.exception("Practice worker interrupted, retrying independently")
+        if not stopping:
             time.sleep(3)

@@ -361,6 +361,22 @@ class DeviceTests(TestCase):
 class ClientFlowTests(LiveServerTestCase):
     host = "127.0.0.1"
 
+    def test_bounded_multipart_and_changed_file(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        path = root / "test.tar.gz"
+        content = b"a" * (700 << 10)
+        path.write_bytes(content)
+        with path.open("rb") as source:
+            parts = list(client_tool.multipart(source, os.fstat(source.fileno()), b"start", b"end"))
+        self.assertLessEqual(max(map(len, parts)), 256 << 10)
+        self.assertEqual(b"".join(parts), b"start" + content + b"end")
+        with path.open("r+b") as source:
+            body = client_tool.multipart(source, os.fstat(source.fileno()), b"start", b"end")
+            self.assertEqual(next(body), b"start")
+            source.truncate(1)
+            with self.assertRaises(OSError):
+                list(body)
+
     def test_only_short_device_names_leave_the_client(self):
         with patch.object(client_tool.socket, "gethostname", return_value="My-PC.example.test"):
             self.assertEqual(client_tool.device_details()["device_name"], "My-PC")

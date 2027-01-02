@@ -1,6 +1,9 @@
+import hashlib
+from functools import lru_cache
 from string import ascii_uppercase
 
 from django import template
+from django.conf import settings
 
 from worker.gomoku import SIZE
 
@@ -9,6 +12,19 @@ from ..projects import PROJECTS
 from ..submissions import STATUS_MESSAGES
 
 register = template.Library()
+
+
+@lru_cache(maxsize=64)
+def asset_version(path, modified):
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+
+
+@register.simple_tag
+def asset(name):
+    # Templates supply a literal file name. Deploy assets with the Web processes.
+    path = settings.BASE / "arena" / "static" / name
+    version = asset_version(path, path.stat().st_mtime_ns if settings.DEBUG else None)
+    return f"{settings.STATIC_URL}{name}?v={version}"
 
 
 @register.filter

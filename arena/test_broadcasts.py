@@ -214,6 +214,37 @@ class BroadcastTests(TestCase):
         self.assertNotContains(page, 'id="broadcast"')
         self.assertNotContains(page, 'id="ladder-search"')
 
+    def test_public_rows_are_bounded_and_invalidated_by_language_and_identity(self):
+        for i in range(5):
+            activate(f"Player-{i}")
+        with self.assertNumQueries(1):
+            initial = self.client.get("/?standings=1")
+        key = initial["X-Standings"]
+        with self.assertNumQueries(1):
+            same = self.client.get("/?standings=1", headers={"X-Standings": key})
+        self.assertEqual(same.status_code, 204)
+        self.client.cookies["lang"] = "en"
+        translated = self.client.get("/?standings=1", headers={"X-Standings": key})
+        self.assertContains(translated, "Engine")
+        self.assertNotEqual(key, translated["X-Standings"])
+        self.a.engine.name = "Renamed"
+        self.a.engine.save(update_fields=["name"])
+        changed = self.client.get("/?standings=1", headers={"X-Standings": translated["X-Standings"]})
+        self.assertContains(changed, "Renamed")
+        self.assertNotContains(changed, "csrfmiddlewaretoken")
+
+    def test_public_notice_validation_and_result_fragment(self):
+        from .models import SiteBanner
+
+        before = self.client.get("/banner/")
+        headers = {"X-Banner": before["X-Banner"]}
+        self.assertEqual(self.client.get("/banner/", headers=headers).status_code, 204)
+        SiteBanner.objects.create(text="Updated", published=True)
+        self.assertEqual(self.client.get("/banner/", headers=headers).json(), {"text": "Updated"})
+        results = self.client.get("/games/", headers={"X-Ladder-Revision": "-"})
+        self.assertContains(results, 'class="page games"')
+        self.assertNotContains(results, 'class="primary-nav"')
+
     def test_fault_without_a_stone_and_retired_lease(self):
         job = claim(1)
         game = {

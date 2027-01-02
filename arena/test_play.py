@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from threading import Barrier
+from threading import Barrier, Event
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from worker.gomoku import PLAY_CAPACITY, PLAY_PASSED
 
+from . import play
 from .ladder import claim, settle
 from .models import Engine, Game, Job, PlayGame, PlayHost, RatingPoint, Version
 from .play import DISCONNECT, IDLE, OFFLINE, RETAIN, seated, waiting
@@ -74,6 +75,47 @@ class PlayTests(TestCase):
         self.assertIsNone(self.pulse(ready=True)["job"])
         self.assertEqual(self.move(game, [7, 7])["state"], "queued")
         self.assertEqual(self.pulse(ready=True)["job"]["moves"], [[7, 7]])
+
+    def test_deltas_follow_the_committed_prefix_and_invalidate_after_undo(self):
+        game = self.start()
+        base = {"id": game["id"], "revision": 0, "scope": game["scope"], "since": 0, "stamp": game["stamp"]}
+        quiet = send(self.player, "state", **base)
+        self.assertEqual((quiet.status_code, quiet.content), (204, b""))
+        self.assertIn("no-store", quiet["Cache-Control"])
+        step = send(self.player, "move", ply=0, point=[7, 7], **base).json()
+        self.assertEqual((step["since"], step["moves"]), (0, [[7, 7, None]]))
+        task = self.pulse(ready=True)["job"]
+        self.pulse(task=task, progress={"nodes": 900, "say": "Hi"})
+        base.update(since=1, stamp=step["stamp"])
+        thinking = send(self.player, "state", **base).json()
+        self.assertEqual(thinking["moves"], [])
+        self.assertEqual(thinking["reports"]["2"], {"nodes": 900, "say": "Hi"})
+        base.update(stamp=thinking["stamp"])
+        self.assertEqual(send(self.player, "state", **base).status_code, 204)
+        self.pulse(task=task, result={"point": [6, 7], "ms": 9, "report": {"say": "OK"}})
+        reply = send(self.player, "state", **base).json()
+        self.assertEqual(reply["moves"], [[6, 7, 9]])
+        self.assertEqual(reply["reports"], {"2": {"say": "OK"}})
+        base.update(since=2, stamp=reply["stamp"])
+        with self.settings(MUTED_ENGINES={"*"}):
+            full = send(self.player, "state", **base).json()
+            self.assertNotIn("since", full)
+            self.assertEqual(full["reports"], {})
+            self.assertEqual(len(full["moves"]), 2)
+        send(self.player, "undo", id=game["id"], revision=0, ply=2)
+        reset = send(self.player, "state", **base).json()
+        self.assertNotIn("since", reset)
+        self.assertEqual((reset["revision"], reset["moves"]), (1, []))
+
+    def test_combined_result_and_dispatch_survives_a_lost_reply(self):
+        first, second = self.start(human=1), self.start(user(), human=1)
+        job = self.pulse(ready=True)["job"]
+        self.assertEqual(job["id"], first["id"])
+        body = {"task": job, "result": {"point": [7, 7], "ms": 5}, "ready": True}
+        next_job = self.pulse(**body)["job"]
+        self.assertEqual(next_job["id"], second["id"])
+        self.assertEqual(self.pulse(**body)["job"], next_job)
+        self.assertEqual(len(self.state(first)["moves"]), 1)
 
     def test_setup_turn_and_undo_boundary_for_both_sides(self):
         for points in ([[7, 7]], [[7, 7], [6, 7]]):
@@ -693,6 +735,47 @@ class PlayTests(TestCase):
 
 @skipUnlessDBFeature("has_select_for_update")
 class AdmissionRaceTests(TransactionTestCase):
+    @override_settings(WORKER_TOKEN="test")
+    def test_notifications_release_locks_and_deliver_only_committed_moves(self):
+        with patch("arena.similarity.enqueue"):
+            version = available()
+        worker = Client()
+        headers = {"Authorization": "Bearer test", "X-Lease": str(uuid4())}
+
+        def pulse(**body):
+            return worker.post("/queue/play/poll/", body, content_type="application/json", headers=headers).json()
+
+        pulse(ready=True)
+        player = user()
+        game = send(player, "start", engine=version.engine_id, human=0).json()
+        ready = Event()
+        original = play.notified
+
+        def listen(timeout):
+            self.assertFalse(connections["default"].in_atomic_block)
+            ready.set()
+            return original(timeout)
+
+        def wait_for(call):
+            try:
+                return call()
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=1) as pool, patch.object(play, "notified", listen):
+            future = pool.submit(wait_for, lambda: pulse(ready=True, wait=True))
+            self.assertTrue(ready.wait(5))
+            send(player, "move", id=game["id"], revision=0, ply=0, point=[7, 7])
+            task = future.result(timeout=5)["job"]
+            self.assertEqual(task["moves"], [[7, 7]])
+            current = send(player, "state", id=game["id"]).json()
+            ready.clear()
+            fields = {k: current[k] for k in ("id", "stamp", "scope", "revision")}
+            future = pool.submit(wait_for, lambda: send(player, "state", since=1, wait=True, **fields))
+            self.assertTrue(ready.wait(5))
+            pulse(task=task, result={"point": [6, 7], "ms": 11})
+            self.assertEqual(future.result(timeout=5).json()["moves"], [[6, 7, 11]])
+
     def test_same_account_parallel_devices_only_get_one_entry(self):
         with patch("arena.similarity.enqueue"):
             version = available()

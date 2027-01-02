@@ -41,6 +41,10 @@ def assignment(slot, *, project, resume=False):
                 return HttpResponse(status=204)
         except OSError:
             return HttpResponse(status=204)
+    elif not Job.objects.filter(finished=None, second=None, first__engine__project=project).exists():
+        # A concurrent upload remains queued for the next poll. Always use the
+        # locked claim path when an unfinished validation is present.
+        return HttpResponse(status=204)
     job = claim(slot, resume=resume, project=project)
     if not job:
         return HttpResponse(status=204)
@@ -54,13 +58,13 @@ def assignment(slot, *, project, resume=False):
         "cache_keys": {str(pk): digest or created.isoformat() for pk, created, digest in packages},
     }
     if job.second_id:
-        previous = job.game_set.first()
+        previous_white = job.game_set.values_list("white_id", flat=True).first()
         payload.update(
             opening_id=job.opening_id,
             opening=job.opening.moves,
-            black=previous.white_id if previous else job.first_id,
+            black=previous_white or job.first_id,
         )
-    return JsonResponse(payload)
+    return JsonResponse(payload, json_dumps_params={"separators": (",", ":")})
 
 
 @worker_only
@@ -100,12 +104,18 @@ def package(request, pk, version):
         return HttpResponse(status=409)
     if version not in (job.first_id, job.second_id):
         return HttpResponse(status=403)
-    source = job.first if job.first_id == version else job.second
+    source = get_object_or_404(Version.objects.only("package"), pk=version)
     try:
         package = source.package.open()
     except (OSError, ValueError):
         return HttpResponse(status=503)
-    return FileResponse(package, as_attachment=True, filename="engine.tar.gz")
+    return package_response(package)
+
+
+def package_response(source):
+    response = FileResponse(source, as_attachment=True, filename="engine.tar.gz")
+    response.block_size = 256 << 10
+    return response
 
 
 @worker_only

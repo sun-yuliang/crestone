@@ -1,27 +1,31 @@
 """Engine-bound practice seats and a separate FIFO queue for CPU turns."""
 
+import hashlib
 import json
+from contextlib import closing, contextmanager
 from datetime import timedelta
+from threading import BoundedSemaphore
 from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import F, Q
-from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from worker.gomoku import PLAY_CAPACITY, PLAY_FAULTS, PLAY_MS, PLAY_PASSED, SIZE, Fault, opening_board, place
 
 from . import audit
-from .api import worker_only
+from .api import package_response, worker_only
 from .messages import checked_practice, play_report, public_reports
 from .models import PlayGame, PlayHost, Version
 from .projects import GOMOKU, public_id, selected_project
-from .results import ranked_engines
+from .results import ranked_engines, roster
 from .views import english
 
 DISCONNECT = timedelta(seconds=35)
@@ -31,6 +35,7 @@ SEATED = ("human", "queued", "loading", "thinking", "finished")
 OFFLINE = timedelta(seconds=12)
 RETAIN = timedelta(minutes=10)
 PREPARE = timedelta(seconds=60)
+_browser_wait = BoundedSemaphore(1)
 
 
 def active_versions():
@@ -111,12 +116,47 @@ def expire(host, now):
             end_games(PlayGame.objects.filter(pk=game.pk), reason, now)
 
 
+def notifications_available():
+    return connection.vendor == "postgresql" and connection.get_autocommit()
+
+
+@contextmanager
+def listening(*, worker):
+    # Subscribe before the queue read. Never hold a row lock during a wait.
+    # UNLISTEN is essential because the next request can reuse this session.
+    with connection.cursor() as cursor:
+        cursor.execute("LISTEN arena_practice" if worker else "LISTEN arena_reply")
+        try:
+            yield
+        finally:
+            cursor.execute("UNLISTEN arena_practice" if worker else "UNLISTEN arena_reply")
+
+
+def notified(seconds):
+    with closing(connection.connection.notifies(timeout=seconds)) as notices:
+        return next(notices, None) is not None
+
+
+def wake_worker():
+    # PostgreSQL delivers this hint only on commit. The durable FIFO is authoritative.
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute("NOTIFY arena_practice")
+
+
+def wake_player():
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute("NOTIFY arena_reply")
+
+
 def enqueue(game, host, now):
     host.serial += 1
     host.save(update_fields=["serial"])
     game.ticket = host.serial
     game.changed = now
     game.state = "queued"
+    wake_worker()
 
 
 def admit(game, host, now):
@@ -216,9 +256,10 @@ def release_session(request):
         promote(host, now)
 
 
-def snapshot(game, en):
+def snapshot(game, en, since=0):
     engine = game.version.engine_id
-    reports = game.reports.copy()
+    # A live report belongs to the next move, never to the cached prefix.
+    reports = {k: v for k, v in game.reports.items() if int(k) > since}
     if game.live:
         reports[str(len(game.moves) + 1)] = game.live
     public = public_reports({"reports": reports}, engine, engine, en=en)
@@ -235,7 +276,7 @@ def snapshot(game, en):
         "state": game.state,
         "editing": game.editing and game.state != "done",
         "setup_count": game.setup_count,
-        "moves": game.moves,
+        "moves": game.moves[since:],
         "reason": game.reason,
         "seated": game.state in SEATED,
         "idle": game.state in ("human", "finished") and timezone.now() - game.last_play >= IDLE,
@@ -245,6 +286,41 @@ def snapshot(game, en):
     }
 
 
+def game_response(game, request, data):
+    en = english(request)
+    # Never reuse already filtered comments across languages or moderation changes.
+    scope = salted_hmac(
+        "practice", repr((en, sorted(settings.MUTED_ENGINES), settings.BLOCKED_PHRASES))
+    ).hexdigest()[:16]
+    since = data.get("since")
+    delta = (
+        data.get("action") in ("state", "move")
+        and data.get("scope") == scope
+        and data.get("revision") == game.revision
+        and type(since) is int
+        and 0 <= since <= len(game.moves)
+    )
+    # Undo, setup, restart and editing all change the revision. Within a revision
+    # committed moves and their annotations are append-only.
+    payload = snapshot(game, en, since if delta else 0)
+    state = {k: v for k, v in payload.items() if k not in ("moves", "reports")}
+    key = (state, len(game.moves), game.live, scope)
+    stamp = hashlib.blake2s(repr(key).encode(), digest_size=12).hexdigest()
+    if delta:
+        if data["action"] == "state" and since == len(game.moves) and data.get("stamp") == stamp:
+            response = HttpResponse(status=204)
+            if game.ticket is not None and not payload["ahead"]:
+                response["X-Play-Turn"] = "1"
+            return response
+        for fixed in ("id", "revision", "engine", "release", "human", "setup_count"):
+            del payload[fixed]
+        payload["since"] = since
+    else:
+        payload["scope"] = scope
+    payload["stamp"] = stamp
+    return JsonResponse(payload, json_dumps_params={"ensure_ascii": False, "separators": (",", ":")})
+
+
 @never_cache
 @require_GET
 @login_required
@@ -252,7 +328,7 @@ def page(request):
     project = selected_project(request)
     engines = ranked_engines(project).filter(active__status="passed", active__play_check=PLAY_PASSED)
     target = public_id(request, "engine") if "engine" in request.GET else None
-    opponents = list(engines.select_related("active").defer("active__sketch"))
+    opponents = roster(engines)
     return render(
         request,
         "play.html",
@@ -284,12 +360,34 @@ def error(code, status=409):
 
 @never_cache
 @require_POST
-@transaction.atomic
 def action(request):
     if not request.user.is_authenticated or not request.user.is_active:
         return error("session", 403)
-    owner = request.user
     data = request.POST if request.content_type == "multipart/form-data" else read_body(request)
+    # Only the player at the head of the CPU queue can benefit from waiting.
+    # Cap even duplicate or abandoned requests at one thread per process.
+    if (
+        data.get("action") == "state"
+        and data.get("wait") is True
+        and not data.get("hidden")
+        and notifications_available()
+        and _browser_wait.acquire(blocking=False)
+    ):
+        try:
+            with listening(worker=False):
+                response = apply_action(request, data)
+                if "X-Play-Turn" in response and notified(0.7):
+                    response = apply_action(request, data)
+                response["X-Play-Wait"] = "1"
+                return response
+        finally:
+            _browser_wait.release()
+    return apply_action(request, data)
+
+
+@transaction.atomic
+def apply_action(request, data):
+    owner = request.user
     verb = data.get("action")
     try:
         tab = UUID(str(data.get("tab")))
@@ -322,7 +420,7 @@ def action(request):
             and game.hidden == hidden
             and (game.state == "done" or not expired_reason(game, now))
         ):
-            return JsonResponse(snapshot(game, english(request)))
+            return game_response(game, request, data)
     host = lock_host()
     now = timezone.now()
     expire(host, now)
@@ -336,7 +434,7 @@ def action(request):
         engine, human = data.get("engine"), data.get("human")
         if type(engine) is not int or not 0 < engine < 2**63 or type(human) is not int or human not in (0, 1):
             return error("invalid", 400)
-        version = active_versions().filter(engine_id=engine, play_check=PLAY_PASSED).first()
+        version = active_versions().filter(engine_id=engine, play_check=PLAY_PASSED).only("engine_id").first()
         if not version or data.get("release", version.pk) != version.pk:
             return error("unsupported")
         previous = games.exclude(state="done").first()
@@ -392,7 +490,7 @@ def action(request):
         if game.state == "done":
             if verb == "undo":
                 return error("expired")
-            return JsonResponse(snapshot(game, english(request)))
+            return game_response(game, request, data)
         if verb in ("move", "undo") and game.editing:
             return error("stale")
         if verb in ("move", "undo", "edit", "cancel_edit") and data.get("revision", 0) != game.revision:
@@ -461,7 +559,9 @@ def action(request):
         audit.record_play(game, verb, now)
     if verb in ("start", "resume"):
         request.session["play_control"] = str(tab)
-    return JsonResponse(snapshot(game, english(request)))
+    if verb in ("undo", "edit", "leave", "end", "resign", "start"):
+        wake_worker()
+    return game_response(game, request, data)
 
 
 def accept_result(game, data, now):
@@ -484,10 +584,20 @@ def accept_result(game, data, now):
     game.save()
 
 
-def dispatch(host, now):
+def dispatch(host, now, *, empty=False):
     # The durable ticket belongs to the turn, not to the game or browser.
     # A transport retry may repeat a ready request whose reply was lost.
-    game = live().filter(state__in=("loading", "queued")).order_by("ticket").select_related("version").first()
+    game = (
+        None
+        if empty
+        else (
+            PlayGame.objects.filter(state__in=("loading", "queued"))
+            .order_by("ticket")
+            .select_related("version")
+            .only("id", "revision", "ticket", "moves", "state", "version__fingerprint")
+            .first()
+        )
+    )
     if game:
         if game.state == "queued":
             game.changed, game.state = now, "loading"
@@ -495,7 +605,7 @@ def dispatch(host, now):
         version = game.version
         job = {"id": game.sandbox_id, "ticket": game.ticket, "moves": [m[:2] for m in game.moves]}
     else:
-        if seated().count() >= PLAY_CAPACITY:
+        if not empty and seated().count() >= PLAY_CAPACITY:
             return
         version = (
             active_versions()
@@ -504,6 +614,7 @@ def dispatch(host, now):
                 play_check__isnull=True,
             )
             .order_by("id")
+            .only("fingerprint")
             .first()
         )
         if not version:
@@ -515,18 +626,45 @@ def dispatch(host, now):
 
 @worker_only
 @require_POST
-@transaction.atomic
 def poll(request):
     data = read_body(request)
     try:
         worker = UUID(request.headers.get("X-Lease", ""))
     except ValueError:
         return error("worker", 400)
+    if (
+        data.get("wait") is True
+        and data.get("ready") is True
+        and not data.get("task")
+        and notifications_available()
+    ):
+        with listening(worker=True):
+            reply = exchange(worker, data)
+            if isinstance(reply, dict) and not reply["job"]:
+                if notified(2):
+                    reply = exchange(worker, data)
+                if isinstance(reply, dict):
+                    reply["waited"] = True
+    else:
+        reply = exchange(worker, data)
+    if isinstance(reply, HttpResponse):
+        return reply
+    return JsonResponse(reply, json_dumps_params={"separators": (",", ":")})
+
+
+@transaction.atomic
+def exchange(worker, data):
     host = lock_host()
     now = timezone.now()
     if host.worker != worker and host.heartbeat and now - host.heartbeat < OFFLINE:
         return error("occupied")
-    expire(host, now)
+    empty = not data.get("task") and not live().exists()
+    if empty:
+        PlayGame.objects.filter(state="done", changed__lt=now - RETAIN).delete()
+        if not online(host, now):
+            host.checking_id = None
+    else:
+        expire(host, now)
     host.worker, host.heartbeat = worker, now
     task = data.get("task")
     job = None
@@ -544,6 +682,7 @@ def poll(request):
             if game and task.get("id") == game.sandbox_id:
                 if isinstance(result, dict):
                     accept_result(game, result, now)
+                    wake_player()
                 elif isinstance(data.get("progress"), dict):
                     info = play_report(data["progress"])
                     if game.state != "thinking" or info != game.live:
@@ -551,25 +690,27 @@ def poll(request):
                             game.changed = now
                         game.state, game.live = "thinking", info
                         game.save(update_fields=["changed", "state", "live"])
-    promote(host, now)
+                        wake_player()
+    if not empty:
+        promote(host, now)
     if (
-        not task
+        (not task or isinstance(data.get("result"), dict))
         and data.get("ready") is True
         and not settings.QUEUE_DRAIN_FILE.is_file()
-        and not seated().filter(state="thinking").exists()
+        and (empty or not seated().filter(state="thinking").exists())
     ):
         host.checking_id = None
-        job = dispatch(host, now)
+        job = dispatch(host, now, empty=empty)
     host.save()
-    return JsonResponse(
-        {
-            "keep": [
-                game.sandbox_id
-                for game in seated().filter(editing=False).exclude(state="finished").only("id", "revision")
-            ],
-            "job": job,
-        }
-    )
+    return {
+        "keep": []
+        if empty
+        else [
+            game.sandbox_id
+            for game in seated().filter(editing=False).exclude(state="finished").only("id", "revision")
+        ],
+        "job": job,
+    }
 
 
 @worker_only
@@ -580,11 +721,11 @@ def package(request, version):
         return HttpResponse(status=409)
     if version != host.checking_id and not live().filter(version_id=version, state="loading").exists():
         return HttpResponse(status=403)
-    release = active_versions().filter(pk=version).first()
+    release = active_versions().filter(pk=version).only("package").first()
     if not release:
         return HttpResponse(status=409)
     try:
         source = release.package.open()
     except (OSError, ValueError):
         return HttpResponse(status=503)
-    return FileResponse(source, as_attachment=True, filename="engine.tar.gz")
+    return package_response(source)

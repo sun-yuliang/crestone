@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block extra_head %}<script src="{% asset 'similarity.js' %}" defer></script>{% endblock %}
 {% block title %}{% t "引擎查重" "Engine similarity" %}{% endblock %}
 {% block content %}
 <div class="page comparison">
@@ -34,66 +35,7 @@
       <span class="risk-key severe">{% if en %}High similarity above {{ high_percent }}%{% else %}超过 {{ high_percent }}% 高度相似{% endif %}</span>
     </p>
   </div>
-  <div id="comparison-results"{% if checking %} data-pending{% endif %} aria-live="polite">
-  {% if checking %}<p class="waiting">{% t "正在补算相似度，完成后自动更新。" "Comparisons are in progress. Results will refresh automatically." %}</p>{% endif %}
-  {% if rows %}
-  <div class="card comparison-table">
-    <table aria-label="{% t '相似度结果' 'Similarity results' %}">
-      <thead><tr>
-        <th scope="col">{% t "参赛引擎" "Active engine" %}</th>
-        <th scope="col">{% t "与它最相似的引擎" "Closest matches" %} <small>{% t "按相似度从高到低" "Highest similarity first" %}</small></th>
-      </tr></thead>
-      <tbody>
-      {% for v in rows %}
-        <tr>
-          <th scope="row">
-            <div class="comparison-subject">
-              <span class="compact-hint">{% t "参赛引擎" "Active engine" %}</span>
-              {% include "similarity_version.html" %}
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
-            </div>
-          </th>
-          <td>
-            {% if v.matches %}
-              <ol class="comparison-matches">
-                {% for m in v.matches %}
-                  <li class="comparison-match{% if m.review %} high-similarity{% endif %}{% if m.high %} severe{% endif %}">
-                    <span class="match-rank" aria-hidden="true">{{ forloop.counter }}</span>
-                    {% if m.peer.version_id %}
-                      {% include "similarity_version.html" with v=m.peer.version %}
-                    {% else %}
-                      <div class="comparison-version reference">
-                        <span class="name truncate" title="{{ m.peer.reference }}">{{ m.peer.reference }}</span>
-                        <small class="truncate" title="{{ m.peer.label }}">{% t "开源参考" "Reference" %} · {{ m.peer.label }}</small>
-                      </div>
-                    {% endif %}
-                    <button class="score-open" type="button" aria-haspopup="dialog" aria-label="{{ v.engine.name }} / {% firstof m.peer.reference m.peer.version.engine.name %} · {{ m.score|floatformat:1 }}% · {% t '查看检测依据' 'Show evidence' %}">
-                      <strong>{{ m.score|floatformat:1 }}%</strong>
-                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-                      {% if component == "score" %}
-                        <small>{% if m.leading == "code" %}{% t "代码" "Code" %}{% elif m.leading == "weights" %}{% t "权重" "Weights" %}{% else %}{% t "两项" "Both" %}{% endif %}</small>
-                      {% elif m.review %}<small>{% t "需复核" "Review" %}</small>{% endif %}
-                    </button>
-                    <template>{% include "similarity_evidence.html" %}</template>
-                  </li>
-                {% endfor %}
-              </ol>
-            {% else %}
-              <span class="subtle">
-                {% if v.pending %}{% t "正在查重…" "Checking…" %}{% elif v.scan_state == "failed" %}{% t "检测失败" "Scan failed" %}{% elif v.scan_state == "empty" %}{% t "证据不足" "Insufficient evidence" %}{% else %}{% t "暂无可比版本" "No comparable versions" %}{% endif %}
-              </span>
-            {% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% include "pages.html" with pages=rows %}
-  {% else %}
-  <div class="card empty">{% if query %}{% t "没找到匹配的当前版本。" "No matching active releases." %}{% else %}{% t "还没有通过验证的版本。" "No verified versions yet." %}{% endif %}</div>
-  {% endif %}
-  </div>
+  {% include "comparisons.html" %}
   <details class="method">
     <summary>{% t "相似度怎么算？" "How is similarity measured?" %}</summary>
     <p>{% t "平台把每个参赛引擎的当前版本与其他作者的当前版本、历史版本和开源引擎进行比较。每个对比引擎只显示最相似的版本，最多列出 3 个引擎。整张表按每行的最高分排序。" "Each active release is compared with other authors’ current and past releases and open-source engines. We show up to three matches, keeping only the closest version of each engine. Rows are sorted by their highest score." %}</p>

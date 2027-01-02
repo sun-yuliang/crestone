@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{% t "人机对战" "Play an engine" %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="/static/play.css?v=8">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% asset 'play.css' %}">{% endblock %}
 {% block content %}
 {% t "自评" "Win%" as rate_label %}
 <div class="replay practice" data-state="setup" data-tab="{{ tab }}">
@@ -84,8 +84,8 @@
       </div>
     </form>
   </dialog>
-  <script src="/static/board.js?v=1" defer></script>
-  <script src="/static/voices.js?v=4" defer></script>
-  <script src="/static/play.js?v=10" defer></script>
+  <script src="{% asset 'board.js' %}" defer></script>
+  <script src="{% asset 'voices.js' %}" defer></script>
+  <script src="{% asset 'play.js' %}" defer></script>
 </div>
 {% endblock %}

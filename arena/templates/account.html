@@ -3,7 +3,7 @@
 {% block projects %}{% include "project_picker.html" with destination="/" %}{% endblock %}
 {% block content %}
 <section class="auth card panel">
-  <img width="42" height="42" src="/static/mark.svg?v=4" alt="">
+  <img width="42" height="42" src="{% asset 'mark.svg' %}" alt="">
   {% if target|slice:":6" == "/play/" %}
   <h1>{% t "登录后挑战引擎" "Sign in to play" %}</h1>
   <p>{% t "每个账号可以占用一个席位或排队位置。登录后会回到人机对战页。" "Each account can hold one seat or one place in line. You’ll return to the game after signing in." %}</p>

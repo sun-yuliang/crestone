@@ -34,9 +34,9 @@
   </template>
 </section>
 {{ broadcast|json_script:"initial-broadcast" }}
-<script defer src="/static/board.js?v=1"></script>
-<script defer src="/static/voices.js?v=4"></script>
-<script defer src="/static/broadcast.js?v=12"></script>
+<script defer src="{% asset 'board.js' %}"></script>
+<script defer src="{% asset 'voices.js' %}"></script>
+<script defer src="{% asset 'broadcast.js' %}"></script>
 {% else %}
 <div class="section-title">
   <h1>{% project_name project.key %}</h1>
@@ -51,6 +51,6 @@
       <input type="search" id="ladder-search" aria-controls="ranking" aria-label="{% t '搜索引擎或作者' 'Search engines or authors' %}" placeholder="{% t '搜索引擎或作者' 'Engine or author' %}">
     </label>
   </div>
-  <div id="standing-results">{% include "standings.html" with ranked=True %}</div>
+  <div id="standing-results" data-revision="{{ score_revision }}" data-key="{{ ranking_key }}">{{ ranking }}</div>
 </section>
 {% endblock %}

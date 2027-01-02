@@ -6,7 +6,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection, transaction
-from django.db.models import Count, Exists, OuterRef, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.utils import timezone
 
 from worker.gomoku import LIMIT, SIZE, Fault, opening_board, place
@@ -88,10 +88,15 @@ def claim(slot, *, resume=False, project=GOMOKU):
         # Also clean up assignments left by workers from before this policy.
         stale = waiting.filter(first__engine__project=project).exclude(first_id__in=active, second_id__in=active)
         retire(stale)
-    job = waiting.select_for_update().filter(slot=slot).first()
+    job = (
+        waiting.select_for_update(of=("self",))
+        .filter(slot=slot)
+        .annotate(project_key=F("first__engine__project"))
+        .first()
+    )
     now = timezone.now()
     if job:
-        if job.first.engine.project != project:
+        if job.project_key != project:
             return
         if job.lease and job.expires and job.expires > now and not resume:
             return
@@ -387,7 +392,7 @@ def settle(pk, lease, data, *, activated=None):
             return 400
         if reports := validated_reports(data.get("reports"), record):
             record["reports"] = reports
-        previous = job.game_set.first()
+        previous = job.game_set.defer("record").first()
         if black != (previous.white_id if previous else job.first_id):
             return 409
         white = job.first_id if black == job.second_id else job.second_id

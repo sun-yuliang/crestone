@@ -6,7 +6,6 @@ import multiprocessing
 import os
 import shutil
 import signal
-import ssl
 import subprocess
 import sys
 import tempfile
@@ -15,13 +14,13 @@ from functools import partial
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 from . import practice
 from .cache import RESERVE, EngineCache
 from .gomoku import SAMPLE_OPENING, Fault, play, validate
 from .observe import Cancelled, SlotSignals, capabilities, check_leases
 from .sandbox import groups, sandbox
+from .transport import request
 from .unpack import MAX_UPLOAD
 
 logger = logging.getLogger(__name__)
@@ -43,23 +42,6 @@ class GamePacer:
                 time.sleep(remaining)
         # Idle or slow games never earn a burst of extra starts.
         self.next_start = time.monotonic() + MIN_GAME_INTERVAL
-
-
-class NoRedirect(HTTPRedirectHandler):
-    # A queue credential must never follow even a same-site redirect.
-    def redirect_request(self, *args):
-        return None
-
-
-def request(path, data=None, lease="", *, timeout=60):
-    headers = {"Authorization": "Bearer " + os.environ["WORKER_TOKEN"], "X-Lease": lease}
-    address = os.environ["QUEUE_URL"]
-    if not address.startswith("https://"):
-        raise RuntimeError("HTTPS required")
-    body = None if data is None else json.dumps(data).encode()
-    context = ssl.create_default_context(cafile=os.getenv("QUEUE_CA"))
-    opener = build_opener(NoRedirect, HTTPSHandler(context=context))
-    return opener.open(Request(address + path, body, headers), timeout=timeout)
 
 
 def fetch(job, version, folder, cache):
@@ -122,7 +104,7 @@ def execute(job, cache, parent, pacer, signals=None):
                             validate(player, True, opening=SAMPLE_OPENING)
                         else:
                             validate(player, stage == "TURN")
-                result = {"status": "passed", "fingerprint": digest, "sketch": []}
+                result = {"status": "passed", "fingerprint": digest}
                 try:
                     result["play_check"] = practice.compatibility(folder, parent)
                 except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
@@ -185,6 +167,7 @@ def slot_loop(slot, parent, cache, signals=None, runtime=None, listeners=()):
     job = None
     completed = 0
     pacer = GamePacer()
+    idle = 2
     while True:
         memory = int(Path("/proc/meminfo").read_text().split("MemAvailable:")[1].split()[0])
         needed = (2 if slot else 1) * (1 << 20) + (256 << 10)
@@ -201,11 +184,14 @@ def slot_loop(slot, parent, cache, signals=None, runtime=None, listeners=()):
                     job = json.load(response)
             if job is None:
                 if signals:
-                    signals.wait(None, 2)
+                    # Published releases wake all idle slots immediately. Keep a
+                    # bounded fallback for new openings and lost hints.
+                    idle = 2 if signals.wait(None, idle) else min(12, idle * 2)
                 else:
                     time.sleep(2)
                 continue
             resume = False
+            idle = 2
         try:
             if signals:
                 signals.lease.value = job["lease"].encode("ascii")

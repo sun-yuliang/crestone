@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends frame %}
 {% block title %}{% if no_release %}{% t "我的战绩" "My results" %}{% elif selected %}{{ selected.name }} · {% t "战绩" "Results" %}{% else %}{% t "全部对局" "All games" %}{% endif %}{% endblock %}
 {% block content %}
 <div class="page games">
@@ -96,5 +96,5 @@
     {% if selected %}</details>{% endif %}
   {% endif %}
 </div>
-<script src="/static/results.js?v=7" defer></script>
+<script src="{% asset 'results.js' %}" defer></script>
 {% endblock %}
