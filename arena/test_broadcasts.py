@@ -177,6 +177,34 @@ class BroadcastTests(TestCase):
         activate("A")
         self.assertEqual(self.feed(mine=1)["games"], [])
 
+    def test_poll_skips_unchanged_results_and_only_advances_after_a_pair(self):
+        urls = ("/?standings=1", f"/games/?engine={self.a.engine_id}")
+
+        def poll(path, revision="-"):
+            return self.client.get(path, headers={"X-Ladder-Revision": revision})
+
+        first = poll(urls[0])
+        self.assertEqual(first.status_code, 200)
+        revision = first["X-Ladder-Revision"]
+        self.finish(claim(1), self.a, 2000)
+        for url in urls:
+            with self.assertNumQueries(1):
+                unchanged = poll(url, revision)
+            self.assertEqual(unchanged.status_code, 204)
+            self.assertEqual(unchanged.content, b"")
+            self.assertIn("no-store", unchanged["Cache-Control"])
+        self.finish(claim(1), self.b, 2200)
+        for url in urls:
+            updated = poll(url, revision)
+            self.assertEqual(updated.status_code, 200)
+            current = updated["X-Ladder-Revision"]
+            self.assertNotEqual(current, revision)
+            self.assertEqual(poll(url, current).status_code, 204)
+            self.assertEqual(poll(url).status_code, 200)
+            self.assertEqual(self.client.get(url).status_code, 200)
+        activate("A")
+        self.assertNotEqual(poll(urls[0], current)["X-Ladder-Revision"], current)
+
     def test_standings_refresh_is_independent_of_games(self):
         with patch("arena.views.recent_games") as games:
             page = self.client.get("/?standings=1")

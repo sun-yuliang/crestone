@@ -166,6 +166,28 @@ function refreshTable(table, next) {
   for (const row of rows.values()) row.remove();
 }
 
+// Check settled scores cheaply. Periodically refresh metadata outside the scoring transaction.
+function watchScores(refresh) {
+  let busy = false, revision = "-", updated = 0;
+  async function check(force = false) {
+    if (document.hidden || busy) return;
+    busy = true;
+    try {
+      const previous = force || performance.now() - updated >= 30000 ? "-" : revision;
+      const next = await refresh({"X-Ladder-Revision": previous});
+      if (next) {
+        revision = next;
+        updated = performance.now();
+      }
+    } finally {
+      busy = false;
+    }
+  }
+  setInterval(check, 2000);
+  document.addEventListener("visibilitychange", () => check(true));
+  window.addEventListener("pageshow", event => { if (event.persisted) check(true); });
+}
+
 // Filter the fully loaded ladder without renumbering the standings.
 const search = document.querySelector("#ladder-search");
 if (search) {
@@ -188,15 +210,12 @@ if (search) {
   window.addEventListener("pageshow", filterLadder);
   filterLadder();
 
-  let refreshing = false;
-  async function refreshStandings() {
-    if (refreshing || document.hidden) return;
-    refreshing = true;
+  watchScores(async headers => {
     try {
       const response = await fetch(document.querySelector("#standings").dataset.url, {
-        signal: AbortSignal.timeout(10000)
+        headers, signal: AbortSignal.timeout(10000)
       });
-      if (!response.ok) return;
+      if (!response.ok || response.status === 204) return;
       const doc = new DOMParser().parseFromString(await response.text(), "text/html");
       const ranking = doc.querySelector("#ranking");
       if (!ranking || document.hidden) return;
@@ -207,13 +226,11 @@ if (search) {
         refreshTable(results.querySelector("#ranking"), ranking);
       }
       filterLadder();
+      return response.headers.get("X-Ladder-Revision");
     } catch {
       // Keep the last successful snapshot until the next poll.
-    } finally {
-      refreshing = false;
     }
-  }
-  setInterval(refreshStandings, 30000);
+  });
 }
 
 function setupMoveNumbers() {

@@ -163,7 +163,8 @@ function refreshResults(next) {
   }
 }
 
-async function updateResults(url, {restoring = false, refresh = false} = {}) {
+async function updateResults(url, {restoring = false, headers} = {}) {
+  const refresh = Boolean(headers);
   const switching = !restoring && !refresh && !url.hash &&
     (url.searchParams.has("q") || url.searchParams.has("engine"));
   const current = results.querySelector("#history");
@@ -179,7 +180,8 @@ async function updateResults(url, {restoring = false, refresh = false} = {}) {
   }
   try {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15000)]);
-    const response = await fetch(url, {signal, mode: "same-origin"});
+    const response = await fetch(url, {signal, headers, mode: "same-origin"});
+    if (refresh && response.status === 204) return;
     if (!response.ok) throw new Error("Game results unavailable");
     const doc = new DOMParser().parseFromString(await response.text(), "text/html");
     if (signal.aborted) return;
@@ -190,13 +192,17 @@ async function updateResults(url, {restoring = false, refresh = false} = {}) {
       next.querySelector("#history input[name=engine]")?.value;
     if (refresh) {
       if (document.hidden) return;
-      if (same) return refreshResults(next);
+      const revision = response.headers.get("X-Ladder-Revision");
+      if (same) {
+        refreshResults(next);
+        return revision;
+      }
       // A first approved release can turn the empty page into a player view.
       next.querySelector("[name=q]").value = results.querySelector("[name=q]").value;
       document.title = doc.title;
       results.replaceChildren(...next.childNodes);
       setupResults();
-      return;
+      return revision;
     }
     const y = scrollY;
     const focus = document.activeElement;
@@ -279,6 +285,6 @@ window.addEventListener("popstate", () => {
 window.addEventListener("pagehide", () => pending?.abort());
 window.addEventListener("pageshow", restorePosition);
 
-setInterval(() => {
-  if (!document.hidden && !pending) updateResults(new URL(displayed), {refresh: true});
-}, 30000);
+watchScores(headers => {
+  if (!pending) return updateResults(new URL(displayed), {headers});
+});
