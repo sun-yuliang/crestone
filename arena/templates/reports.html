@@ -1,0 +1,25 @@
+  <div {% if pending or waiting_agent %}data-pending{% endif %} id="reports">
+    {% if paired %}<p class="win" role="status"><strong>{{ paired.name }}</strong> {% t "已授权。以后在这台设备上可自动提交。" "is paired. Future submissions from this device are automatic." %} <a href="/profile/?project={{ project.key }}#devices">{% t "管理设备" "Manage devices" %} →</a></p>
+    {% elif denied %}<p role="status">{% t "已拒绝授权。" "Access declined." %}</p>{% endif %}
+    {% if versions %}<div class="report-range">{% if en %}{{ versions.start_index }}–{{ versions.end_index }} of {{ versions.paginator.count }} submissions{% else %}第 {{ versions.start_index }}–{{ versions.end_index }} 条，共 {{ versions.paginator.count }} 条{% endif %}</div>{% endif %}
+    {% include "submission_pages.html" %}
+    {% for v in versions %}
+      <div class="card submission">
+        <div><strong>{{ v.engine.name }}</strong> {% if v.label and not v.engine.is_official %}<small>{{ v.label }}</small>{% endif %}
+          {% if not v.engine.is_official %}<time data-year datetime="{{ v.created|date:'c' }}">{{ v.created|date:"Y-m-d H:i" }}</time>{% endif %}
+          {% if v.device %}<small class="device-source">{{ v.device.name }}</small>{% endif %}
+          {% if v.engine.active_id == v.pk %}
+            <small class="practice-check">
+              {% if v.playable %}<a href="{% url 'play' %}?engine={{ v.engine_id }}">{% t "支持人机对战" "Play against this engine" %} ↗</a>
+              {% elif v.play_check %}{% t "人机未通过" "Practice unavailable" %} · BEGIN {% ending v.play_check.BEGIN %} / TURN {% ending v.play_check.TURN %}
+              {% else %}{% t "人机待检测" "Practice check pending" %}{% endif %}
+            </small>
+          {% endif %}
+        </div>
+        {% if v.engine.active_id == v.pk %}<a class="win" href="{% url 'games' %}?project={{ project.key }}&amp;engine={{ v.engine_id }}">{% t "测试通过 · 参赛中" "Passed · Active" %} ↗</a>
+        {% else %}<span class="{% if v.status == 'pending' %}waiting{% elif v.status != 'passed' %}loss{% endif %}">{% if v.stage %}{{ v.stage }} · {% endif %}{% report v.status %}</span>{% endif %}
+        <a href="{% url 'download' v.id %}">{% t "下载" "Download" %} ↓</a>
+      </div>
+    {% empty %}<div class="card empty">{% t "提交引擎后，你可以在这里查看测试结果。" "Your test results will appear here after you submit an engine." %}</div>{% endfor %}
+    {% include "submission_pages.html" %}
+  </div>

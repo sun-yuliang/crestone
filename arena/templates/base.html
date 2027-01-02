@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}{% t "对战平台" "Arena" %}{% endblock %} · Crestone</title>
-  <script src="/static/theme.js"></script>
-  <link rel="icon" href="/static/mark.svg?v=4" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/base.css?v=1">
-  <link rel="stylesheet" href="/static/site.css?v=91">
-  <script src="/static/site.js?v=36" defer></script>
+  <script src="{% asset 'theme.js' %}"></script>
+  <link rel="icon" href="{% asset 'mark.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% asset 'base.css' %}">
+  <link rel="stylesheet" href="{% asset 'site.css' %}">
+  <script src="{% asset 'site.js' %}" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body{% if user.is_authenticated %} data-presence="{% url 'presence' %}?project={{ project.key }}" data-csrf="{{ csrf_token }}"{% endif %}>
@@ -20,7 +20,7 @@
 {% endwith %}
 <header>
   <div class="wrap bar">
-    <a href="/" class="brand" aria-label="Crestone"><img width="32" height="32" src="/static/mark.svg?v=4" alt=""><span>Crestone</span></a>
+    <a href="/" class="brand" aria-label="Crestone"><img width="32" height="32" src="{% asset 'mark.svg' %}" alt=""><span>Crestone</span></a>
     {% block projects %}{% include "project_picker.html" %}{% endblock %}
     <nav class="primary-nav" aria-label="{% t '主导航' 'Main navigation' %}">
       <a href="/?project={{ project.key }}" {% if request.path == '/' or request.resolver_match.url_name == 'author' %}aria-current="page"{% endif %}>
@@ -84,7 +84,7 @@
 <main class="wrap">{% block content %}{% endblock %}</main>
 <footer>
   <div class="wrap foot">
-    <span class="identity"><img width="22" height="22" src="/static/mark.svg?v=4" alt=""><b>Crestone</b> <span>{% t "AI 引擎竞技场" "AI Engine Arena" %}</span></span>
+    <span class="identity"><img width="22" height="22" src="{% asset 'mark.svg' %}" alt=""><b>Crestone</b> <span>{% t "AI 引擎竞技场" "AI Engine Arena" %}</span></span>
     <div class="row">
       <a href="/guide/?project={{ project.key }}">{% t "提交引擎" "Submit an engine" %}</a>
       <a href="/rules/?project={{ project.key }}">{% t "比赛规则" "Rules" %}</a>

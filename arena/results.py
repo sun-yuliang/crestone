@@ -56,6 +56,18 @@ def ranked_engines(project):
     return Engine.objects.filter(project=project.key, active__isnull=False).order_by(*LADDER_ORDER)
 
 
+def roster(engines):
+    """Load both directions of the current release link in one query."""
+    rows = list(engines.select_related("active", "owner__github").defer("active__sketch"))
+    for engine in rows:
+        engine.active.engine = engine
+    return rows
+
+
+def content_tag(*parts):
+    return hashlib.blake2s(repr(parts).encode(), digest_size=16).hexdigest()
+
+
 def poll_results(view):
     """Skip rendering for unchanged background polls. Navigation always uses the full view."""
 
@@ -67,7 +79,7 @@ def poll_results(view):
         # Read before rendering so a concurrent commit can only cause an extra refresh.
         project = selected_project(request)
         rows = ranked_engines(project).order_by("pk").values_list("pk", "active_id", "rating", *RESULT_FIELDS)
-        revision = hashlib.blake2s(repr((project.key, list(rows))).encode(), digest_size=16).hexdigest()
+        revision = content_tag(project.key, list(rows))
         if previous == revision:
             return HttpResponse(status=204)
         response = view(request)
@@ -163,7 +175,7 @@ def opponent_records(project, selected, matches, current):
         start = max(0, min(index - NEARBY_OPPONENTS // 2, len(ids) - NEARBY_OPPONENTS - 1))
         ranks = {pk: i for i, pk in enumerate(ids[start : start + NEARBY_OPPONENTS + 1], start + 1)}
         rank = ranks.pop(selected.pk)
-        window = list(ladder.filter(pk__in=ranks).select_related("active", "owner__github").defer("active__sketch"))
+        window = roster(ladder.filter(pk__in=ranks))
         opponents = [e.active_id for e in window]
         records = records.filter(Q(black_id__in=opponents) | Q(white_id__in=opponents), job__opening__isnull=False)
     totals = {row["rival"]: Version(**{k: row[k] for k in RESULT_FIELDS}) for row in records}
@@ -220,6 +232,7 @@ def games(request):
     selected = None
     matches = history(project)
     context = {
+        "frame": "fragment.html" if "X-Ladder-Revision" in request.headers else "base.html",
         "project": project,
         "query": query,
         "roster": engines.order_by("name").values_list("name", flat=True),

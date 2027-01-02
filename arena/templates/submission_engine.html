@@ -1,0 +1,2 @@
+      <input type="hidden" name="engine" id="engine" value="{{ engine.pk|default_if_none:'' }}"
+             data-pending="{{ pending|yesno:'1,0' }}" data-until="{{ available_at|date:'c' }}">

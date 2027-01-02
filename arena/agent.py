@@ -235,7 +235,7 @@ def submissions(request, pk=None):
     if request.method == "GET":
         if pk is None:
             return JsonResponse(access(device))
-        version = device.submissions.select_related("engine").filter(pk=pk).first()
+        version = device.submissions.select_related("engine").defer("sketch").filter(pk=pk).first()
         if not version:
             return error("not_found", "No such submission.", 404)
         return JsonResponse(describe(version))

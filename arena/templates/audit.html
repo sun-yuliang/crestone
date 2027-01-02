@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{% t "运营审计" "Activity audit" %}{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="/static/audit.css?v=1">
-  <script src="/static/audit.js?v=1" defer></script>
+  <link rel="stylesheet" href="{% asset 'audit.css' %}">
+  <script src="{% asset 'audit.js' %}" defer></script>
 {% endblock %}
 {% block content %}
 {% include "admin_nav.html" %}

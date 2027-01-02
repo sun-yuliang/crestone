@@ -11,6 +11,28 @@ from .sandbox import Brain
 
 
 class PracticeTests(TestCase):
+    def test_repeated_stop_requests_do_not_restart_the_pool_during_cleanup(self):
+        with (
+            patch.object(practice.os, "sched_setaffinity", create=True),
+            patch.object(practice.signal, "signal") as handler,
+            patch.object(practice, "pool_group"),
+            patch.object(practice.time, "sleep") as sleep,
+            patch.object(practice, "serve") as serve,
+            self.assertLogs(practice.logger, level="ERROR"),
+        ):
+
+            def interrupted(group, request, package, stopping):
+                stop = handler.call_args.args[1]
+                stop()
+                stop()
+                self.assertTrue(stopping())
+                raise OSError("Interrupted sandbox cleanup")
+
+            serve.side_effect = interrupted
+            practice.run(0, None, None, None)
+            serve.assert_called_once()
+            sleep.assert_not_called()
+
     def test_short_transport_outage_retries_the_same_delivery(self):
         body = {"task": {"ticket": 8}, "result": {"point": [3, 5], "ms": 210}}
         request = Mock(side_effect=[TimeoutError(), BytesIO(b'{"keep": [], "job": null}')])

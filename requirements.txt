@@ -1,5 +1,5 @@
 Django>=5.2.20,<5.3
-psycopg[binary]>=3.2,<4
+psycopg[binary]>=3.2.4,<4
 gunicorn>=23,<27
 iced-x86>=1.21,<2
 lz4>=4.4,<5

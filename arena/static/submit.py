@@ -13,7 +13,7 @@ import sys
 import tarfile
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
@@ -92,15 +92,20 @@ def write_archive(stage, paths, output):
         raise SystemExit("Package exceeds 256 MiB.")
 
 
-def package(path):
-    if (
-        path.is_symlink()
-        or not path.is_file()
-        or not path.name.endswith(".tar.gz")
-        or not 0 < path.stat().st_size <= MAX_SIZE
-    ):
-        raise SystemExit("Expected a regular .tar.gz file up to 256 MiB.")
-    return path.read_bytes()
+def multipart(source, original, prefix, suffix):
+    """Keep the exact Content-Length and never send a changed file's closing boundary."""
+    yield prefix
+    remaining = original.st_size
+    while remaining:
+        block = source.read(min(remaining, 256 << 10))
+        if not block:
+            raise OSError("Truncated package")
+        remaining -= len(block)
+        yield block
+    current = os.fstat(source.fileno())
+    if current.st_size != original.st_size or current.st_mtime_ns != original.st_mtime_ns:
+        raise OSError("Package changed during upload")
+    yield suffix
 
 
 def device_details():
@@ -240,21 +245,31 @@ def submit(site, path):
     connection = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     port = url.port if url.port is not None else connection.default_port
     origin = f"{url.scheme}://{url.hostname}:{port}"
-    data = package(path)
+    if path.is_symlink() or not path.is_file() or not path.name.endswith(".tar.gz"):
+        raise SystemExit("Expected a regular .tar.gz file up to 256 MiB.")
+    with path.open("rb") as source, closing(connection(url.hostname, port, timeout=90)) as conn:
+        original = os.fstat(source.fileno())
+        if not stat.S_ISREG(original.st_mode) or not 0 < original.st_size <= MAX_SIZE:
+            raise SystemExit("Expected a regular .tar.gz file up to 256 MiB.")
+        return transfer(site, origin, conn, source, original)
+
+
+def transfer(site, origin, conn, source, original):
     store = DeviceStore(origin)
     secret = None
 
-    def request(endpoint=API, data=None, content_type="application/x-www-form-urlencoded"):
+    def request(endpoint=API, data=None, content_type="application/x-www-form-urlencoded", length=None):
         headers = {"Accept": "application/json", "Content-Type": content_type}
-        if isinstance(data, tuple):
-            headers["Content-Length"] = str(sum(map(len, data)))
+        if length is not None:
+            headers["Content-Length"] = str(length)
         if secret and endpoint.startswith(API):
             headers["Authorization"] = "Device " + secret
-        conn = connection(url.hostname, port, timeout=90)
         try:
             conn.request("GET" if data is None else "POST", endpoint, data, headers)
-            response = conn.getresponse()
-            payload = response.read(65536)
+            with conn.getresponse() as response:
+                payload = response.read(65537)
+                if len(payload) > 65536 or not response.isclosed():
+                    raise ValueError("Unexpected response length")
             if response.status in (200, 201, 202):
                 return json.loads(payload)
             if response.status == 401:
@@ -264,8 +279,9 @@ def submit(site, path):
             if response.status in (400, 403, 409):
                 raise SystemExit(json.loads(payload)["message"])
             raise SystemExit(f"HTTP {response.status}. No redirects or automatic re-upload.")
-        finally:
+        except (OSError, http.client.HTTPException, ValueError):
             conn.close()
+            raise
 
     def info(endpoint=API):
         for attempt in range(4):
@@ -312,12 +328,14 @@ def submit(site, path):
         f'--{boundary}\r\nContent-Disposition: form-data; name="package"; filename="engine.tar.gz"\r\n'
         "Content-Type: application/gzip\r\n\r\n"
     ).encode()
-    body = (prefix, data, f"\r\n--{boundary}--\r\n".encode())
+    suffix = f"\r\n--{boundary}--\r\n".encode()
+    body = multipart(source, original, prefix, suffix)
     try:
-        current = request(API, body, "multipart/form-data; boundary=" + boundary)
+        current = request(
+            API, body, "multipart/form-data; boundary=" + boundary, len(prefix) + original.st_size + len(suffix)
+        )
     except (OSError, http.client.HTTPException, ValueError):
         raise SystemExit("Upload uncertain. Check the engine page before sending again.") from None
-    del body, data
     print("Queued", current["id"], flush=True)
     submission = API + str(int(current["id"])) + "/"
     while True:

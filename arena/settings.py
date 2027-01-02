@@ -58,7 +58,12 @@ DATABASES = {
             "OPTIONS": {"transaction_mode": "IMMEDIATE"},
         }
         if DEBUG
-        else {"ENGINE": "django.db.backends.postgresql", "NAME": os.environ["PGDATABASE"]}
+        else {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ["PGDATABASE"],
+            "CONN_MAX_AGE": 60,
+            "CONN_HEALTH_CHECKS": True,
+        }
     )
 }
 TIME_ZONE = "UTC"

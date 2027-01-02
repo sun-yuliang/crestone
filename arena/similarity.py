@@ -219,6 +219,7 @@ def results(project, query, page=None, component="score"):
         )
         .defer("first__features", "second__features", "first__version__sketch", "second__version__sketch")
     )
+    remaining = len(selected)
     for pair in pairs.order_by(f"-{component}", "-id").iterator(chunk_size=64):
         for subject, peer in ((pair.first, pair.second), (pair.second, pair.first)):
             v = selected.get(subject.pk)
@@ -229,6 +230,11 @@ def results(project, query, page=None, component="score"):
                 continue
             seen.add((subject.pk, engine))
             v.matches.append(match(peer, pair, component))
+            if len(v.matches) == LIMIT:
+                remaining -= 1
+        # No later row can displace a match in a full, score-ordered list.
+        if remaining == 0:
+            break
 
     # An abstention is different from a profile with no candidate in the index.
     missing = {pk for pk, v in selected.items() if not v.matches}

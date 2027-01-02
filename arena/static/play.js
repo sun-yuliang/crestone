@@ -51,6 +51,7 @@
   const finishedSetup = () => setupWon || setup.length === 225;
   let timer, sequence = 0, bubbleTimer, heldSpeech = "", shownSpeech = "", lastLog = "";
   const active = () => game && game.state !== "done";
+  const positionKey = () => game?.id + ":" + game?.revision + ":" + game?.scope;
   const interrupted = () => ["memory", "crash", "protocol", "illegal", "busy", "unavailable", "offline"].includes(game?.reason);
   const canMove = () => !locked && !disconnected && (settingUp() ? !finishedSetup() :
     ["human", "paused"].includes(game.state) && !game.reason);
@@ -207,7 +208,7 @@
     while (ply > 0 && reports[ply]?.winrate == null) ply -= 2;
     voices.rate(side, ply);
     const said = reports[last]?.say;
-    const key = game.id + ":" + game.revision + "/" + last;
+    const key = positionKey() + "/" + last;
     if (said && shownSpeech !== key) {
       shownSpeech = key;
       if (!heldSpeech) {
@@ -240,7 +241,7 @@
 
   function draw() {
     const moves = currentMoves(), count = moves.length;
-    const position = game?.id + ":" + game?.revision;
+    const position = positionKey();
     const key = position + "/" + count;
     if (key === lastLog) return;
     if (lastLog.split("/")[0] !== position) {
@@ -248,12 +249,21 @@
       heldSpeech = "";
       shownSpeech = game?.revision && game.state === "human" ? position + "/" + (Object.keys(game.reports).at(-1) || 0) : "";
     }
+    // Keep the existing SVG stones and log rows on an append-only update.
+    const append = !settingUp() && lastLog.split("/")[0] === position && count > board.count;
+    const start = append ? board.count : 0;
     lastLog = key;
-    board.reset(moves.map(([x, y]) => [x, y]));
+    if (append) {
+      board.points.push(...moves.slice(start).map(([x, y]) => [x, y]));
+      log.lastElementChild?.removeAttribute("aria-current");
+    } else {
+      board.reset(moves.map(([x, y]) => [x, y]));
+      log.replaceChildren();
+    }
     board.show(count, settingUp() || game.reason === "five", title());
     setupWon = settingUp() && board.lines.childElementCount > 0;
-    log.replaceChildren();
-    for (const [i, point] of moves.entries()) {
+    for (let i = start; i < count; i++) {
+      const point = moves[i];
       const [x, y, ms] = point;
       const label = document.createElementNS(svg.namespaceURI, "text");
       label.setAttribute("class", "move-number");
@@ -301,6 +311,16 @@
     timer = setTimeout(() => send(action), delay);
   }
 
+  function mergeDelta(data) {
+    if (data.since == null) return data;
+    if (!game || game.moves.length !== data.since) throw new Error("Missing position");
+    const reports = {...game.reports};
+    // The previous live annotation is provisional, even if the move never arrives.
+    delete reports[data.since + 1];
+    Object.assign(reports, data.reports);
+    return {...game, ...data, moves: game.moves.concat(data.moves), reports};
+  }
+
   async function send(action, fields = {}) {
     const seq = ++sequence;
     clearTimeout(timer);
@@ -315,15 +335,21 @@
     const timeout = setTimeout(() => controller.abort(), 5000);
     pending = true;
     try {
+      const delta = (action === "state" || action === "move") && game?.scope && !disconnected
+        ? {since: game.moves.length, scope: game.scope, stamp: read ? game.stamp : undefined} : {};
+      if (read && delta.stamp && !document.hidden && !game.ahead &&
+          ["queued", "loading", "thinking"].includes(game.state)) delta.wait = true;
       const response = await fetch(form.action, {
         method: "POST", headers: {"X-CSRFToken": csrf, "Content-Type": "application/json"},
         body: JSON.stringify({action, tab: root.dataset.tab, hidden: document.hidden,
-          id: game?.id, revision: game?.revision, ...fields}), signal: controller.signal,
+          id: game?.id, revision: game?.revision, ...delta, ...fields}), signal: controller.signal,
       });
       if (seq !== sequence) return;
       if (response.status >= 500 && response.status !== 503) throw new Error();
-      const data = response.status === 403 ? {error: "session"} : await response.json();
+      const reply = response.status === 403 ? {error: "session"} :
+        response.status === 204 ? null : await response.json();
       if (seq !== sequence) return;
+      const data = reply ? mergeDelta(reply) : {};
       disconnected = false;
       locked = data.error === "session";
       get("#play-login").hidden = !locked;
@@ -340,12 +366,14 @@
         render();
         notify(outcomes[data.reason] || messages.expired);
       } else if (action === "end" && data.state === "done") edit(data.moves);
-      else render(data);
+      else if (reply) render(data);
       if (data.error === "stale") schedule("state", 0);
       else if (active()) {
+        const waiting = response.headers.has("X-Play-Wait");
         const wait = game.state === "waiting" ? 1400 :
-          ["human", "paused", "finished"].includes(game.state) ? 7000 :
-            Math.min(1400, 170 + game.ahead * 130);
+          ["human", "paused", "finished"].includes(game.state) ? 10000 :
+            waiting && !game.ahead ? 35 :
+            Math.min(1400, (reply ? 170 : 280) + game.ahead * 130);
         schedule("state", data.error ? 300 : document.hidden ? Math.max(1500, wait) : wait);
       }
     } catch {

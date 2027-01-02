@@ -5,15 +5,18 @@ from django.conf import settings
 from django.contrib import auth
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.gzip import gzip_page
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from worker.gomoku import SAMPLE_OPENING, board_command, opening_board
@@ -21,6 +24,7 @@ from worker.gomoku import SAMPLE_OPENING, board_command, opening_board
 from .detection import CANDIDATES, HIGH_PERCENT, REVIEW_PERCENT
 from .messages import public_reports
 from .models import (
+    RESULT_FIELDS,
     Engine,
     Game,
     Opening,
@@ -30,7 +34,7 @@ from .models import (
     Version,
 )
 from .projects import GOMOKU, PROJECTS, public_id, selected_project
-from .results import poll_results, ranked_engines
+from .results import content_tag, poll_results, ranked_engines, roster
 from .similarity import results as similarity_results
 from .similarity import schedule_comparisons
 from .submissions import (
@@ -67,19 +71,63 @@ def message(request, zh, en):
     return en if english(request) else zh
 
 
+def standings(project, ranked, en):
+    # Cache only public rows, without a request, session or CSRF context.
+    # The key includes display metadata which can change between settlements.
+    rows = []
+    for e in ranked:
+        account = getattr(e.owner, "github", None)
+        rows.append(
+            (
+                e.pk,
+                e.name,
+                e.owner_id,
+                account and account.pk,
+                account and account.login,
+                e.active_id,
+                e.active.label,
+                e.active.created,
+                e.active.playable,
+                e.rating,
+                *(getattr(e, field) for field in RESULT_FIELDS),
+            )
+        )
+    key = content_tag(project.key, en, rows)
+    html = cache.get_or_set(
+        "standings:" + key,
+        lambda: render_to_string(
+            "standings.html", {"engines": ranked, "ranked": True, "project": project, "en": en}
+        ),
+        60,
+    )
+    return key, html
+
+
+@gzip_page
+def standings_response(request, key, html):
+    response = HttpResponse(status=204) if request.headers.get("X-Standings") == key else HttpResponse(html)
+    response["X-Standings"] = key
+    return response
+
+
 @never_cache
 @require_GET
 @poll_results
 def ladder(request):
     project = selected_project(request)
-    ranked = list(ranked_engines(project).select_related("active", "owner__github").defer("active__sketch"))
+    ranked = roster(ranked_engines(project))
+    key, html = standings(project, ranked, english(request))
     if request.GET.get("standings") == "1":
-        return render(request, "standings.html", {"engines": ranked, "ranked": True, "project": project})
+        return standings_response(request, key, html)
+    scores = sorted((e.pk, e.active_id, e.rating, *(getattr(e, field) for field in RESULT_FIELDS)) for e in ranked)
     return render(
         request,
         "ladder.html",
         {
             "project": project,
+            "ranking": html,
+            "ranking_key": key,
+            "score_revision": content_tag(project.key, scores),
             "engines": ranked,
             "total": sum(e.games for e in ranked) // 2,
             "broadcast": recent_games(project, request.user.pk, en=english(request))
@@ -183,6 +231,7 @@ def recent_games(project, author, count=BROADCAST_COUNT, after=None, known=(), *
 
 @require_GET
 @never_cache
+@gzip_page
 def broadcasts(request):
     mine = request.GET.get("mine") == "1"
     if mine and not request.user.is_authenticated:
@@ -196,7 +245,8 @@ def broadcasts(request):
     # Public refreshes omit cookies, so use the language of the open page.
     en = request.GET.get("lang", request.COOKIES.get("lang")) == "en"
     return JsonResponse(
-        recent_games(selected_project(request), author, count, request.GET.get("after"), known, mine=mine, en=en)
+        recent_games(selected_project(request), author, count, request.GET.get("after"), known, mine=mine, en=en),
+        json_dumps_params={"ensure_ascii": False, "separators": (",", ":")},
     )
 
 
@@ -211,7 +261,7 @@ def similarity(request):
     rows, checking = similarity_results(project, query, request.GET.get("page"), component)
     return render(
         request,
-        "similarity.html",
+        "comparisons.html" if request.headers.get("X-Fragment") == "1" else "similarity.html",
         {
             "project": project,
             "query": query,
@@ -314,10 +364,10 @@ def engine(request, pk):
 @require_GET
 def author(request, pk):
     owner = get_object_or_404(User.objects.select_related("github"), pk=pk, github__isnull=False)
-    engines = (
-        Engine.objects.filter(owner=owner, active__isnull=False, project__in=PROJECTS)
-        .select_related("active", "owner__github")
-        .order_by("project", "-rating")
+    engines = roster(
+        Engine.objects.filter(owner=owner, active__isnull=False, project__in=PROJECTS).order_by(
+            "project", "-rating"
+        )
     )
     return render(request, "author.html", {"author": owner, "engines": engines})
 
@@ -339,7 +389,13 @@ def is_administrator(user):
 @never_cache
 @require_GET
 def banner(request):
-    return JsonResponse({"text": SiteBanner.visible_text()})
+    text = SiteBanner.visible_text()
+    stamp = content_tag(text)
+    if request.headers.get("X-Banner") == stamp:
+        return HttpResponse(status=204)
+    response = JsonResponse({"text": text}, json_dumps_params={"ensure_ascii": False})
+    response["X-Banner"] = stamp
+    return response
 
 
 @never_cache
@@ -494,7 +550,7 @@ def studio(request):
     )
     return render(
         request,
-        "studio.html",
+        "submission_update.html" if request.headers.get("X-Fragment") == "1" else "studio.html",
         {
             "waiting_agent": waiting_agent,
             "paired": paired,
